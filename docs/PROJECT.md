@@ -14,12 +14,12 @@
 
 ## 2. 導入状態（2026-11-17確認）
 
-- ステージ：**setup**。共通フローはmain反映済み、固定Inbox・メモ専用ブランチ設置済み。**この設定更新のmain反映とChatGPTプロジェクト指示文の設定確認が未完了**のため、全体のactive判定は保留。
+- ステージ：**setup**。共通フローはmain反映済み、固定Inbox・メモ専用ブランチ設置済み。**この設定更新のmain反映が未完了**のため、全体のactive判定は保留。
 - 共通テンプレート：`elizabeeeth555/ai-dev-template`、参照SHA `08d4a08de1a551c955e831e792e3745e515d7cf5`。
 - 共通フロー導入：[PR #1](https://github.com/elizabeeeth555/throne-of-succession/pull/1) はユーザー承認後にmainへマージ済み。マージコミット `0c3151e95d26d9e10fa9d6a316cf60c8959e5b44`。
 - 今回の初期設定ブランチ：`chore/initialize-workflow-20261117`。PROJECT・status・README類の記録更新を行う。**PR作成・マージは別承認**。
 - PoC資料の既存ブランチ：[`docs/initial-project-overview`](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview)、確認時SHA `8e5b6786d39dc6459e8b225cdfa558696aa153fc`。戦闘・UI草案とレビュー待ちの実装暫定案を保持し、今回の作業では変更・マージしない。
-- ChatGPTプロジェクト指示文：貼り付け用文面は相談AIから提示できるが、**実際にユーザー設定に反映されたかは未確認**。
+- ChatGPTプロジェクト指示文：**ユーザーが設定完了を報告（2026-11-17）**。実際のプロジェクト設定画面の値は相談AIから直接検証できないため、確認根拠はユーザー報告。
 - ローカル未コミット／未追跡成果：GitHub接続からは未確認。操作・削除対象外。
 
 ## 3. 固定Inboxと単一MEMO
@@ -48,6 +48,6 @@
 ## 5. 次工程
 
 - 今回の設定資料差分をレビューし、別承認でPR作成、さらに別承認でmainにマージ。
-- ユーザーが本プロジェクト向けChatGPT指示文をプロジェクト設定に貼り、反映済みか確認。
+- ChatGPT指示文はユーザーが設定完了と報告済み。今後の仕様・権限更新時はGitHub正本との整合を確認する。
 - 参照関係・Inbox・メモ書込先・権限・main反映を確認した後、全体ステージを `active` に変更。
 - 別件でPoC草案をレビュー。採用済みの仕様とレビュー待ちの暫定案を混同せず正本化する。
