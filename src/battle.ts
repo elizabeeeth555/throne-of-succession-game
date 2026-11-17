@@ -236,9 +236,44 @@ function sequences(s: Battle): Battle[] {
     if (canPlay(s, i)) states.push(...sequences(play(s, i)));
   return states;
 }
+// Current-turn search only: at most five cards and the remaining two conversions.
+// Memoization merges equivalent color/expiry states; prefer wins with fewer conversions.
+function winningStep(s: Battle): Battle | undefined {
+  const seen = new Set<string>();
+  let best: { first: Battle; spent: number } | undefined;
+  function visit(a: Battle, first?: Battle) {
+    const spent = s.boss.conversions - a.boss.conversions;
+    if (best && spent >= best.spent) return;
+    if (a.result) {
+      if (a.result === "boss" && first) best = { first, spent };
+      return;
+    }
+    const key = JSON.stringify([a.player.hp,a.player.barrier,a.player.counter,
+      a.boss.hp,a.boss.barrier,a.boss.counter,a.boss.amp,
+      [...a.boss.used].sort(),a.boss.conversions,
+      a.boss.mana.map(m=>`${m.color}:${m.old}`).sort()]);
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (a.boss.conversions) for (const m of a.boss.mana) for (const color of COLORS) {
+      const n=convert(a,m.id,color); if(n!==a) visit(n,first ?? n);
+    }
+    for (let i=0;i<CARDS.length;i++) if (canPlay(a,i)) {
+      const n=play(a,i); visit(n,first ?? n);
+    }
+  }
+  visit(s);
+  return best?.first;
+}
+// Preview uses the reserved token; active turns use live tokens, never draw history.
+export function bossManaSlots(s: Battle): (Mana | undefined)[] {
+  const tokens=s.turn==='player'?s.boss.drawn:s.boss.mana.filter(m=>!m.old);
+  return Array.from({length: RULES.draw},(_,i)=>tokens[i]);
+}
 export function bossStep(s: Battle): Battle {
   if (s.turn !== "boss" || s.result) return s;
   if (s.phase === "drawing") return finishDrawing(s);
+  const winning = winningStep(s);
+  if (winning) return winning;
   const candidates = sequences(s);
   const score = (a: Battle) =>
     a.result === "boss"

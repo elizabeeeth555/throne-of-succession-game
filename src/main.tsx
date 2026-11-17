@@ -1,3 +1,4 @@
+import { bossManaSlots } from "./battle";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -101,8 +102,8 @@ function App() {
             <div className="slots">
               {side === "boss"
                 ? Array.from({ length: 3 }, (_, i) =>
-                    f.drawn[i] ? (
-                      orb(f.drawn[i])
+                    bossManaSlots(s)[i] ? (
+                      orb(bossManaSlots(s)[i]!)
                     ) : (
                       <span className="empty" key={i} />
                     ),

@@ -169,3 +169,25 @@ describe("mana battle rules", () => {
     }
   });
 });
+
+import { bossManaSlots } from './battle';
+it('conversion-only lethal beats nonlethal cards and respects limits',()=>{
+ let s=mana(finishDrawing(endTurn(createBattle(1),[])),['red','blue','yellow']);
+ s.player.hp=8;s.boss.conversions=1;
+ const n=bossStep(s);expect(n.boss.conversions).toBe(0);expect(n.boss.used).toEqual([]);
+ s=bossStep(n);expect(s.result).toBe('boss');expect(s.boss.used).toEqual([1]);expect(s.boss.mana).toHaveLength(1);
+});
+it('lethal without conversion preserves charges; zero charges never converts',()=>{
+ let s=mana(finishDrawing(endTurn(createBattle(1),[])),['red','red']);s.player.hp=8;
+ expect(bossStep(s).boss.conversions).toBe(2);expect(bossStep(s).result).toBe('boss');
+ s=mana(s,['red','blue','yellow']);s.boss.conversions=0;
+ expect(bossStep(s).boss.conversions).toBe(0);
+});
+it('live boss slots reflect conversion and consumption, keep three slots and exclude carry',()=>{
+ let s=createBattle(2);expect(bossManaSlots(s).filter(Boolean)).toHaveLength(1);
+ s=finishDrawing(endTurn(s,[]));expect(bossManaSlots(s).filter(Boolean)).toHaveLength(3);
+ const id=s.boss.mana[0].id;const color=s.boss.mana[0].color==='red'?'blue':'red';
+ s=convert(s,id,color);expect(bossManaSlots(s).find(m=>m?.id===id)?.color).toBe(color);
+ s=mana(s,['red','red','blue']);s.boss.mana[2].old=true;
+ s=play(s,1);expect(bossManaSlots(s)).toEqual([undefined,undefined,undefined]);expect(s.boss.mana).toHaveLength(1);
+});
