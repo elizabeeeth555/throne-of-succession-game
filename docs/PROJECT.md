@@ -1,51 +1,53 @@
 # PROJECT — 継戦の王座（新規作り直し）の固有設定
 
-> 対象repo・開発範囲・導入状態・権限・短期メモ保存先の正本。運用の一般則は [WORKFLOW](WORKFLOW.md)、進捗は [status](status.md)、仕様の状態は [SPEC](SPEC.md) へ。
+> プロジェクトの設定・権限・メモの場所の正本。一般則は [WORKFLOW](WORKFLOW.md)、現在地は [status](status.md)、採用仕様は [SPEC](SPEC.md)。
 
 ## 1. 基本情報
 
 - プロジェクト名：継戦の王座（Throne of Succession）
+- 対象repo：`elizabeeeth555/throne-of-succession`（private）
 - 目的：前回の自分が次回の敵になる、世代継承型ローグライクカードゲームを新たに作り直す。
-- 対象repo：`elizabeeeth555/throne-of-succession`（既存repo、private）
-- スコープ：マナ抽選・マナ袋・マナプールを中心にした **戦闘PoCを先行検証**。継承・ラン全体・作品化は後工程。
-- 技術・環境：現時点でmainに実装コードなし。技術選定・CI・公開先は必要に応じて別途確定。旧版のコード・UI・実装規約を無条件で引き継がない。
-- 公開・デプロイ：現時点では未確認。mainマージと公開を混同せず、公開変更は別承認。
-- 正本の入口：[docs/README.md](README.md) → [SPEC](SPEC.md)（採用後に必要な範囲だけ機能別正本へ分割）。
+- 最優先：マナ抽選・公開マナ袋・マナプールの判断が面白いかをバトルPoCで検証。継承・ラン全体・作品化は後工程。
+- 技術・環境：現時点でmainにゲーム実装コードやCIなし。技術選定・公開先は未確定。旧版 `roguelike-card-game` のコードや仕様を無条件で引き継がない。
+- 公開・デプロイ：未確認。mainマージと自動公開を混同せず、公開連動を重要操作前に確認する。
+- 資料入口：[docs/README.md](README.md) → [SPEC](SPEC.md)。
 
-## 2. 現在の導入状態（2026-11-17）
+## 2. 導入状態（2026-11-17確認）
 
-- ステージ：**setup**（mainへの統合・Inbox初期化・指示文設定が完了するまでactiveにしない）。
-- 共通テンプレート参照元：`elizabeeeth555/ai-dev-template` / main `08d4a08de1a551c955e831e792e3745e515d7cf5`。
-- 導入開始時のmain SHA：`38657cca14f9eab774680400c893c07e5c56ad9b`（READMEのみ）。
-- 作業ブランチ：`chore/adopt-ai-dev-template-workflow-20261117`。このブランチへのcommit/pushのみ今回の導入依頼の範囲。**main未反映**、PR未作成・マージ未実施。
-- 既存の未マージ資料：[`docs/initial-project-overview`](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview) / 確認時 `8e5b6786d39dc6459e8b225cdfa558696aa153fc`。PoC仕様・UI・実装暫定案を含み、保護対象。今回の作業には取り込まない。
-- ChatGPTプロジェクト：会話は継続中。今回の開発フローに合わせた専用指示文の **実際の設定状態は未確認**。ユーザーの設定が必要。
-- ローカルの未コミット・未追跡成果：GitHub経由では確認できないため未確認。変更・削除対象外。
+- ステージ：**setup**。共通フローはmain反映済み、固定Inbox・メモ専用ブランチ設置済み。**この設定更新のmain反映とChatGPTプロジェクト指示文の設定確認が未完了**のため、全体のactive判定は保留。
+- 共通テンプレート：`elizabeeeth555/ai-dev-template`、参照SHA `08d4a08de1a551c955e831e792e3745e515d7cf5`。
+- 共通フロー導入：[PR #1](https://github.com/elizabeeeth555/throne-of-succession/pull/1) はユーザー承認後にmainへマージ済み。マージコミット `0c3151e95d26d9e10fa9d6a316cf60c8959e5b44`。
+- 今回の初期設定ブランチ：`chore/initialize-workflow-20261117`。PROJECT・status・README類の記録更新を行う。**PR作成・マージは別承認**。
+- PoC資料の既存ブランチ：[`docs/initial-project-overview`](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview)、確認時SHA `8e5b6786d39dc6459e8b225cdfa558696aa153fc`。戦闘・UI草案とレビュー待ちの実装暫定案を保持し、今回の作業では変更・マージしない。
+- ChatGPTプロジェクト指示文：貼り付け用文面は相談AIから提示できるが、**実際にユーザー設定に反映されたかは未確認**。
+- ローカル未コミット／未追跡成果：GitHub接続からは未確認。操作・削除対象外。
 
-## 3. メモと固定Inbox
+## 3. 固定Inboxと単一MEMO
 
-- 固定Inbox Issue：**未設置**（調査時、当repoにIssueなし）。Issue作成は別承認。
-- メモ本体：単一 `docs/MEMO.md`。Issue本文は未処理のメモID・状態・短い件名・リンクだけの索引。
-- 継続書込ブランチ：**未承認**。候補 `chore/decision-memo`。main直接pushは禁止（その操作の個別承認がない限り）。
-- 継続書込担当：**未設定**（原則1ライター）。索引が示す参照ブランチ・書込許可範囲と一緒に確定する。
-- 更新の順序：最新MEMOとSHA・Issue本文・正本を再取得 → MEMOをSHA条件付き保存・再取得 → Issue本文索引を更新・再取得。競合時は停止。
-- メモの消し込み：採用内容をmain正本など事前に承認した管理先へ反映済みと確認したIDのみ。未マージでは削除しない。
+- 固定Inbox：**[Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)**（未処理メモのID・採否・同期状態・件名・本体リンクだけを置く）。
+- 唯一のメモ本体：[`docs/MEMO.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)。継続書込ブランチは **`chore/decision-memo`**。mainの同名ファイルではなく、このブランチを読む。
+- 継続ライター：**相談AI（ChatGPT）を単一ライター**とし、ユーザーが2026-11-17に初期設定を委任した範囲で、この専用ブランチの `docs/MEMO.md` とIssue #2本文索引の同期に限って更新を扱う。同時並行の複数AIライターを許容しない。
+- メモ初期状態：**未処理0件**、最初のIDは `M-001`。既存PoCブランチの未承認案を自動でconfirmedにしない。
+- 更新手順：最新MEMO（blob SHA）・Issue #2本文・関係する正本・関連ブランチを再取得 → IDや採用根拠を照合 → `docs/MEMO.md` を最新blob SHAで更新・再取得 → Issue #2本文索引を再構築・更新・再取得。失敗・競合時は停止して復旧。
+- 採否：`confirmed/tentative/needs-decision/rejected`。同期：`pending/branch-ready/reflected/withdrawn`。決定を正式仕様に採用するにはその内容の明示承認が必要。
+- 消し込み：main正本（または事前承認した継続管理先）への反映を確認したIDだけ対象にする。単にブランチへ書いた時点では削除しない。
+- このライターの許可は**PoCの仕様変更・別ファイル編集・main直接push・PR作成・マージ・公開の権限を与えない**。連携ツールが使えない場合に書込できると装わない。
 
 ## 4. GitHub操作と承認
 
 | 操作 | 許可の境界 |
 |---|---|
 | 読取・調査・提案・レビュー | 接続可能な範囲で可 |
-| 本導入専用ブランチの作成・ファイル変更・commit/push | 今回依頼で承認された範囲のみ |
-| 固定Inbox Issueの作成、継続メモ書込 | 対象・ブランチ・担当を示した別承認が必要 |
-| 仕様の意味変更・PoC実装 | 対象・範囲と書込先を個別承認 |
-| PR作成・PRクローズ、マージ、main直接push | それぞれ明示承認 |
-| 公開・デプロイ・設定変更・課金 | それぞれ明示承認 |
+| `chore/decision-memo` 上の `docs/MEMO.md` とIssue #2本文索引 | 第3節の単一ライターと最新確認・記録ルールの範囲のみ可 |
+| 初期設定資料の更新 | 今回の依頼により `chore/initialize-workflow-20261117` へのcommit/pushまで。PR作成・マージは別承認 |
+| 仕様の意味変更・PoC実装・他ブランチへの書込 | 対象・範囲・書込先を個別承認 |
+| PR作成・PRクローズ、マージ、main直接push | 各操作ごとに明示承認 |
+| 公開・デプロイ・設定変更・課金 | 各操作ごとに明示承認 |
 | ブランチ削除・force push・破壊的変更 | 原則禁止。対象を特定した別承認が必要 |
 
-## 5. 導入後の次工程
+## 5. 次工程
 
-- 導入ブランチの実差分とリンクを検証し、承認後PR作成、さらに別承認後マージする。
-- 固定Inbox Issueを1件設置し、MEMO書込先・単一担当・更新許可・Issue番号を確定する。
-- プロジェクト指示文を共通の生成指針に沿って作成し、ユーザーがChatGPTプロジェクト設定に反映する。
-- PoC資料ブランチの仕様（確定部分とレビュー待ち部分）をレビューし、別作業で正式仕様に反映する。誤って初期の下書きを自動承認しない。
+- 今回の設定資料差分をレビューし、別承認でPR作成、さらに別承認でmainにマージ。
+- ユーザーが本プロジェクト向けChatGPT指示文をプロジェクト設定に貼り、反映済みか確認。
+- 参照関係・Inbox・メモ書込先・権限・main反映を確認した後、全体ステージを `active` に変更。
+- 別件でPoC草案をレビュー。採用済みの仕様とレビュー待ちの暫定案を混同せず正本化する。
