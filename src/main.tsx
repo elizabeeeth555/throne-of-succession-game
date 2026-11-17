@@ -14,6 +14,7 @@ import {
   type Side,
 } from "./battle";
 import "./style.css";
+import "./mobile.css";
 const names = { red: "赤", blue: "青", yellow: "黄" };
 function App() {
   const [s, set] = useState(() => createBattle());
