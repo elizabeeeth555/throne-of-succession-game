@@ -14,10 +14,10 @@
 
 ## 2. 導入状態（2026-11-17確認）
 
-- ステージ：**setup**。共通フローはmain反映済み、固定Inbox・メモ専用ブランチ設置済み。**この設定更新のmain反映が未完了**のため、全体のactive判定は保留。
+- ステージ：**active**（本更新のmain反映後に成立）。共通フロー、固定Inbox、メモ専用ブランチ、単一ライターの権限、ChatGPT指示文のユーザー設定報告を確認済み。**本更新が未マージの間は、main上の段階はsetupのまま**。PoC実装開始を意味しない。
 - 共通テンプレート：`elizabeeeth555/ai-dev-template`、参照SHA `08d4a08de1a551c955e831e792e3745e515d7cf5`。
 - 共通フロー導入：[PR #1](https://github.com/elizabeeeth555/throne-of-succession/pull/1) はユーザー承認後にmainへマージ済み。マージコミット `0c3151e95d26d9e10fa9d6a316cf60c8959e5b44`。
-- 今回の初期設定ブランチ：`chore/initialize-workflow-20261117`。PROJECT・status・README類の記録更新を行う。**PR作成・マージは別承認**。
+- 初期設定資料：[PR #3](https://github.com/elizabeeeth555/throne-of-succession/pull/3) は承認後にmainへマージ済み（マージSHA `9dfb8c7c068f217811d8e9fc55e402ea10b8bef5`）。現在の作業ブランチは `chore/activate-workflow-20261117`（状態記録の最終更新のみ）。PR作成・マージは操作ごとに別承認。
 - PoC資料の既存ブランチ：[`docs/initial-project-overview`](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview)、確認時SHA `8e5b6786d39dc6459e8b225cdfa558696aa153fc`。戦闘・UI草案とレビュー待ちの実装暫定案を保持し、今回の作業では変更・マージしない。
 - ChatGPTプロジェクト指示文：**ユーザーが設定完了を報告（2026-11-17）**。実際のプロジェクト設定画面の値は相談AIから直接検証できないため、確認根拠はユーザー報告。
 - ローカル未コミット／未追跡成果：GitHub接続からは未確認。操作・削除対象外。
@@ -39,7 +39,7 @@
 |---|---|
 | 読取・調査・提案・レビュー | 接続可能な範囲で可 |
 | `chore/decision-memo` 上の `docs/MEMO.md` とIssue #2本文索引 | 第3節の単一ライターと最新確認・記録ルールの範囲のみ可 |
-| 初期設定資料の更新 | 今回の依頼により `chore/initialize-workflow-20261117` へのcommit/pushまで。PR作成・マージは別承認 |
+| 開発資料の更新 | 依頼された範囲を専用ブランチで変更・commit/push。PR作成とマージは各操作ごとに明示承認 |
 | 仕様の意味変更・PoC実装・他ブランチへの書込 | 対象・範囲・書込先を個別承認 |
 | PR作成・PRクローズ、マージ、main直接push | 各操作ごとに明示承認 |
 | 公開・デプロイ・設定変更・課金 | 各操作ごとに明示承認 |
@@ -47,7 +47,7 @@
 
 ## 5. 次工程
 
-- 今回の設定資料差分をレビューし、別承認でPR作成、さらに別承認でmainにマージ。
-- ChatGPT指示文はユーザーが設定完了と報告済み。今後の仕様・権限更新時はGitHub正本との整合を確認する。
-- 参照関係・Inbox・メモ書込先・権限・main反映を確認した後、全体ステージを `active` に変更。
-- 別件でPoC草案をレビュー。採用済みの仕様とレビュー待ちの暫定案を混同せず正本化する。
+- 共通フロー導入PR #1と初期設定PR #3のmain反映、Issue #2、専用MEMOの参照整合を確認済み。**この状態更新PRがmainにマージされれば、開発フロー初期設定のactive化が完了する。**
+- ChatGPT指示文はユーザーが設定完了を報告済み。以後、仕様・権限の変更時はGitHub正本と整合を確認する。
+- 次は [PoC資料ブランチ](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview) の合意済み部分と未承認の暫定仕様をレビューし、承認された内容だけ正式仕様に反映する。
+- 技術選定・CI・自動テストはPoC実装の計画に合わせて整備。開発フローのactive判定条件と混同しない。
