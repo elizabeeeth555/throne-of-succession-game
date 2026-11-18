@@ -11,7 +11,7 @@ import {
   bossStep,
   type Battle,
   type Color,
-} from "./battle";
+} from "./index";
 // Existing automatic-payment scenarios now provide an explicit legal player choice.
 function play(s: Battle, index: number) {
   if (s.turn === "player" && CARDS[index]?.id === "amplify") {
@@ -287,3 +287,29 @@ it("boss amplification retains automatic payment", () => {
   expect(n.boss.amp).toBe(true);
   expect(n.boss.mana).toHaveLength(1);
 });
+
+
+describe("マナ袋の不足分補充とボス先行抽選", () => {
+  it.each([1, 2])("残数%d個を使い切り、3個になるまで補充袋から引く", (remaining) => {
+    let state = createBattle(23);
+    state.player.bag = Array<Color>(remaining).fill("blue");
+    state = cycle(state);
+    expect(state.player.drawn).toHaveLength(3);
+    expect(state.player.drawn.slice(0, remaining).every((m) => m.color === "blue")).toBe(true);
+    expect(state.player.bag).toHaveLength(9 - (3 - remaining));
+    expect(new Set(state.player.drawn.map((m) => m.id)).size).toBe(3);
+  });
+
+  it("ボスの先行確定1個を保持し、残り2個の抽選途中で補充する", () => {
+    const state = createBattle(17);
+    const reserved = state.boss.drawn[0];
+    state.boss.bag = ["blue"];
+    const bossTurn = endTurn(state, []);
+    expect(bossTurn.boss.drawn).toHaveLength(3);
+    expect(bossTurn.boss.drawn[0]).toEqual(reserved);
+    expect(bossTurn.boss.drawn[1].color).toBe("blue");
+    expect(bossTurn.boss.bag).toHaveLength(8);
+    expect(new Set(bossTurn.boss.drawn.map((m) => m.id)).size).toBe(3);
+  });
+});
+

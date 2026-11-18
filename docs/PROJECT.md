@@ -8,7 +8,7 @@
 - 対象repo：`elizabeeeth555/throne-of-succession`（private）
 - 目的：前回の自分が次回の敵になる、世代継承型ローグライクカードゲームを新たに作り直す。
 - 最優先：マナ抽選・公開マナ袋・マナプールの判断が面白いかをバトルPoCで検証。継承・ラン全体・作品化は後工程。
-- 技術・環境：React／Vite／TypeScriptの戦闘PoCを [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6) でmainへ導入済み。GitHub Actionsワークフローは現時点で未設置。Unityへの移行時期は未確定。旧版 `roguelike-card-game` のコードや仕様を無条件で引き継がない。
+- 技術・環境：React／Vite／TypeScriptの戦闘PoCを [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6) でmainへ導入済み。GitHub Actionsのmain／作業ブランチへの導入状況は [status](status.md) を参照。Unityへの移行時期は未確定。旧版 `roguelike-card-game` のコードや仕様を無条件で引き継がない。
 - 公開・デプロイ：リポジトリはPrivate。Vercelのプレビュー閲覧・iPhoneからの表示はユーザー報告で、こちらから実機の操作全体は独立検証していない。GitHub Pages一般公開は未実施。mainマージと公開連動を混同せず、公開・設定変更は別承認とする。
 - 資料入口：[docs/README.md](README.md) → [SPEC](SPEC.md)。
 
