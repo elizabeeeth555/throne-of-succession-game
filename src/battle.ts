@@ -1,19 +1,37 @@
 export type Color = "red" | "blue" | "yellow";
 export type Side = "player" | "boss";
 export const COLORS: Color[] = ["red", "blue", "yellow"];
-export const RULES = { hp: 30, bag: 3, draw: 3, pool: 2, conversions: 2 };
+export const RULES = {
+  hp: 40,
+  bag: 3,
+  draw: 3,
+  pool: 2,
+  conversions: 2,
+  conversionEnabled: false,
+  amplification: 2,
+};
 export const CARDS = [
-  { name: "斬撃", cost: ["red"], damage: 4, barrier: 0, counter: 0, icon: "⚔" },
   {
+    id: "slash",
+    name: "斬撃",
+    cost: ["red"],
+    damage: 4,
+    barrier: 0,
+    counter: 0,
+    icon: "⚔",
+  },
+  {
+    id: "heavy",
     name: "重撃",
     cost: ["red", "red"],
-    damage: 9,
+    damage: 12,
     barrier: 0,
     counter: 0,
     icon: "✹",
   },
   {
-    name: "結界",
+    id: "guard",
+    name: "防御",
     cost: ["blue"],
     damage: 0,
     barrier: 6,
@@ -21,19 +39,21 @@ export const CARDS = [
     icon: "⬡",
   },
   {
+    id: "amplify",
     name: "増幅",
-    cost: ["yellow"],
+    cost: ["yellow", "any"],
     damage: 0,
     barrier: 0,
     counter: 0,
     icon: "⇈",
   },
   {
-    name: "返礼",
-    cost: ["red", "blue"],
+    id: "intercept",
+    name: "迎撃",
+    cost: ["blue", "blue"],
     damage: 0,
-    barrier: 4,
-    counter: 6,
+    barrier: 8,
+    counter: 8,
     icon: "⟳",
   },
 ] as const;
@@ -140,14 +160,36 @@ export function canPlay(s: Battle, index: number) {
     c = CARDS[index];
   if (!c || s.result || s.phase !== "acting" || f.used.includes(index))
     return false;
-  const colors = f.mana.map((m) => m.color);
-  return c.cost.every((color) => {
-    const i = colors.indexOf(color);
-    if (i < 0) return false;
-    colors.splice(i, 1);
-    return true;
-  });
+  return payment(f.mana, c.cost) !== undefined;
 }
+// Enumerate tiny payments and choose the one spending most expiring tokens.
+// The same planner validates and executes costs, so wildcard mana cannot be reused.
+function payment(
+  mana: Mana[],
+  cost: readonly (Color | "any")[],
+): number[] | undefined {
+  let best: number[] | undefined;
+  let oldCount = -1;
+  function choose(step: number, ids: number[]) {
+    if (step === cost.length) {
+      const count = mana.filter((m) => m.old && ids.includes(m.id)).length;
+      if (count > oldCount) {
+        best = ids;
+        oldCount = count;
+      }
+      return;
+    }
+    for (const m of mana)
+      if (
+        !ids.includes(m.id) &&
+        (cost[step] === "any" || cost[step] === m.color)
+      )
+        choose(step + 1, [...ids, m.id]);
+  }
+  choose(0, []);
+  return best;
+}
+
 function damage(f: Fighter, amount: number) {
   const absorbed = Math.min(f.barrier, amount);
   f.barrier -= absorbed;
@@ -165,16 +207,12 @@ export function play(s: Battle, index: number): Battle {
     f = n[n.turn],
     enemy = n[opponent(n.turn)],
     c = CARDS[index];
-  // Expiring carried mana is always spent before fresh mana of the same color.
-  for (const color of c.cost) {
-    const old = f.mana.findIndex((m) => m.color === color && m.old);
-    const i = old >= 0 ? old : f.mana.findIndex((m) => m.color === color);
-    f.mana.splice(i, 1);
-  }
+  const ids = payment(f.mana, c.cost)!;
+  f.mana = f.mana.filter((m) => !ids.includes(m.id));
   f.used.push(index);
-  const scale = f.amp ? 1.5 : 1;
+  const scale = f.amp ? RULES.amplification : 1;
   f.amp = false;
-  if (index === 3) f.amp = true;
+  if (c.id === "amplify") f.amp = true;
   f.barrier += Math.floor(c.barrier * scale);
   f.counter += Math.floor(c.counter * scale);
   if (c.damage) {
@@ -195,6 +233,7 @@ export function convert(s: Battle, id: number, color: Color): Battle {
   const f = s[s.turn],
     m = f.mana.find((m) => m.id === id);
   if (
+    !RULES.conversionEnabled ||
     s.result ||
     s.phase !== "acting" ||
     !m ||
@@ -248,26 +287,40 @@ function winningStep(s: Battle): Battle | undefined {
       if (a.result === "boss" && first) best = { first, spent };
       return;
     }
-    const key = JSON.stringify([a.player.hp,a.player.barrier,a.player.counter,
-      a.boss.hp,a.boss.barrier,a.boss.counter,a.boss.amp,
-      [...a.boss.used].sort(),a.boss.conversions,
-      a.boss.mana.map(m=>`${m.color}:${m.old}`).sort()]);
+    const key = JSON.stringify([
+      a.player.hp,
+      a.player.barrier,
+      a.player.counter,
+      a.boss.hp,
+      a.boss.barrier,
+      a.boss.counter,
+      a.boss.amp,
+      [...a.boss.used].sort(),
+      a.boss.conversions,
+      a.boss.mana.map((m) => `${m.color}:${m.old}`).sort(),
+    ]);
     if (seen.has(key)) return;
     seen.add(key);
-    if (a.boss.conversions) for (const m of a.boss.mana) for (const color of COLORS) {
-      const n=convert(a,m.id,color); if(n!==a) visit(n,first ?? n);
-    }
-    for (let i=0;i<CARDS.length;i++) if (canPlay(a,i)) {
-      const n=play(a,i); visit(n,first ?? n);
-    }
+    if (RULES.conversionEnabled && a.boss.conversions)
+      for (const m of a.boss.mana)
+        for (const color of COLORS) {
+          const n = convert(a, m.id, color);
+          if (n !== a) visit(n, first ?? n);
+        }
+    for (let i = 0; i < CARDS.length; i++)
+      if (canPlay(a, i)) {
+        const n = play(a, i);
+        visit(n, first ?? n);
+      }
   }
   visit(s);
   return best?.first;
 }
 // Preview uses the reserved token; active turns use live tokens, never draw history.
 export function bossManaSlots(s: Battle): (Mana | undefined)[] {
-  const tokens=s.turn==='player'?s.boss.drawn:s.boss.mana.filter(m=>!m.old);
-  return Array.from({length: RULES.draw},(_,i)=>tokens[i]);
+  const tokens =
+    s.turn === "player" ? s.boss.drawn : s.boss.mana.filter((m) => !m.old);
+  return Array.from({ length: RULES.draw }, (_, i) => tokens[i]);
 }
 export function bossStep(s: Battle): Battle {
   if (s.turn !== "boss" || s.result) return s;
@@ -280,7 +333,8 @@ export function bossStep(s: Battle): Battle {
       ? 10000
       : (s.player.hp - a.player.hp) * 10 +
         (s.player.barrier - a.player.barrier) * 3 +
-        (a.boss.barrier - s.boss.barrier) * (s.boss.hp <= 15 ? 2 : 0.5) +
+        (a.boss.barrier - s.boss.barrier) *
+          (s.boss.hp <= RULES.hp / 2 ? 2 : 0.5) +
         a.boss.mana.length * 0.1;
   candidates.sort((a, b) => score(b) - score(a));
   const best = candidates[0];
@@ -291,7 +345,7 @@ export function bossStep(s: Battle): Battle {
   // Convert only when it unlocks a previously unavailable card with a useful sequence.
   let conversion: Battle | undefined;
   let value = score(s);
-  if (s.boss.conversions)
+  if (RULES.conversionEnabled && s.boss.conversions)
     for (const m of s.boss.mana)
       for (const color of COLORS) {
         const n = convert(s, m.id, color);
@@ -306,7 +360,9 @@ export function bossStep(s: Battle): Battle {
       }
   if (conversion) return conversion;
   const priority: Color[] =
-    s.boss.hp <= 15 ? ["blue", "red", "yellow"] : ["red", "yellow", "blue"];
+    s.boss.hp <= RULES.hp / 2
+      ? ["blue", "red", "yellow"]
+      : ["red", "yellow", "blue"];
   const ids = s.boss.mana
     .filter((m) => !m.old)
     .sort((a, b) => priority.indexOf(a.color) - priority.indexOf(b.color))

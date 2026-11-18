@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  CARDS,
+  bossManaSlots,
   createBattle,
   endTurn,
   finishDrawing,
@@ -46,7 +48,7 @@ describe("mana battle rules", () => {
     s.player.mana[1].old = true;
     expect(canPlay(s, 4)).toBe(false);
     s = play(s, 0);
-    expect(s.boss.hp).toBe(26);
+    expect(s.boss.hp).toBe(36);
     expect(s.player.mana[0].old).toBe(false);
     expect(play(s, 0)).toBe(s);
   });
@@ -63,50 +65,89 @@ describe("mana battle rules", () => {
     expect(s.player.pool).toHaveLength(0);
     expect(s.player.mana).toHaveLength(0);
   });
-  it("conversion changes no bag count and uses only two actual changes", () => {
-    let s = mana(createBattle(1), ["red"]);
-    const bag = [...s.player.bag];
-    expect(convert(s, 100, "red")).toBe(s);
-    s = convert(s, 100, "blue");
-    s = convert(s, 100, "yellow");
-    expect(s.player.conversions).toBe(0);
-    expect(convert(s, 100, "red")).toBe(s);
-    expect(s.player.bag).toEqual(bag);
+  it("conversion is inert for both sides even with remaining charges", () => {
+    for (const side of ["player", "boss"] as const) {
+      const s = mana(createBattle(1), ["red"]);
+      s.turn = side;
+      s[side].mana = [{ id: 100, color: "red", old: false }];
+      expect(convert(s, 100, "blue")).toBe(s);
+      expect(s[side].conversions).toBe(2);
+    }
   });
-  it("amplifies damage with floor and expires unused amplification", () => {
-    let s = mana(createBattle(1), ["yellow", "red", "red"]);
-    s = play(play(s, 3), 1);
-    expect(s.boss.hp).toBe(17);
-    s = mana(createBattle(1), ["yellow"]);
+  it.each([
+    ["slash", 4, 0, 0],
+    ["heavy", 12, 0, 0],
+    ["guard", 0, 6, 0],
+    ["intercept", 0, 8, 8],
+  ] as const)(
+    "%s base and amplified effects",
+    (id, damage, barrier, counter) => {
+      const index = CARDS.findIndex((c) => c.id === id);
+      for (const amplified of [false, true]) {
+        let s = mana(createBattle(1), [
+          "yellow",
+          "yellow",
+          "red",
+          "red",
+          "blue",
+          "blue",
+        ]);
+        if (amplified)
+          s = play(
+            s,
+            CARDS.findIndex((c) => c.id === "amplify"),
+          );
+        s = play(s, index);
+        const scale = amplified ? 2 : 1;
+        expect(s.boss.hp).toBe(40 - damage * scale);
+        expect(s.player.barrier).toBe(barrier * scale);
+        expect(s.player.counter).toBe(counter * scale);
+        expect(play(s, index)).toBe(s);
+      }
+    },
+  );
+  it("wildcard consumes distinct tokens and prefers carried mana globally", () => {
+    for (const colors of [
+      ["yellow", "red"],
+      ["yellow", "blue"],
+      ["yellow", "yellow"],
+    ] as Color[][]) {
+      let s = mana(createBattle(1), colors);
+      s = play(s, 3);
+      expect(s.player.amp).toBe(true);
+      expect(s.player.mana).toHaveLength(0);
+    }
+    for (const colors of [["yellow"], ["red", "blue"], []] as Color[][])
+      expect(canPlay(mana(createBattle(1), colors), 3)).toBe(false);
+    let s = mana(createBattle(1), ["yellow", "red", "yellow", "blue"]);
+    s.player.mana[2].old = true;
+    s.player.mana[3].old = true;
     s = play(s, 3);
+    expect(s.player.mana.map((m) => m.id)).toEqual([100, 101]);
     s = endTurn(s, []);
     expect(s.player.amp).toBe(false);
   });
-  it("amplifies both return effects and expires defenses next own turn", () => {
-    let s = mana(createBattle(1), ["yellow", "red", "blue"]);
-    s = play(play(s, 3), 4);
-    expect(s.player.barrier).toBe(6);
-    expect(s.player.counter).toBe(9);
-    s = endTurn(finishDrawing(endTurn(s, [])), []);
-    expect(s.player.barrier).toBe(0);
-    expect(s.player.counter).toBe(0);
-  });
-  it("all barriers trigger cumulative capped counter; counters use barrier without recursion", () => {
-    let s = mana(createBattle(1), ["red", "blue", "blue"]);
+  it("defenses expire and all barriers trigger a capped nonrecursive counter", () => {
+    let s = mana(createBattle(1), ["blue", "blue", "blue"]);
     s = play(play(s, 2), 4);
+    expect(s.player.barrier).toBe(14);
     s = finishDrawing(endTurn(s, []));
     s = mana(s, ["red", "red", "red"]);
     s.boss.barrier = 2;
-    s.boss.counter = 6;
+    s.boss.counter = 8;
     s = play(s, 0);
-    expect(s.player.barrier).toBe(6);
-    expect(s.boss.hp).toBe(28);
-    expect(s.player.counter).toBe(2);
-    expect(s.player.hp).toBe(30);
+    expect(s.player.barrier).toBe(10);
+    expect(s.boss.hp).toBe(38);
+    expect(s.player.counter).toBe(4);
+    expect(s.player.hp).toBe(40);
     s = play(s, 1);
+    expect(s.player.barrier).toBe(0);
+    expect(s.player.hp).toBe(38);
     expect(s.player.counter).toBe(0);
-    expect(s.player.hp).toBe(27);
-    expect(s.boss.hp).toBe(26);
+    expect(s.boss.hp).toBe(34);
+    s = endTurn(s, []);
+    expect(s.player.counter).toBe(0);
+    expect(s.player.barrier).toBe(0);
   });
   it("boss attacks barriers, progresses through action and saves", () => {
     let s = finishDrawing(endTurn(createBattle(1), []));
@@ -119,10 +160,10 @@ describe("mana battle rules", () => {
     expect(s.log.some((l) => l.includes("ボス：重撃"))).toBe(true);
     expect(s.round).toBe(2);
   });
-  it("boss prioritizes a lethal sequence and can use conversion", () => {
+  it("boss prioritizes lethal attacks without converting", () => {
     let s = finishDrawing(endTurn(createBattle(1), []));
-    s = mana(s, ["yellow", "red", "blue"]);
-    s.player.hp = 6;
+    s = mana(s, ["red", "red", "blue"]);
+    s.player.hp = 12;
     for (let i = 0; i < 12 && !s.result && s.turn === "boss"; i++)
       s = bossStep(s);
     expect(s.result).toBe("boss");
@@ -138,7 +179,8 @@ describe("mana battle rules", () => {
     expect(play(s, 1)).toBe(s);
     expect(endTurn(s, [])).toBe(s);
     const n = createBattle(1);
-    expect(n.player.hp).toBe(30);
+    expect(n.player.hp).toBe(40);
+    expect(n.boss.hp).toBe(40);
     expect(n.player.conversions).toBe(2);
     expect(n.result).toBe(null);
     expect(n.player.used).toEqual([]);
@@ -163,6 +205,8 @@ describe("mana battle rules", () => {
         }
         expect(s.player.hp).toBeGreaterThanOrEqual(0);
         expect(s.boss.hp).toBeGreaterThanOrEqual(0);
+        expect(s.boss.conversions).toBe(2);
+        expect(s.log.some((l) => l.includes("マナ変換"))).toBe(false);
         expect(s.player.pool.length).toBeLessThanOrEqual(2);
       }
       expect(s.result).not.toBe(null);
@@ -170,24 +214,28 @@ describe("mana battle rules", () => {
   });
 });
 
-import { bossManaSlots } from './battle';
-it('conversion-only lethal beats nonlethal cards and respects limits',()=>{
- let s=mana(finishDrawing(endTurn(createBattle(1),[])),['red','blue','yellow']);
- s.player.hp=8;s.boss.conversions=1;
- const n=bossStep(s);expect(n.boss.conversions).toBe(0);expect(n.boss.used).toEqual([]);
- s=bossStep(n);expect(s.result).toBe('boss');expect(s.boss.used).toEqual([1]);expect(s.boss.mana).toHaveLength(1);
+it("boss live slots keep reservation order and reflect consumption without carry", () => {
+  let s = createBattle(2);
+  const reserved = bossManaSlots(s)[0];
+  expect(bossManaSlots(s).filter(Boolean)).toHaveLength(1);
+  s = finishDrawing(endTurn(s, []));
+  expect(bossManaSlots(s)[0]).toEqual(reserved);
+  expect(bossManaSlots(s).filter(Boolean)).toHaveLength(3);
+  s = mana(s, ["red", "red", "blue"]);
+  s.boss.mana[2].old = true;
+  s = play(s, 1);
+  expect(bossManaSlots(s)).toEqual([undefined, undefined, undefined]);
+  expect(s.boss.mana).toHaveLength(1);
 });
-it('lethal without conversion preserves charges; zero charges never converts',()=>{
- let s=mana(finishDrawing(endTurn(createBattle(1),[])),['red','red']);s.player.hp=8;
- expect(bossStep(s).boss.conversions).toBe(2);expect(bossStep(s).result).toBe('boss');
- s=mana(s,['red','blue','yellow']);s.boss.conversions=0;
- expect(bossStep(s).boss.conversions).toBe(0);
-});
-it('live boss slots reflect conversion and consumption, keep three slots and exclude carry',()=>{
- let s=createBattle(2);expect(bossManaSlots(s).filter(Boolean)).toHaveLength(1);
- s=finishDrawing(endTurn(s,[]));expect(bossManaSlots(s).filter(Boolean)).toHaveLength(3);
- const id=s.boss.mana[0].id;const color=s.boss.mana[0].color==='red'?'blue':'red';
- s=convert(s,id,color);expect(bossManaSlots(s).find(m=>m?.id===id)?.color).toBe(color);
- s=mana(s,['red','red','blue']);s.boss.mana[2].old=true;
- s=play(s,1);expect(bossManaSlots(s)).toEqual([undefined,undefined,undefined]);expect(s.boss.mana).toHaveLength(1);
+
+it('amplification is identified by card id when definitions are reordered',()=>{
+ const cards=CARDS as unknown as (typeof CARDS[number])[];
+ const original=[...cards];
+ try {
+  cards.reverse();
+  let s=mana(createBattle(9),['yellow','yellow','red']);
+  s=play(s,cards.findIndex(c=>c.id==='amplify'));
+  s=play(s,cards.findIndex(c=>c.id==='slash'));
+  expect(s.boss.hp).toBe(32);
+ } finally {cards.splice(0,cards.length,...original)}
 });

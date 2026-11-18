@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CARDS,
+  RULES,
   COLORS,
   createBattle,
   canPlay,
@@ -15,7 +16,7 @@ import {
 } from "./battle";
 import "./style.css";
 import "./mobile.css";
-const names = { red: "赤", blue: "青", yellow: "黄" };
+const names = { any: "任意", red: "赤", blue: "青", yellow: "黄" };
 function App() {
   const [s, set] = useState(() => createBattle());
   const [dialog, D] = useState<"save" | "convert" | null>(null);
@@ -57,11 +58,11 @@ function App() {
           </small>
           <h2>
             HP {f.hp}
-            <span> / 30</span>
+            <span> / {RULES.hp}</span>
           </h2>
-          <meter min="0" max="30" value={f.hp} />
+          <meter min="0" max={RULES.hp} value={f.hp} />
           <p>
-            バリア {f.barrier} · 返礼残量 {f.counter}{" "}
+            バリア {f.barrier} · 迎撃残量 {f.counter}{" "}
             {f.amp ? "· 増幅待機" : ""}
           </p>
         </div>
@@ -81,8 +82,8 @@ function App() {
                 <strong>{c.icon}</strong>
                 <span>{c.cost.map((c) => names[c]).join("＋")}</span>
                 <small>
-                  {i === 3
-                    ? "次の効果 ×1.5"
+                  {c.id === "amplify"
+                    ? "次の効果 ×2"
                     : c.damage
                       ? `${c.damage} ダメージ`
                       : `バリア ${c.barrier}`}
@@ -135,18 +136,24 @@ function App() {
               </div>
             </div>
           </div>
-          <small>変換残り {f.conversions}/2 · 持ち越し ↶ は再保存不可</small>
+          <small>マナ変換（無効） · 持ち越し ↶ は再保存不可</small>
         </div>
         {side === "player" && (
           <div className="actions">
             <button
-              disabled={!active || !!dialog || !f.conversions || !f.mana.length}
+              disabled={
+                !RULES.conversionEnabled ||
+                !active ||
+                !!dialog ||
+                !f.conversions ||
+                !f.mana.length
+              }
               onClick={() => {
                 D("convert");
                 S([]);
               }}
             >
-              マナ変換 {f.conversions}/2
+              マナ変換（無効）
             </button>
             <button
               className="gold"
@@ -205,8 +212,8 @@ function App() {
       </section>
       {panel("player")}
       <footer>
-        カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は小数切り捨て
-        / 返礼は待機中の累計上限。
+        カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次の数値効果を2倍
+        / 迎撃は待機中の累計上限。
       </footer>
       {(dialog || s.result) && (
         <div className="overlay">
