@@ -61,6 +61,14 @@
 - 根拠: 2026-11-18、v0.2試遊後のユーザー指摘「縦スクロールせずに1画面で全ての情報を参照」「キャッチコピーやタイトルは削除」「ボス立ち絵は背景にしてuiは半透過」「ログは今の位置」「任意マナ使用時は選択式にしてほしい」。
 - 反映: `feat/mana-battle-poc` の [`7d43a6f`](https://github.com/elizabeeeth555/throne-of-succession/commit/7d43a6f614daf5d0e6849422ae9b5bbdfc05a88d) に6ファイル（`src/mobile.css`、`src/main.tsx`、`src/battle.ts`、`src/battle.test.ts`、`index.html`、`README.md`）の実装をcommit・push済み。相談AIのGitHub差分・静的レビューで重大問題なし、iPhone再試遊に進んでよいと判断（2026-11-18）。Codex報告ではnpm ci / lint / typecheck / 19テスト / build成功、Chromiumで375×667・390×844・430×932とPC確認済み。こちらでは各テストや画面を独立再実行しておらず、iPhone Safari実機確認・ゲーム性評価は未実施。READMEに以前の『モバイル最適化は対象外』という表現が残り、追記した一画面UIの記述と矛盾する軽微な文書課題あり。main正式仕様には未反映。
 
+### M-008
+- 件名: 旧版の王座・災厄・世代継承の世界観を新版へ暫定採用
+- 採否: tentative（世界観の継承方針を了承。詳細設定・名称は今後変更可）
+- 同期状態: branch-ready
+- 内容: 旧版 `elizabeeeth555/roguelike-card-game` に確定・暫定として記録されていた物語の核を、新版『継戦の王座』へ一括して**暫定採用**する。世界を蝕む現実崩壊の災厄、災厄を封じる王と魂を縛る王座、真実を知らず王を討つ復讐者、討伐した英雄が次代の王となり前回の自分が次回の敵になる継承、後代に届く記憶の断片、継承者の本質に応じる王座の力、各紀で同じ城・王座が崩壊していく設定を対象とする。第一紀《灰鎖の老王》、復讐者の仮二つ名《望郷の復讐者》、第二紀の仮称《誓旗の戦王》と青い戦旗・黄金の樹など旧版の人物・意匠も暫定候補として引き継ぐ。復讐の直接的な理由、災厄の正体、王座の成り立ち、最終的な結末は未決定。旧版のスキル・戦闘AI・ボス固有能力・敗北後のゲーム進行・素材ファイルは本判断で移植せず、新版のマナ戦闘PoCにも変更を加えない。
+- 根拠: 2026-11-18、旧版の世界観説明に対し「旧版から持ってきて欲しい。暫定採用で構わないから」と明示依頼。
+- 反映: `docs/port-legacy-worldbuilding-20261118` の [`docs/SPEC.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/port-legacy-worldbuilding-20261118/docs/SPEC.md) に暫定世界観の節を追加。commit [`1adf6a7`](https://github.com/elizabeeeth555/throne-of-succession/commit/1adf6a78636c97b3b1bd33f8bae5187818777c29)。main未反映、PR作成・マージ未実施。旧版参照先はworld-assets / progression / bosses。
+
 <!-- 導入先の実メモはM-001から追記。以下は例なのでIDを予約しない。
 ### M-XXX
 - 件名: 短い件名
