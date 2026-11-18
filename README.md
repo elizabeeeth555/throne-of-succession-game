@@ -144,7 +144,10 @@ npm run build
 
 ### 実装構成・調整
 
-- `src/battle/engine.ts`：状態遷移、カード定義、抽選、保存・変換、ダメージ、ボスAI。`RULES`・`CARDS`に調整値を集約。
+- `src/battle/rules.ts`：v0.2試遊値・カード定義。型は `types.ts` に集約。
+- `src/battle/mana.ts`：抽選・補充・支払いの判定。
+- `src/battle/engine.ts`：カード効果・ダメージ・状態遷移・勝敗処理。
+- `src/battle/bossAI.ts`：ボスの行動判断（戦闘コアの公開操作を利用）。
 - `src/battle/battle.test.ts`：境界条件と固定シード20通りの戦闘進行テスト。
 - `src/app/App.tsx`：React画面、保存ダイアログ・変換無効状態、ボス行動の表示間隔。
 - `src/styles/style.css`：独立したカード・マナUIとCSSによる仮の王。
@@ -162,7 +165,7 @@ npm run build
 
 ### 検証・制限
 
-lint / typecheck / 19件のルールテスト / build を実行。Chromiumで保存ダイアログ・変換無効状態、ボスの進行、戦闘終了、再戦を確認しています。ボス画像はCSSによる仮表現で、添付画像の切り貼りや外部素材は使用していません。本格的な製品向けモバイル最適化・演出・音・継承・ラン全体は対象外です。
+現行ブランチではGitHub Actionsのlint / typecheck / 25件の自動テスト / buildが成功。旧構成ではChromiumによる保存ダイアログ・ボス進行・再戦などの確認報告がありましたが、リファクタリング後の画面操作・iPhone実機は未確認です。ボス画像はCSSによる仮表現で、添付画像の切り貼りや外部素材は使用していません。本格的な製品向けモバイル最適化・演出・音・継承・ラン全体は対象外です。
 
 
 ### 暫定スマホ一画面UI
