@@ -1,0 +1,57 @@
+import { RULES, type Battle, type Side } from "../battle";
+import type { DialogMode } from "../app/useBattle";
+import { CardHand } from "./CardHand";
+import { ManaPanel } from "./ManaPanel";
+
+type Props = {
+  state: Battle;
+  side: Side;
+  active: boolean;
+  dialogOpen: boolean;
+  onOpenDialog: (mode: DialogMode) => void;
+  onPlay: (index: number) => void;
+};
+
+export function BattlePanel({
+  state, side, active, dialogOpen, onOpenDialog, onPlay,
+}: Props) {
+  const fighter = state[side];
+  return (
+    <section className={"panel " + side}>
+      <div className="health">
+        <small>{side === "boss" ? "THE KING / ボス" : "CHALLENGER / 自分"}</small>
+        <h2>HP {fighter.hp}<span> / {RULES.hp}</span></h2>
+        <meter min="0" max={RULES.hp} value={fighter.hp} />
+        <p>
+          バリア {fighter.barrier} · 迎撃残量 {fighter.counter}{" "}
+          {fighter.amp ? "· 増幅待機" : ""}
+        </p>
+      </div>
+      <CardHand
+        state={state} side={side} active={active}
+        dialogOpen={dialogOpen} onPlay={onPlay}
+      />
+      <ManaPanel state={state} side={side} />
+      {side === "player" && (
+        <div className="actions">
+          <button
+            disabled={
+              !RULES.conversionEnabled || !active || dialogOpen
+              || !fighter.conversions || !fighter.mana.length
+            }
+            onClick={() => onOpenDialog("convert")}
+          >
+            マナ変換（無効）
+          </button>
+          <button
+            className="gold"
+            disabled={!active || dialogOpen}
+            onClick={() => onOpenDialog("save")}
+          >
+            ターン終了
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
