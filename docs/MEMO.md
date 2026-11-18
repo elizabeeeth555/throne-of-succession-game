@@ -61,6 +61,8 @@
 - 根拠: 2026-11-18、v0.2試遊後のユーザー指摘「縦スクロールせずに1画面で全ての情報を参照」「キャッチコピーやタイトルは削除」「ボス立ち絵は背景にしてuiは半透過」「ログは今の位置」「任意マナ使用時は選択式にしてほしい」。
 - 反映: `feat/mana-battle-poc` の [`7d43a6f`](https://github.com/elizabeeeth555/throne-of-succession/commit/7d43a6f614daf5d0e6849422ae9b5bbdfc05a88d) に6ファイル（`src/mobile.css`、`src/main.tsx`、`src/battle.ts`、`src/battle.test.ts`、`index.html`、`README.md`）の実装をcommit・push済み。相談AIのGitHub差分・静的レビューで重大問題なし、iPhone再試遊に進んでよいと判断（2026-11-18）。Codex報告ではnpm ci / lint / typecheck / 19テスト / build成功、Chromiumで375×667・390×844・430×932とPC確認済み。こちらでは各テストや画面を独立再実行しておらず、iPhone Safari実機確認・ゲーム性評価は未実施。READMEに以前の『モバイル最適化は対象外』という表現が残り、追記した一画面UIの記述と矛盾する軽微な文書課題あり。main正式仕様には未反映。
 
+- 追補: 2026-11-18のiPhone試遊画面で、カード表示順を「斬撃・重撃・防御・迎撃・増幅」にし、迎撃の背景色を防御と同じ青系にするようユーザーが依頼。`feat/mana-battle-poc` の `src/main.tsx`（表示順だけ変更、ロジックの内部カード番号は温存）と `src/style.css`（防御/迎撃は同じ青系、増幅は黄系）に反映済み。commit [`1a949ce`](https://github.com/elizabeeeth555/throne-of-succession/commit/1a949ceaab2d5b30ed56060a873c38ce47d7436f)。両ファイルのGitHub再取得・差分確認済み。自動テストとiPhoneでの新表示は未確認。
+
 ### M-008
 - 件名: 旧版の王座・災厄・世代継承の世界観を新版へ暫定採用
 - 採否: tentative（世界観の継承方針を了承。詳細設定・名称は今後変更可）
