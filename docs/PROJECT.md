@@ -8,8 +8,8 @@
 - 対象repo：`elizabeeeth555/throne-of-succession`（private）
 - 目的：前回の自分が次回の敵になる、世代継承型ローグライクカードゲームを新たに作り直す。
 - 最優先：マナ抽選・公開マナ袋・マナプールの判断が面白いかをバトルPoCで検証。継承・ラン全体・作品化は後工程。
-- 技術・環境：現時点でmainにゲーム実装コードやCIなし。技術選定・公開先は未確定。旧版 `roguelike-card-game` のコードや仕様を無条件で引き継がない。
-- 公開・デプロイ：未確認。mainマージと自動公開を混同せず、公開連動を重要操作前に確認する。
+- 技術・環境：React／Vite／TypeScriptの戦闘PoCを [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6) でmainへ導入済み。GitHub Actionsワークフローは現時点で未設置。Unityへの移行時期は未確定。旧版 `roguelike-card-game` のコードや仕様を無条件で引き継がない。
+- 公開・デプロイ：リポジトリはPrivate。Vercelのプレビュー閲覧・iPhoneからの表示はユーザー報告で、こちらから実機の操作全体は独立検証していない。GitHub Pages一般公開は未実施。mainマージと公開連動を混同せず、公開・設定変更は別承認とする。
 - 資料入口：[docs/README.md](README.md) → [SPEC](SPEC.md)。
 
 ### 将来のUnity移行を見据えた実装方針（2026-11-18・confirmed）
@@ -21,15 +21,17 @@
 - ただし、将来用の未使用クラス・インターフェース・汎用基盤を先行構築しない。現時点で必要な責務に応じた最小限の分割を優先し、既存コードの大規模な作り直しは変更範囲を明示して別途承認する。
 - 具体的な段階計画の**草案**は [ROADMAP](ROADMAP.md) を参照。この実装方針のconfirmedとロードマップ草案のtentativeは別の判断とする。
 
-## 2. 導入状態（2026-11-17確認）
+## 2. 導入・開発状態（2026-11-18確認）
 
-- ステージ：**active**（本更新のmain反映後に成立）。共通フロー、固定Inbox、メモ専用ブランチ、単一ライターの権限、ChatGPT指示文のユーザー設定報告を確認済み。**本更新が未マージの間は、main上の段階はsetupのまま**。PoC実装開始を意味しない。
-- 共通テンプレート：`elizabeeeth555/ai-dev-template`、参照SHA `08d4a08de1a551c955e831e792e3745e515d7cf5`。
-- 共通フロー導入：[PR #1](https://github.com/elizabeeeth555/throne-of-succession/pull/1) はユーザー承認後にmainへマージ済み。マージコミット `0c3151e95d26d9e10fa9d6a316cf60c8959e5b44`。
-- 初期設定資料：[PR #3](https://github.com/elizabeeeth555/throne-of-succession/pull/3) は承認後にmainへマージ済み（マージSHA `9dfb8c7c068f217811d8e9fc55e402ea10b8bef5`）。現在の作業ブランチは `chore/activate-workflow-20261117`（状態記録の最終更新のみ）。PR作成・マージは操作ごとに別承認。
-- PoC資料の既存ブランチ：[`docs/initial-project-overview`](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview)、確認時SHA `8e5b6786d39dc6459e8b225cdfa558696aa153fc`。戦闘・UI草案とレビュー待ちの実装暫定案を保持し、今回の作業では変更・マージしない。
-- ChatGPTプロジェクト指示文：**ユーザーが設定完了を報告（2026-11-17）**。実際のプロジェクト設定画面の値は相談AIから直接検証できないため、確認根拠はユーザー報告。
-- ローカル未コミット／未追跡成果：GitHub接続からは未確認。操作・削除対象外。
+- ステージ：**active**。共通フローと固定Inbox・専用MEMOの運用をmainへ導入済み（[PR #1](https://github.com/elizabeeeth555/throne-of-succession/pull/1)、[PR #3](https://github.com/elizabeeeth555/throne-of-succession/pull/3)、[PR #4](https://github.com/elizabeeeth555/throne-of-succession/pull/4)）。
+- 共通テンプレート：`elizabeeeth555/ai-dev-template` を参照。コーディング規約は [PR #7](https://github.com/elizabeeeth555/throne-of-succession/pull/7) でmainへ導入済み。
+- 世界観：旧版の王座・災厄・世代継承を **tentative** として [PR #5](https://github.com/elizabeeeth555/throne-of-succession/pull/5) で `docs/SPEC.md` に反映。正式な物語実装は未実施。
+- 戦闘PoC：マナ抽選・公開マナ袋・プール・戦闘UIを [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6) でmainに反映。仮バランスの実装を、恒久的な正式戦闘仕様と混同しない。
+- 段階計画：M0〜M6の [ROADMAP](ROADMAP.md) は **tentative**（[PR #8](https://github.com/elizabeeeth555/throne-of-succession/pull/8)）。Unity移行時の手戻りを減らす責務分離方針は、上記第1節に **confirmed** として記載済み。
+- 初期PoC資料：旧 `docs/initial-project-overview` にある設計資料3件はmainの `docs/poc-01-*.md` と同じblob SHAであることを確認済み。旧ブランチに固有の未統合コミットは0件。旧ブランチの削除は、参照整理のmain反映後に実施・確認する。
+- 固定Inbox：[Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) はopen。最新決定メモの本体は `chore/decision-memo` の `docs/MEMO.md`。相談AIが単一ライター。
+- ChatGPTプロジェクト指示文：ユーザーが2026-11-17に設定完了と報告。こちらから画面の設定値を直接検証することはできない。
+- ローカルの未コミット／未追跡成果：GitHub接続からは未確認。操作・削除対象外。
 
 ## 3. 固定Inboxと単一MEMO
 
@@ -56,7 +58,7 @@
 
 ## 5. 次工程
 
-- 共通フロー導入PR #1と初期設定PR #3のmain反映、Issue #2、専用MEMOの参照整合を確認済み。**この状態更新PRがmainにマージされれば、開発フロー初期設定のactive化が完了する。**
-- ChatGPT指示文はユーザーが設定完了を報告済み。以後、仕様・権限の変更時はGitHub正本と整合を確認する。
-- 次は [PoC資料ブランチ](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview) の合意済み部分と未承認の暫定仕様をレビューし、承認された内容だけ正式仕様に反映する。
-- 技術選定・CI・自動テストはPoC実装の計画に合わせて整備。開発フローのactive判定条件と混同しない。
+- 旧PoC資料の参照先をmain内の資料へ統一し、mainへの反映後に旧資料ブランチの削除可否を最終確認する。ブランチ削除の実施結果は別に確認する。
+- 当面は [ROADMAP](ROADMAP.md) のM1「戦闘PoCの面白さ検証」を進める。試遊を通じ、マナ抽選・袋・プール・カードの判断とバランスを評価する。
+- 決定メモで合意した戦闘仕様と実装の差分を確認し、採用済み内容だけを [SPEC](SPEC.md) または必要な機能別正本へ整理する。草案を自動で確定扱いしない。
+- GitHub Pagesでの一般公開案は、Private→Publicの影響・ブランチや履歴の公開範囲を確認し、別途承認を得て進める。
