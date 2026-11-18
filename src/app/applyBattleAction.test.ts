@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, endTurn, play, type Battle } from "../battle";
+import { createBattle, endTurn, play } from "../battle";
 import { applyBattleAction } from "./applyBattleAction";
 
 describe("確定した戦闘操作の実行境界", () => {
