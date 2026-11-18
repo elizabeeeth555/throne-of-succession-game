@@ -28,7 +28,7 @@
 - 世界観：旧版の王座・災厄・世代継承を **tentative** として [PR #5](https://github.com/elizabeeeth555/throne-of-succession/pull/5) で `docs/SPEC.md` に反映。正式な物語実装は未実施。
 - 戦闘PoC：マナ抽選・公開マナ袋・プール・戦闘UIを [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6) でmainに反映。仮バランスの実装を、恒久的な正式戦闘仕様と混同しない。
 - 段階計画：M0〜M6の [ROADMAP](ROADMAP.md) は **tentative**（[PR #8](https://github.com/elizabeeeth555/throne-of-succession/pull/8)）。Unity移行時の手戻りを減らす責務分離方針は、上記第1節に **confirmed** として記載済み。
-- 初期PoC資料：旧 `docs/initial-project-overview` にある設計資料3件はmainの `docs/poc-01-*.md` と同じblob SHAであることを確認済み。旧ブランチに固有の未統合コミットは0件。旧ブランチの削除は、参照整理のmain反映後に実施・確認する。
+- PoC資料管理：旧 `docs/initial-project-overview` はmainへの統合後に削除確認済み。古い戦闘・UI・実装暫定草案の内容は、合意済み部分と仮数値を整理して [SPEC](SPEC.md) に一本化する。旧案と撤回案の詳細はGit履歴で追える。
 - 固定Inbox：[Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) はopen。最新決定メモの本体は `chore/decision-memo` の `docs/MEMO.md`。相談AIが単一ライター。
 - ChatGPTプロジェクト指示文：ユーザーが2026-11-17に設定完了と報告。こちらから画面の設定値を直接検証することはできない。
 - ローカルの未コミット／未追跡成果：GitHub接続からは未確認。操作・削除対象外。
@@ -58,7 +58,7 @@
 
 ## 5. 次工程
 
-- 旧PoC資料の参照先をmain内の資料へ統一し、mainへの反映後に旧資料ブランチの削除可否を最終確認する。ブランチ削除の実施結果は別に確認する。
+- 戦闘PoCの採用済みルールとv0.2試遊条件を [SPEC](SPEC.md) に整理し、不要な旧草案へのリンクを減らす。main反映の確認後、短期メモの反映済み項目を履歴を残して消し込む。
 - 当面は [ROADMAP](ROADMAP.md) のM1「戦闘PoCの面白さ検証」を進める。試遊を通じ、マナ抽選・袋・プール・カードの判断とバランスを評価する。
 - 決定メモで合意した戦闘仕様と実装の差分を確認し、採用済み内容だけを [SPEC](SPEC.md) または必要な機能別正本へ整理する。草案を自動で確定扱いしない。
 - GitHub Pagesでの一般公開案は、Private→Publicの影響・ブランチや履歴の公開範囲を確認し、別途承認を得て進める。
