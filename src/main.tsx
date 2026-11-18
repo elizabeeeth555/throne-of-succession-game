@@ -7,6 +7,7 @@ import {
   COLORS,
   createBattle,
   canPlay,
+  validAmplifyPayment,
   play,
   convert,
   endTurn,
@@ -19,7 +20,7 @@ import "./mobile.css";
 const names = { any: "任意", red: "赤", blue: "青", yellow: "黄" };
 function App() {
   const [s, set] = useState(() => createBattle());
-  const [dialog, D] = useState<"save" | "convert" | null>(null);
+  const [dialog, D] = useState<"save" | "convert" | "amplify" | null>(null);
   const [selected, S] = useState<number[]>([]);
   const [color, C] = useState(COLORS[0]);
   const active = s.turn === "player" && !s.result;
@@ -39,7 +40,7 @@ function App() {
         className={`orb ${m.color} ${selected.includes(m.id) ? "selected" : ""}`}
         onClick={click}
         disabled={!click}
-        aria-label={`${names[m.color]}マナ${m.old ? "・持ち越し" : ""} #${m.id}`}
+        aria-label={`${names[m.color]}マナ${m.old ? "・持ち越し" : "・新規"} #${m.id}`}
         title={
           m.old ? "持ち越し：このターン終了で失効・再保存不可" : names[m.color]
         }
@@ -76,7 +77,12 @@ function App() {
                 disabled={
                   side === "boss" || !active || !!dialog || !canPlay(s, i)
                 }
-                onClick={() => set(play(s, i))}
+                onClick={() => {
+                  if (c.id === "amplify") {
+                    D("amplify");
+                    S([]);
+                  } else set(play(s, i));
+                }}
               >
                 <b>{c.name}</b>
                 <strong>{c.icon}</strong>
@@ -226,7 +232,9 @@ function App() {
                 ? "戦闘結果"
                 : dialog === "save"
                   ? "マナ保存"
-                  : "マナ変換"
+                  : dialog === "amplify"
+                    ? "増幅のマナ選択"
+                    : "マナ変換"
             }
           >
             {s.result ? (
@@ -252,12 +260,18 @@ function App() {
             ) : (
               <>
                 <h2>
-                  {dialog === "save" ? "次のターンへ残すマナ" : "マナ変換"}
+                  {dialog === "save"
+                    ? "次のターンへ残すマナ"
+                    : dialog === "amplify"
+                      ? "増幅のマナ選択"
+                      : "マナ変換"}
                 </h2>
                 <p>
                   {dialog === "save"
                     ? "新規マナを0〜2個選択。持ち越しは失効し、再保存できません。"
-                    : "マナ1個と変更先の色を選んでください。"}
+                    : dialog === "amplify"
+                      ? "黄を含む2個を選択。↶ は持ち越し、印なしは新規。選んだマナだけを消費します。"
+                      : "マナ1個と変更先の色を選んでください。"}
                 </p>
                 <div className="slots">
                   {s.player.mana
@@ -298,21 +312,29 @@ function App() {
                       S([]);
                     }}
                   >
-                    戻る
+                    {dialog === "amplify" ? "キャンセル" : "戻る"}
                   </button>
                   <button
                     className="gold"
                     disabled={
-                      dialog === "convert" &&
-                      (selected.length !== 1 ||
-                        s.player.mana.find((m) => m.id === selected[0])
-                          ?.color === color)
+                      (dialog === "amplify" &&
+                        !validAmplifyPayment(s, selected)) ||
+                      (dialog === "convert" &&
+                        (selected.length !== 1 ||
+                          s.player.mana.find((m) => m.id === selected[0])
+                            ?.color === color))
                     }
                     onClick={() => {
                       set(
                         dialog === "save"
                           ? endTurn(s, selected)
-                          : convert(s, selected[0], color),
+                          : dialog === "amplify"
+                            ? play(
+                                s,
+                                CARDS.findIndex((c) => c.id === "amplify"),
+                                selected,
+                              )
+                            : convert(s, selected[0], color),
                       );
                       D(null);
                       S([]);
@@ -320,7 +342,9 @@ function App() {
                   >
                     {dialog === "save"
                       ? `${selected.length}個保存して終了`
-                      : "変換を確定"}
+                      : dialog === "amplify"
+                        ? "確定"
+                        : "変換を確定"}
                   </button>
                 </div>
               </>

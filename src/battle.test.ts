@@ -5,13 +5,22 @@ import {
   createBattle,
   endTurn,
   finishDrawing,
-  play,
+  play as rawPlay,
   convert,
   canPlay,
   bossStep,
   type Battle,
   type Color,
 } from "./battle";
+// Existing automatic-payment scenarios now provide an explicit legal player choice.
+function play(s: Battle, index: number) {
+  if (s.turn === "player" && CARDS[index]?.id === "amplify") {
+    const yellow = s.player.mana.find((m) => m.color === "yellow");
+    const other = s.player.mana.find((m) => m.id !== yellow?.id);
+    return rawPlay(s, index, yellow && other ? [yellow.id, other.id] : []);
+  }
+  return rawPlay(s, index);
+}
 function mana(s: Battle, colors: Color[], old = false) {
   s[s.turn].mana = colors.map((color, i) => ({ id: 100 + i, color, old }));
   return s;
@@ -122,7 +131,7 @@ describe("mana battle rules", () => {
     let s = mana(createBattle(1), ["yellow", "red", "yellow", "blue"]);
     s.player.mana[2].old = true;
     s.player.mana[3].old = true;
-    s = play(s, 3);
+    s = rawPlay(s, 3, [102, 103]);
     expect(s.player.mana.map((m) => m.id)).toEqual([100, 101]);
     s = endTurn(s, []);
     expect(s.player.amp).toBe(false);
@@ -228,14 +237,53 @@ it("boss live slots keep reservation order and reflect consumption without carry
   expect(s.boss.mana).toHaveLength(1);
 });
 
-it('amplification is identified by card id when definitions are reordered',()=>{
- const cards=CARDS as unknown as (typeof CARDS[number])[];
- const original=[...cards];
- try {
-  cards.reverse();
-  let s=mana(createBattle(9),['yellow','yellow','red']);
-  s=play(s,cards.findIndex(c=>c.id==='amplify'));
-  s=play(s,cards.findIndex(c=>c.id==='slash'));
-  expect(s.boss.hp).toBe(32);
- } finally {cards.splice(0,cards.length,...original)}
+it("amplification is identified by card id when definitions are reordered", () => {
+  const cards = CARDS as unknown as (typeof CARDS)[number][];
+  const original = [...cards];
+  try {
+    cards.reverse();
+    let s = mana(createBattle(9), ["yellow", "yellow", "red"]);
+    s = play(
+      s,
+      cards.findIndex((c) => c.id === "amplify"),
+    );
+    s = play(
+      s,
+      cards.findIndex((c) => c.id === "slash"),
+    );
+    expect(s.boss.hp).toBe(32);
+  } finally {
+    cards.splice(0, cards.length, ...original);
+  }
+});
+
+it("player amplification requires valid distinct explicit IDs and preserves chosen fresh tokens", () => {
+  const s = mana(createBattle(1), ["yellow", "yellow", "red", "blue"]);
+  s.player.mana[0].old = true;
+  expect(rawPlay(s, 3)).toBe(s);
+  for (const ids of [
+    [],
+    [100],
+    [100, 100],
+    [100, 999],
+    [102, 103],
+    [100, 101, 102],
+  ])
+    expect(rawPlay(s, 3, ids)).toBe(s);
+  const n = rawPlay(s, 3, [101, 102]);
+  expect(n.player.mana.map((m) => m.id)).toEqual([100, 103]);
+  expect(n.player.amp).toBe(true);
+  expect(rawPlay(n, 3, [100, 103])).toBe(n);
+  expect(s.player.used).toEqual([]);
+  expect(s.player.amp).toBe(false);
+  const old = rawPlay(s, 3, [100, 103]);
+  expect(old.player.mana.map((m) => m.id)).toEqual([101, 102]);
+  expect(rawPlay(s, 3, [100, 101]).player.amp).toBe(true);
+});
+it("boss amplification retains automatic payment", () => {
+  let s = finishDrawing(endTurn(createBattle(1), []));
+  s = mana(s, ["yellow", "yellow", "red"]);
+  const n = rawPlay(s, 3);
+  expect(n.boss.amp).toBe(true);
+  expect(n.boss.mana).toHaveLength(1);
 });

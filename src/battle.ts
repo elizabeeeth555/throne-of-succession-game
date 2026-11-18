@@ -201,13 +201,38 @@ function result(s: Battle) {
   else if (!s.player.hp) s.result = "boss";
   else if (!s.boss.hp) s.result = "player";
 }
-export function play(s: Battle, index: number): Battle {
+export function validAmplifyPayment(
+  s: Battle,
+  ids: readonly number[],
+): boolean {
+  return (
+    ids.length === 2 &&
+    new Set(ids).size === 2 &&
+    ids.every((id) => s[s.turn].mana.some((m) => m.id === id)) &&
+    s[s.turn].mana.some((m) => ids.includes(m.id) && m.color === "yellow")
+  );
+}
+export function play(
+  s: Battle,
+  index: number,
+  selectedMana?: readonly number[],
+): Battle {
   if (!canPlay(s, index)) return s;
   const n = copy(s),
     f = n[n.turn],
     enemy = n[opponent(n.turn)],
     c = CARDS[index];
-  const ids = payment(f.mana, c.cost)!;
+  // Player amplification must explicitly name its physical tokens. AI keeps auto payment.
+  if (
+    c.id === "amplify" &&
+    s.turn === "player" &&
+    (!selectedMana || !validAmplifyPayment(s, selectedMana))
+  )
+    return s;
+  const ids =
+    c.id === "amplify" && s.turn === "player"
+      ? selectedMana!
+      : payment(f.mana, c.cost)!;
   f.mana = f.mana.filter((m) => !ids.includes(m.id));
   f.used.push(index);
   const scale = f.amp ? RULES.amplification : 1;
