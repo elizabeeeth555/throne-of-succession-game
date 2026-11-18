@@ -18,6 +18,12 @@ import {
 import "./style.css";
 import "./mobile.css";
 const names = { any: "任意", red: "赤", blue: "青", yellow: "黄" };
+const cardDisplayOrder = ["slash", "heavy", "guard", "intercept", "amplify"];
+// Change only the on-screen order: battle state and AI keep the original card indexes.
+const displayedCards = CARDS.map((c, i) => ({ c, i })).sort(
+  (a, b) =>
+    cardDisplayOrder.indexOf(a.c.id) - cardDisplayOrder.indexOf(b.c.id),
+);
 function App() {
   const [s, set] = useState(() => createBattle());
   const [dialog, D] = useState<"save" | "convert" | "amplify" | null>(null);
@@ -70,10 +76,10 @@ function App() {
         <div className="deck">
           <small>固定手札 / 各ターン1回</small>
           <div className="cards">
-            {CARDS.map((c, i) => (
+            {displayedCards.map(({ c, i }) => (
               <button
                 key={c.name}
-                className={`card c${i} ${f.used.includes(i) ? "used" : ""}`}
+                className={`card ${c.id} ${f.used.includes(i) ? "used" : ""}`}
                 disabled={
                   side === "boss" || !active || !!dialog || !canPlay(s, i)
                 }
