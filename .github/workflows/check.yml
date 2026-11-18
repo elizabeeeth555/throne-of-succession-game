@@ -3,9 +3,11 @@ name: Quality checks
 on:
   push:
     branches:
-      - main
-      - refactor/battle-architecture
+      - '**'
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -17,4 +19,19 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Dependency audit report
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node --input-type=commonjs -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/npm-audit.json", "utf8"));
+            console.log("Audit counts:", JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+            for (const [name, entry] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                name, severity: entry.severity, range: entry.range,
+                isDirect: entry.isDirect, fixAvailable: entry.fixAvailable,
+                via: entry.via?.map((source) => typeof source === "string" ? source : source.title),
+              }));
+            }
+          '
       - run: npm run check

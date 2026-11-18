@@ -7,6 +7,12 @@ const displayedCards = CARDS.map((card, index) => ({ card, index })).sort(
   (a, b) => cardDisplayOrder.indexOf(a.card.id) - cardDisplayOrder.indexOf(b.card.id),
 );
 
+function cardEffect(card: (typeof CARDS)[number]): string {
+  if (card.id === "amplify") return "次の効果 ×2";
+  if (card.damage) return `${card.damage} ダメージ`;
+  return `バリア ${card.barrier}`;
+}
+
 type Props = {
   state: Battle;
   side: Side;
@@ -23,7 +29,7 @@ export function CardHand({ state, side, active, dialogOpen, onPlay }: Props) {
       <div className="cards">
         {displayedCards.map(({ card, index }) => (
           <button
-            key={card.name}
+            key={card.id}
             className={["card", card.id, fighter.used.includes(index) ? "used" : ""].filter(Boolean).join(" ")}
             disabled={side === "boss" || !active || dialogOpen || !canPlay(state, index)}
             onClick={() => onPlay(index)}
@@ -32,11 +38,7 @@ export function CardHand({ state, side, active, dialogOpen, onPlay }: Props) {
             <strong>{card.icon}</strong>
             <span>{card.cost.map((cost) => MANA_NAMES[cost]).join("＋")}</span>
             <small>
-              {card.id === "amplify"
-                ? "次の効果 ×2"
-                : card.damage
-                  ? card.damage + " ダメージ"
-                  : "バリア " + card.barrier}
+              {cardEffect(card)}
               {card.counter ? " / 反撃 " + card.counter : ""}
             </small>
             {fighter.used.includes(index) && <em>使用済</em>}

@@ -1,7 +1,7 @@
 import { bossStep, convert, endTurn, play, type Battle, type Color } from "../battle";
 
 // 表示やAI内部の探索ではなく、実際に採用する戦闘操作だけをこの関数に渡す。
-// 計測保存や通信の副作用は置かず、既存の戦闘ルールをそのまま利用する。
+// Reactが同じ更新を再評価しても安全な純粋関数とする。計測・保存・通信はここで行わない。
 export type BattleAction =
   | { type: "play-card"; cardIndex: number; selectedMana?: readonly number[] }
   | { type: "end-turn"; manaIds: number[] }

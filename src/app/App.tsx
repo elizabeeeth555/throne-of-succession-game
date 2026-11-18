@@ -1,6 +1,14 @@
 import { useBattle } from "./useBattle";
+import type { Battle } from "../battle";
 import { BattlePanel } from "../ui/BattlePanel";
 import { BattleDialog } from "../ui/BattleDialog";
+
+function turnDescription(state: Battle): string {
+  if (state.result) return "戦闘終了";
+  if (state.turn === "player") return "あなたの行動";
+  if (state.phase === "drawing") return "ボス：抽選完了 → 行動待機";
+  return "ボスの行動";
+}
 
 export function App() {
   const {
@@ -14,13 +22,7 @@ export function App() {
         <span>MANA BATTLE / PoC 01</span>
         <span>
           第 {s.round} ターン ·{" "}
-          {s.result
-            ? "戦闘終了"
-            : s.turn === "player"
-              ? "あなたの行動"
-              : s.phase === "drawing"
-                ? "ボス：抽選完了 → 行動待機"
-                : "ボスの行動"}
+          {turnDescription(s)}
         </span>
       </header>
       <BattlePanel state={s} side="boss" active={active} dialogOpen={!!dialog} onOpenDialog={openDialog} onPlay={playCard} />

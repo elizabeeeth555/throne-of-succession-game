@@ -2,6 +2,33 @@ import { COLORS, validAmplifyPayment, type Battle, type Color } from "../battle"
 import type { DialogMode } from "../app/useBattle";
 import { ManaOrb, MANA_NAMES } from "./ManaOrb";
 
+const DIALOG_TEXT = {
+  save: {
+    label: "マナ保存",
+    title: "次のターンへ残すマナ",
+    description: "新規マナを0〜2個選択。持ち越しは失効し、再保存できません。",
+    confirm: "個保存して終了",
+  },
+  amplify: {
+    label: "増幅のマナ選択",
+    title: "増幅のマナ選択",
+    description: "黄を含む2個を選択。↶ は持ち越し、印なしは新規。選んだマナだけを消費します。",
+    confirm: "確定",
+  },
+  convert: {
+    label: "マナ変換",
+    title: "マナ変換",
+    description: "マナ1個と変更先の色を選んでください。",
+    confirm: "変換を確定",
+  },
+} as const;
+
+const RESULT_TITLES: Record<NonNullable<Battle["result"]>, string> = {
+  draw: "引き分け",
+  player: "勝利 — 王座はあなたに",
+  boss: "敗北 — 王は待っている",
+};
+
 type Props = {
   state: Battle;
   dialog: DialogMode | null;
@@ -18,6 +45,9 @@ export function BattleDialog({
   state, dialog, selected, color, onSelectMana,
   onChangeColor, onClose, onConfirm, onRestart,
 }: Props) {
+  if (!state.result && !dialog) return null;
+
+  const copy = DIALOG_TEXT[dialog ?? "save"];
   const invalidAmplify = dialog === "amplify" && !validAmplifyPayment(state, selected);
   const invalidConversion = dialog === "convert"
     && (selected.length !== 1
@@ -29,36 +59,17 @@ export function BattleDialog({
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-label={
-          state.result ? "戦闘結果"
-            : dialog === "save" ? "マナ保存"
-            : dialog === "amplify" ? "増幅のマナ選択"
-            : "マナ変換"
-        }
+        aria-label={state.result ? "戦闘結果" : copy.label}
       >
         {state.result ? (
           <>
-            <h2>
-              {state.result === "draw" ? "引き分け"
-                : state.result === "player" ? "勝利 — 王座はあなたに"
-                : "敗北 — 王は待っている"}
-            </h2>
+            <h2>{RESULT_TITLES[state.result]}</h2>
             <button className="gold" onClick={onRestart}>もう一度</button>
           </>
         ) : (
           <>
-            <h2>
-              {dialog === "save" ? "次のターンへ残すマナ"
-                : dialog === "amplify" ? "増幅のマナ選択"
-                : "マナ変換"}
-            </h2>
-            <p>
-              {dialog === "save"
-                ? "新規マナを0〜2個選択。持ち越しは失効し、再保存できません。"
-                : dialog === "amplify"
-                  ? "黄を含む2個を選択。↶ は持ち越し、印なしは新規。選んだマナだけを消費します。"
-                  : "マナ1個と変更先の色を選んでください。"}
-            </p>
+            <h2>{copy.title}</h2>
+            <p>{copy.description}</p>
             <div className="slots">
               {state.player.mana
                 .filter((mana) => dialog !== "save" || !mana.old)
@@ -90,9 +101,7 @@ export function BattleDialog({
                 disabled={invalidAmplify || invalidConversion}
                 onClick={onConfirm}
               >
-                {dialog === "save" ? selected.length + "個保存して終了"
-                  : dialog === "amplify" ? "確定"
-                  : "変換を確定"}
+                {dialog === "save" ? selected.length + copy.confirm : copy.confirm}
               </button>
             </div>
           </>

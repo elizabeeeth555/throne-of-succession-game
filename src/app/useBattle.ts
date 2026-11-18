@@ -17,7 +17,7 @@ export function useBattle() {
   useEffect(() => {
     if (battle.turn !== "boss" || battle.result) return;
     const timer = setTimeout(() => {
-      // ボスAIの仮想試行ではなく、確定した遷移結果だけを画面状態に反映する。
+      // Reactの状態更新関数は再実行され得る。ここに計測・保存などの副作用を加えない。
       setBattle((current) => (current === battle ? applyBattleAction(current, { type: "boss-step" }) : current));
     }, battle.phase === "drawing" ? 1100 : 750);
     return () => clearTimeout(timer);
