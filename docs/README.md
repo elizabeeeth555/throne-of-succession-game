@@ -44,6 +44,6 @@
 ## このゲームの導入時点の注意
 
 - 対象は『継戦の王座』の新規作り直し用repo。旧版 `roguelike-card-game` と別プロジェクトであり、旧版から仕様や実装を一括移植しない。
-- `main` は導入開始時点で初期READMEのみ（SHA: `38657cca14f9eab774680400c893c07e5c56ad9b`）。PoCの設計資料は [未マージの `docs/initial-project-overview` ブランチ](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview) にある（確認時HEAD: `8e5b6786d39dc6459e8b225cdfa558696aa153fc`）。このブランチは無断マージ・削除・上書きしない。
-- PoC資料の合意済み項目とレビュー待ちの暫定案を区別する。未マージの設計内容はmain正本として扱わず、採用後に `docs/SPEC.md` または機能別正本へ移すときに重複定義を解消する。
+- 初期の戦闘PoC資料3件（[戦闘仕様](poc-01-battle-spec.md)・[UI](poc-01-ui.md)・[実装用暫定案](poc-01-implementation-draft.md)）は現在mainに収載済み。旧資料ブランチに固有の未統合コミットはなく、資料の参照先はmainに統一する。
+- PoC資料の合意済み項目とレビュー待ちの暫定案を区別する。**mainへの資料保存と仕様採用は別**。採用した戦闘仕様は [SPEC](SPEC.md) または必要時の機能別正本へ整理し、重複するルール定義を作らない。
 - 固定Inboxは [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)。継続メモ本体は [`chore/decision-memo` ブランチの `docs/MEMO.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)。書込担当・対象・更新順は [PROJECT](PROJECT.md) 第3・4節を参照。今後も運用資料の変更は専用ブランチで行い、PR作成・マージはそれぞれ承認を得る。
