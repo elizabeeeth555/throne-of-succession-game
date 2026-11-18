@@ -20,9 +20,9 @@
 - [開発ワークフロー](docs/WORKFLOW.md)
 - [現状](docs/status.md)
 - [固定Inbox Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)
-- [バトルPoC資料（未マージブランチ）](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/initial-project-overview)
+- [PoC戦闘仕様草案](docs/poc-01-battle-spec.md)／[UI草案](docs/poc-01-ui.md)／[実装用暫定案](docs/poc-01-implementation-draft.md)
 
-仕様の合意済み部分と実装用の暫定案は区別する。別ブランチの内容を今回の開発フロー導入によって自動承認・マージすることはない。
+上記3資料はmainに保存済み。**mainへの収載は草案・数値の正式採用を意味しない。** 承認済み仕様と暫定案の区別は [SPEC](docs/SPEC.md) および [決定メモ](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md) で確認する。
 
 ## 目指す体験
 
