@@ -71,6 +71,15 @@
 - 根拠: 2026-11-18、旧版の世界観説明に対し「旧版から持ってきて欲しい。暫定採用で構わないから」と明示依頼。
 - 反映: `docs/port-legacy-worldbuilding-20261118` の [`docs/SPEC.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/port-legacy-worldbuilding-20261118/docs/SPEC.md) に暫定世界観の節を追加。commit [`1adf6a7`](https://github.com/elizabeeeth555/throne-of-succession/commit/1adf6a78636c97b3b1bd33f8bae5187818777c29)。[PR #5](https://github.com/elizabeeeth555/throne-of-succession/pull/5) を2026-11-18にmainへマージ済み（merge SHA `e0c6755424c35308a86c3aa5c333b6d30849e7fe`）。mainの [`docs/SPEC.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/main/docs/SPEC.md) に暫定設定として反映確認済み。採否は tentative のまま、正式確定・物語実装は未実施。旧版参照先はworld-assets / progression / bosses。
 
+### M-009
+- 件名: 戦闘PoCのmain統合完了とGitHub Pages一般公開の検討
+- 採否: tentative（mainマージは実施済みの事実。Public／Pages公開は今後の方針であり、実操作の承認は未取得）
+- 同期状態: pending
+- 内容: 2026-11-18にユーザーが戦闘PoCのmain統合を承認し、相談AIが[PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6)を作成。既存mainとのREADME競合を、mainのAGENTS・開発フロー・暫定世界観SPECとPoCの両方を保持するマージコミット（`51bad1961202946b96a2852d454f1ed4f01aaa78`）で解消。Vercelチェックsuccess／PR mergeable cleanを確認後、ユーザーの明示済みマージ承認に基づいてmainにマージ、merge SHA `c781ee18feb77be3422cfed4b157f9f0bff0f577`。mainのREADME・src/battle.tsを再取得して反映を確認。PR #5の世界観SPECも保護。元の作業ブランチは削除していない。PoCのゲームバランス数値は試遊用の暫定であり、mainへのコード反映は正式バランス承認を意味しない。PoC関連メモM-001/M-003/M-004/M-006/M-007は、正式戦闘仕様への反映・消し込み判断を引き続き保留する。
+- 公開計画: ユーザーは次段階としてリポジトリをPublicにしてGitHub Pagesで一般公開したい意向を表明。ただしPublic設定変更とPages公開・Actions設定・デプロイは、この段階では実施しない。公開前に全ブランチ・コミット履歴・Issue/PR・添付・機密情報・公開したくない資料を確認し、明示承認を別途得る。Viteのプロジェクト相対パス（base）とGitHub Pages配信フロー、テスト、公開後の動作確認を別工程とする。
+- 根拠: 2026-11-18「大きな不具合も無さそうだからマージしよう。そのあとはリポジトリを公開にしてgit hub pagesで公開しようと思う」、続くPR作成の明示承認「オーケー」。
+- 反映: 戦闘PoCのmainマージ完了。リポジトリはまだPrivate、GitHub Pages未設定・未公開。main正式仕様への確定や公開作業は未実施。
+
 <!-- 導入先の実メモはM-001から追記。以下は例なのでIDを予約しない。
 ### M-XXX
 - 件名: 短い件名
