@@ -11,7 +11,7 @@ import {
   bossStep,
   type Battle,
   type Color,
-} from "./battle";
+} from "./index";
 // Existing automatic-payment scenarios now provide an explicit legal player choice.
 function play(s: Battle, index: number) {
   if (s.turn === "player" && CARDS[index]?.id === "amplify") {
