@@ -1,6 +1,6 @@
 # SPEC — 継戦の王座の正式仕様入口
 
-> **導入開始時点のmainは初期READMEのみ**で、PoCの既存資料は別ブランチにある。このファイルの設置は、未マージの草案を正式承認・main反映したことを意味しない。
+> 戦闘PoCのコードと初期設計資料はmainに収載済み。ただし、草案の収載・仮バランスの実装は、数値・処理順序の正式採用を意味しない。採用状態と実装・公開状態を区別する。
 
 ## 目的と検証の核
 
@@ -11,7 +11,7 @@
 ## 世界観（旧版から暫定採用：2026-11-18）
 
 > **採用状態：tentative（新版の暫定世界観）。実装状態：未実装。**
-> 旧版 `elizabeeeth555/roguelike-card-game` の世界観・世代物語を、新版に**物語設定として**移す。旧版のゲームルール・スキル・数値・AI・UI・素材ファイルはこの決定では移植しない。正式採用・main反映・物語実装は別の工程とする。
+> 旧版 `elizabeeeth555/roguelike-card-game` の世界観・世代物語を、新版に**物語設定として**移す。旧版のゲームルール・スキル・数値・AI・UI・素材ファイルはこの決定では移植しない。世界観設定のmainへの**tentativeとしての反映**は済んでいる。正式採用と物語実装は別の工程とする。
 
 ### 世界と王座
 
@@ -50,16 +50,16 @@
 - [世代継承・敗北後の進行](https://github.com/elizabeeeth555/roguelike-card-game/blob/main/docs/features/progression.md)
 - [灰鎖の老王・誓旗の戦王](https://github.com/elizabeeeth555/roguelike-card-game/blob/main/docs/features/bosses.md)
 
-## 既存PoC資料（未マージ）
+## PoC資料（mainに保存済み・採否は別）
 
-確認した `docs/initial-project-overview` ブランチ（HEAD `8e5b6786d39dc6459e8b225cdfa558696aa153fc`）：
+旧資料ブランチにあった3件の設計資料はmainの同名ファイルとblob SHAが一致しており、未統合の独自コミットはない。今後はmainの以下を参照する。
 
-- [概要README](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/initial-project-overview/README.md)
-- [PoC 01 戦闘仕様（草案）](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/initial-project-overview/docs/poc-01-battle-spec.md)
-- [PoC 01 戦闘UI（草案）](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/initial-project-overview/docs/poc-01-ui.md)
-- [PoC 01 実装用暫定仕様案（レビュー待ち）](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/initial-project-overview/docs/poc-01-implementation-draft.md)
+- [PoC 01 戦闘仕様（草案）](poc-01-battle-spec.md)
+- [PoC 01 戦闘UI（草案）](poc-01-ui.md)
+- [PoC 01 実装用暫定仕様案（当初レビュー待ち）](poc-01-implementation-draft.md)
+- [PoC実装状況・試遊値と実行方法](../README.md)
 
-資料には既存の合意事項と、未承認の暫定数値・処理順序などが混在する。**個別の採用状態は各資料の記述・ユーザーの明示承認で照合**する。たとえば実装暫定案全体は2026-11-17時点でレビュー待ちと記載されている。
+これらには合意済み事項と、当初の未承認案や試遊用の仮数値が混在する。**mainにあること自体は正式な承認の根拠にならない**。後続の決定メモ、ユーザー承認、現行コードを照合し、矛盾する旧草案を無条件に正本化しない。
 
 ## 正本化の方針
 
