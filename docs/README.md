@@ -44,6 +44,6 @@
 ## このゲームの導入時点の注意
 
 - 対象は『継戦の王座』の新規作り直し用repo。旧版 `roguelike-card-game` と別プロジェクトであり、旧版から仕様や実装を一括移植しない。
-- 戦闘PoCのルール・v0.2試遊値・画面方針は [SPEC](SPEC.md) に一本化する。古い戦闘・UI・実装暫定案の3資料は重複・旧数値が混在したため、Git履歴を保全して作業ブランチ上で削除する。
+- 戦闘PoCのルール・v0.2試遊値・画面方針は [SPEC](SPEC.md) に一本化済み。古い戦闘・UI・実装暫定案の3資料は重複・旧数値が混在するため、Git履歴を残して整理した。
 - **確定ルール・試遊の仮数値・未決定事項を分ける**。PoCのコードがmainにあることは、すべての仮バランスや旧草案を正式採用した根拠にならない。必要時だけ機能別正本を設け、ルール定義を重複させない。
 - 固定Inboxは [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)。継続メモ本体は [`chore/decision-memo` ブランチの `docs/MEMO.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)。書込担当・対象・更新順は [PROJECT](PROJECT.md) 第3・4節を参照。今後も運用資料の変更は専用ブランチで行い、PR作成・マージはそれぞれ承認を得る。
