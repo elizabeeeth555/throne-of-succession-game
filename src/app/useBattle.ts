@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  CARDS, COLORS, bossStep, convert, createBattle, endTurn, play,
+  CARDS, COLORS, createBattle,
   type Color,
 } from "../battle";
+import { applyBattleAction } from "./applyBattleAction";
 
 export type DialogMode = "save" | "convert" | "amplify";
 
@@ -17,7 +18,7 @@ export function useBattle() {
     if (battle.turn !== "boss" || battle.result) return;
     const timer = setTimeout(() => {
       // ボスAIの仮想試行ではなく、確定した遷移結果だけを画面状態に反映する。
-      setBattle((current) => (current === battle ? bossStep(current) : current));
+      setBattle((current) => (current === battle ? applyBattleAction(current, { type: "boss-step" }) : current));
     }, battle.phase === "drawing" ? 1100 : 750);
     return () => clearTimeout(timer);
   }, [battle]);
@@ -45,18 +46,18 @@ export function useBattle() {
       openDialog("amplify");
       return;
     }
-    setBattle((current) => play(current, index));
+    setBattle((current) => applyBattleAction(current, { type: "play-card", cardIndex: index }));
   }
 
   function confirmDialog() {
     if (!dialog) return;
     setBattle((current) => {
-      if (dialog === "save") return endTurn(current, selected);
+      if (dialog === "save") return applyBattleAction(current, { type: "end-turn", manaIds: selected });
       if (dialog === "amplify") {
         const index = CARDS.findIndex((card) => card.id === "amplify");
-        return play(current, index, selected);
+        return applyBattleAction(current, { type: "play-card", cardIndex: index, selectedMana: selected });
       }
-      return convert(current, selected[0], color);
+      return applyBattleAction(current, { type: "convert-mana", manaId: selected[0], color });
     });
     closeDialog();
   }
