@@ -6,7 +6,7 @@ function random(s: Battle) {
   return s.seed / 4294967296;
 }
 // Draws remove physical tokens. An empty bag stays empty until the next draw.
-function draw(s: Battle, side: Side, n: number) {
+export function draw(s: Battle, side: Side, n: number) {
   const f = s[side];
   const tokens: Mana[] = [];
   for (let i = 0; i < n; i++) {
