@@ -1,0 +1,233 @@
+/* Temporary mobile layer: remove this file and its import for desktop-only UI.
+   Minimum supported portrait viewport: 375 x 667 CSS pixels. Smaller heights
+   retain document scrolling rather than clipping controls or information. */
+@media (max-width: 767px) {
+  main {
+    min-width: 0;
+    width: 100%;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display: grid;
+    grid-template-rows: 26px auto minmax(28px, 1fr) auto;
+    position: relative;
+    isolation: isolate;
+  }
+  header {
+    padding: 3px 8px;
+    justify-content: flex-end;
+    background: #111b;
+  }
+  header b,
+  header span:first-of-type,
+  .caption,
+  footer {
+    display: none;
+  }
+  header span {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .panel {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 6px 8px;
+    background: #11131cce;
+    box-shadow: none;
+  }
+  .health {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 6px;
+  }
+  .health small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .health h2,
+  .health h2 span {
+    font-size: 17px;
+    margin: 0;
+  }
+  .health p {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    margin: 0;
+    line-height: 16px;
+  }
+  meter {
+    height: 12px;
+  }
+  .deck,
+  .mana {
+    min-width: 0;
+    width: 100%;
+  }
+  .deck > small {
+    display: none;
+  }
+  .cards {
+    gap: 4px;
+    margin: 0;
+  }
+  .card {
+    min-width: 0;
+    max-width: none;
+    min-height: 75px;
+    flex: 1 1 0;
+    padding: 3px 1px;
+    gap: 2px;
+  }
+  .card b {
+    font-size: 14px;
+  }
+  .card strong {
+    display: none;
+  }
+  .card span,
+  .card small {
+    font-size: 10px;
+    line-height: 13px;
+  }
+  .card em {
+    font-size: 10px;
+  }
+  .card:not(:disabled):hover {
+    transform: none;
+  }
+  .mana {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .mana > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .mana small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .mana > small {
+    display: none;
+  }
+  .slots {
+    gap: 6px;
+    min-height: 28px;
+    margin: 2px 0;
+  }
+  .orb,
+  .empty {
+    width: 26px;
+    height: 26px;
+  }
+  .reserves {
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .reserves > div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .reserves p {
+    font-size: 12px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .actions {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .actions button {
+    flex: 1;
+    min-height: 36px;
+    padding: 6px;
+    font-size: 13px;
+  }
+  /* Arena supplies the full-screen background; log remains at its lower right. */
+  .arena {
+    position: relative;
+    height: auto;
+    min-height: 28px;
+    overflow: visible;
+    background: none;
+  }
+  .arch {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+  }
+  .king {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .log {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    max-height: 24px;
+    margin: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    z-index: 3;
+  }
+  .log[open] {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    width: calc(100% - 16px);
+    max-height: 120px;
+    margin: 0;
+    overflow-y: auto;
+    background: #111f;
+  }
+  .overlay {
+    padding: max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    overflow-y: auto;
+  }
+  .modal {
+    width: 100%;
+    min-width: 0;
+    max-width: 520px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    padding: 18px;
+  }
+  .modal h2 {
+    font-size: 21px;
+  }
+  .modal .slots {
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 20px 0;
+    padding: 6px;
+  }
+  .modal .orb {
+    width: 44px;
+    height: 44px;
+  }
+  .modal button,
+  select {
+    min-height: 44px;
+  }
+  select {
+    font-size: 16px;
+  }
+}
