@@ -2,12 +2,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { App } from "../app/App";
-import { createBattle, type Color } from "../battle";
+import { createBattle } from "../battle";
 import { BattleDialog } from "./BattleDialog";
 import { BattlePanel } from "./BattlePanel";
 
 const noop = () => {};
-const noopColor = (_color: Color) => {};
+const noopColor = () => {};
 
 describe("画面の最小スモークテスト", () => {
   it("戦闘画面に双方のHP・手札・マナ・終了操作を表示する", () => {
