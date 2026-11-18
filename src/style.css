@@ -117,11 +117,11 @@ meter {
   color: inherit;
   letter-spacing: 0;
 }
-.c2 {
+.card.guard,
+.card.intercept {
   background: linear-gradient(140deg, #646f87, #2b3344);
 }
-.c3,
-.c4 {
+.card.amplify {
   background: linear-gradient(140deg, #998554, #413721);
 }
 .card:disabled {
