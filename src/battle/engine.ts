@@ -1,5 +1,5 @@
 import { CARDS, RULES } from "./rules";
-import { draw, payment, validAmplifyPayment } from "./mana";
+import { draw, payment, validPayment } from "./mana";
 import type { Battle, Color, Fighter, Mana, Side } from "./types";
 
 const fighter = (): Fighter => ({
@@ -80,21 +80,24 @@ export function play(
   selectedMana?: readonly number[],
 ): Battle {
   if (!canPlay(s, index)) return s;
+  const card = CARDS[index];
+  const actor = s[s.turn];
+  if (
+    card.id === "amplify" &&
+    s.turn === "player" &&
+    selectedMana === undefined
+  )
+    return s;
+  if (
+    selectedMana !== undefined &&
+    !validPayment(actor.mana, card.cost, selectedMana)
+  )
+    return s;
+  const ids = selectedMana ?? payment(actor.mana, card.cost)!;
   const n = copy(s),
     f = n[n.turn],
     enemy = n[opponent(n.turn)],
     c = CARDS[index];
-  // Player amplification must explicitly name its physical tokens. AI keeps auto payment.
-  if (
-    c.id === "amplify" &&
-    s.turn === "player" &&
-    (!selectedMana || !validAmplifyPayment(s, selectedMana))
-  )
-    return s;
-  const ids =
-    c.id === "amplify" && s.turn === "player"
-      ? selectedMana!
-      : payment(f.mana, c.cost)!;
   f.mana = f.mana.filter((m) => !ids.includes(m.id));
   f.used.push(index);
   const amplified = f.amp;
