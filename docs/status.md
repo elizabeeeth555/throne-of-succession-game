@@ -21,6 +21,11 @@
 - **公開**：GitHubリポジトリはPrivate。Public化・GitHub Pagesでの一般公開は未実施で別承認が必要。
 - **ブランチ整理**：旧 `docs/initial-project-overview` と参照整理ブランチは削除確認済み。ローカルの未コミット変更は未確認・対象外。
 
+## プレイ計測・第1段階（2026-11-19）
+
+- `feat/play-telemetry-local` にイベント生成・戦闘別localStorage保存・JSON一括出力・確認付き削除・集計・テストを実装。基準mainは `fd613a9`（既にSTEP 1斬撃6を含む）。戦闘ルール・AI・バランスブランチは変更していない。
+- 正式仕様は [プレイ計測](features/play-telemetry.md)。レビュー前・main未反映。外部送信・友人向け同意・サーバー保存・iPhone実機確認は未実施。
+
 ## 次の一手
 
 - [ ] 戦闘ルール関連の短期メモをmainの [SPEC](SPEC.md) と照合し、反映済み項目をGit履歴を保持して消し込む。

@@ -1,6 +1,6 @@
 # プレイ計測基盤 — 戦闘PoC初期仕様
 
-> 採用状態: **confirmed（第1段階の設計仕様）**。実装状態: 未実装。正本反映状態: 本文書がmainにマージされるまでは`docs/play-telemetry-spec`ブランチ上の採用案。  
+> 採用状態: **confirmed（第1段階の設計仕様）**。実装状態: 第1段階を `feat/play-telemetry-local` に実装（レビュー前・main未反映）。正本はmainに収載済み。
 > 根拠: 決定メモ [M-012](https://github.com/elizabeeeth555/throne-of-succession/issues/2) と2026-11-19の最終レビュー修正依頼。  
 > 対象: 現行React／Vite／TypeScript戦闘PoC。既存の戦闘ルール・カード数値・AI判断を変更しない。
 

@@ -1,3 +1,4 @@
+import "../styles/telemetry.css";
 import { useBattle } from "./useBattle";
 import type { Battle } from "../battle";
 import { BattlePanel } from "../ui/BattlePanel";
@@ -12,8 +13,22 @@ function turnDescription(state: Battle): string {
 
 export function App() {
   const {
-    battle: s, dialog, selected, color, active,
-    openDialog, closeDialog, chooseMana, setColor, playCard, confirmDialog, restart,
+    telemetryNotice,
+    dismissTelemetryNotice,
+    exportLogs,
+    deleteLogs,
+    battle: s,
+    dialog,
+    selected,
+    color,
+    active,
+    openDialog,
+    closeDialog,
+    chooseMana,
+    setColor,
+    playCard,
+    confirmDialog,
+    restart,
   } = useBattle();
   return (
     <main>
@@ -21,11 +36,17 @@ export function App() {
         <b>♛ 継戦の王座</b>
         <span>MANA BATTLE / PoC 01</span>
         <span>
-          第 {s.round} ターン ·{" "}
-          {turnDescription(s)}
+          第 {s.round} ターン · {turnDescription(s)}
         </span>
       </header>
-      <BattlePanel state={s} side="boss" active={active} dialogOpen={!!dialog} onOpenDialog={openDialog} onPlay={playCard} />
+      <BattlePanel
+        state={s}
+        side="boss"
+        active={active}
+        dialogOpen={!!dialog}
+        onOpenDialog={openDialog}
+        onPlay={playCard}
+      />
       <section className="arena">
         <div className="arch" />
         <div className="king" aria-label="王の仮立ち絵">
@@ -42,6 +63,12 @@ export function App() {
           </h1>
           <p>公開された袋を読み、次の一手を残す。</p>
         </div>
+        <details className="telemetry-tools">
+          <summary>計測（開発者用）</summary>
+          <p>このブラウザ内だけに自動保存します。外部送信はありません。</p>
+          <button onClick={exportLogs}>ログを出力</button>
+          <button onClick={deleteLogs}>保存済みログを削除</button>
+        </details>
         <details className="log">
           <summary>戦闘ログ</summary>
           {s.log.map((l, i) => (
@@ -49,16 +76,35 @@ export function App() {
           ))}
         </details>
       </section>
-      <BattlePanel state={s} side="player" active={active} dialogOpen={!!dialog} onOpenDialog={openDialog} onPlay={playCard} />
+      <BattlePanel
+        state={s}
+        side="player"
+        active={active}
+        dialogOpen={!!dialog}
+        onOpenDialog={openDialog}
+        onPlay={playCard}
+      />
       <footer>
         カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次の数値効果を2倍
         / 迎撃は待機中の累計上限。
       </footer>
+      {telemetryNotice && (
+        <aside className="telemetry-notice" role="status">
+          {telemetryNotice}
+          <button onClick={dismissTelemetryNotice}>閉じる</button>
+        </aside>
+      )}
       {(dialog || s.result) && (
         <BattleDialog
-          state={s} dialog={dialog} selected={selected} color={color}
-          onSelectMana={chooseMana} onChangeColor={setColor}
-          onClose={closeDialog} onConfirm={confirmDialog} onRestart={restart}
+          state={s}
+          dialog={dialog}
+          selected={selected}
+          color={color}
+          onSelectMana={chooseMana}
+          onChangeColor={setColor}
+          onClose={closeDialog}
+          onConfirm={confirmDialog}
+          onRestart={restart}
         />
       )}
     </main>
