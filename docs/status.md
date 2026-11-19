@@ -21,6 +21,11 @@
 - **記録**：短期決定メモは `chore/decision-memo/docs/MEMO.md`、索引は [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)。mainの古いMEMOを最新版と取り違えない。
 - **並行成果・保護**：関連ブランチを勝手に上書き・削除しない。GitHub上の未マージPRは今回の確認時点で0件。ローカルの未コミット・未追跡成果はGitHub接続から未確認であり操作対象外。
 
+## 汎用ボスAI探索（M-017、2026-11-19）
+
+- `refactor/boss-ai-legal-action-search` に合法な支払い集合の列挙、カード＋消費IDを保持した探索・実行、共通エンジンでの支払い検証を実装。レビュー前・main未反映。戦闘の基本値・UI・計測形式は変更しない。
+- 勝利／通常探索を共通化し、同等状態の統合と仕事量上限を導入。上限・性能計測・評価の最小補正は [README](../README.md#ボスaiの合法行動探索m-017) に記録。M-017の決定メモとIssueは変更していない。
+
 ## 次の一手
 
 - [x] 独立レビュー指摘 **R-008**（statusの古い記載）と **R-010**（当該戦闘の開始時マナプール上限で検証＋回帰テスト）を同一 `feat/play-telemetry-local` ブランチで修正・Pushした。実ファイルの再取得で内容確認済み。
