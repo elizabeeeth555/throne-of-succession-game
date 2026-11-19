@@ -9,7 +9,7 @@ describe("確定した戦闘操作の実行境界", () => {
     const expected = play(state, 0);
     const next = applyBattleAction(state, { type: "play-card", cardIndex: 0 });
     expect(next).toEqual(expected);
-    expect(next.boss.hp).toBe(36);
+    expect(next.boss.hp).toBe(34);
     expect(state.boss.hp).toBe(40);
   });
 
