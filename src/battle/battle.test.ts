@@ -107,10 +107,10 @@ describe("mana battle rules", () => {
             CARDS.findIndex((c) => c.id === "amplify"),
           );
         s = play(s, index);
-        const scale = amplified ? 2 : 1;
-        expect(s.boss.hp).toBe(40 - damage * scale);
-        expect(s.player.barrier).toBe(barrier * scale);
-        expect(s.player.counter).toBe(counter * scale);
+        const bonus = amplified ? 6 : 0;
+        expect(s.boss.hp).toBe(40 - (damage > 0 ? damage + bonus : 0));
+        expect(s.player.barrier).toBe(barrier > 0 ? barrier + bonus : 0);
+        expect(s.player.counter).toBe(counter);
         expect(play(s, index)).toBe(s);
       }
     },
@@ -340,4 +340,55 @@ describe("STEP 1：双方共通の斬撃6", () => {
       expect(next.boss.barrier).toBe(remaining);
     },
   );
+});
+
+describe("STEP 2：増幅の固定加算", () => {
+  it.each(["player", "boss"] as const)("%sの増幅は次の正の効果だけに＋6し、反撃上限を増やさない", (side) => {
+    for (const [id, hp, barrier, counter] of [
+      ["slash", 28, 0, 0], ["heavy", 22, 0, 0],
+      ["guard", 40, 12, 0], ["intercept", 40, 14, 8],
+    ] as const) {
+      let state = createBattle(9);
+      if (side === "boss") state = finishDrawing(endTurn(state, []));
+      // 3新規＋2持ち越しの最大5個でコンボを成立させる。
+      state = mana(state, ["yellow", "yellow", "red", "blue", id === "heavy" ? "red" : "blue"]);
+      state[side].mana[0].old = true; state[side].mana[1].old = true;
+      const amp = CARDS.findIndex(card => card.id === "amplify");
+      const target = side === "player" ? "boss" : "player";
+      state = rawPlay(state, amp, [100,101]);
+      expect(state[target].hp).toBe(40); expect(state[side].barrier).toBe(0);
+      expect(state[side].amp).toBe(true);
+      expect(rawPlay(state, amp, [102,103])).toBe(state);
+      const next = rawPlay(state, CARDS.findIndex(card => card.id === id));
+      expect(next[target].hp).toBe(hp); expect(next[side].barrier).toBe(barrier);
+      expect(next[side].counter).toBe(counter); expect(next[side].amp).toBe(false);
+    }
+  });
+
+  it("強化迎撃の反撃は累計8までで、次カードには増幅が残らない", () => {
+    let state = mana(createBattle(7), ["yellow", "yellow", "blue", "blue", "blue"]);
+    state = rawPlay(state, 3, [100,101]); state = rawPlay(state, 4);
+    state = rawPlay(state, 2); expect(state.player.barrier).toBe(20);
+    expect(state.player.counter).toBe(8);
+    state = mana(finishDrawing(endTurn(state, [])), ["red", "red", "red"]);
+    state = rawPlay(state, 0); expect(state.boss.hp).toBe(34);
+    state = rawPlay(state, 1); expect(state.boss.hp).toBe(32);
+    expect(state.player.counter).toBe(0); expect(state.player.hp).toBe(40);
+  });
+
+  it("増幅待機は未使用ならターン終了で消える", () => {
+    let state = mana(createBattle(7), ["yellow", "red"]);
+    state = rawPlay(state, 3, [100,101]);
+    expect(state.player.amp).toBe(true);
+    state = endTurn(state, []); expect(state.player.amp).toBe(false);
+  });
+
+  it("ボスAIは固定加算の増幅重撃18で合法的に決着する", () => {
+    let state = mana(finishDrawing(endTurn(createBattle(7), [])), ["yellow", "yellow", "red", "red"]);
+    state.boss.mana[0].old = true; state.player.hp = 18;
+    state = bossStep(state); expect(state.boss.amp).toBe(true);
+    expect(state.boss.mana).toHaveLength(2);
+    state = bossStep(state); expect(state.result).toBe("boss");
+    expect(state.boss.used).toEqual([3,1]); expect(state.boss.mana).toHaveLength(0);
+  });
 });

@@ -1,6 +1,6 @@
 import "../styles/telemetry.css";
 import { useBattle } from "./useBattle";
-import type { Battle } from "../battle";
+import { RULES, type Battle } from "../battle";
 import { BattlePanel } from "../ui/BattlePanel";
 import { BattleDialog } from "../ui/BattleDialog";
 
@@ -85,7 +85,7 @@ export function App() {
         onPlay={playCard}
       />
       <footer>
-        カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次の数値効果を2倍
+        カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋{RULES.amplification}
         / 迎撃は待機中の累計上限。
       </footer>
       {telemetryNotice && (

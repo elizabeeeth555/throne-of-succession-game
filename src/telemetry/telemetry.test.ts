@@ -189,8 +189,8 @@ describe("確定イベントと副作用の境界", () => {
     if (e.event_type !== "card_played") throw Error();
     expect(e.payload.changes.player.after).toEqual({
       hp: 40,
-      barrier: 16,
-      counter: 16,
+      barrier: 14,
+      counter: 8,
       amp: false,
     });
     h.controller.dispatch({ type: "end-turn", manaIds: [] });
@@ -204,7 +204,7 @@ describe("確定イベントと副作用の境界", () => {
     h.controller.dispatch({ type: "play-card", cardIndex: 0 });
     const hit = events(h).at(-1)!;
     if (hit.event_type !== "card_played") throw Error();
-    expect(hit.payload.changes.player.after.barrier).toBe(10);
+    expect(hit.payload.changes.player.after.barrier).toBe(8);
     expect(hit.payload.changes.boss.after.hp).toBe(34);
     h.controller.dispatch({ type: "end-turn", manaIds: [] });
     const start = events(h).at(-1)!;

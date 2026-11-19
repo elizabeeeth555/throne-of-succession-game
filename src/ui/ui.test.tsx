@@ -17,6 +17,9 @@ describe("画面の最小スモークテスト", () => {
     expect(html).toContain("マナ袋（残り）");
     expect(html).toContain("マナプール /");
     expect(html).toContain("ターン終了");
+    expect(html).toContain("次カードのダメージ・バリア＋6");
+    expect(html).not.toContain("次の効果 ×2");
+    expect(html).not.toContain("数値効果を2倍");
   });
 
   it("相手のカード操作は禁止し、自分のターン終了は有効", () => {
