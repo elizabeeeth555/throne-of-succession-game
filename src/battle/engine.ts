@@ -97,21 +97,22 @@ export function play(
       : payment(f.mana, c.cost)!;
   f.mana = f.mana.filter((m) => !ids.includes(m.id));
   f.used.push(index);
-  const scale = f.amp ? RULES.amplification : 1;
-  f.amp = false;
-  if (c.id === "amplify") f.amp = true;
-  f.barrier += Math.floor(c.barrier * scale);
-  f.counter += Math.floor(c.counter * scale);
-  if (c.damage) {
-    const absorbed = damage(enemy, Math.floor(c.damage * scale));
+  const amplified = f.amp;
+  const bonus = amplified ? RULES.amplification : 0;
+  // 元々ある効果だけを強化し、反撃上限やゼロの効果は増やさない。
+  if (c.barrier > 0) f.barrier += c.barrier + bonus;
+  f.counter += c.counter;
+  if (c.damage > 0) {
+    const absorbed = damage(enemy, c.damage + bonus);
     const reflected = Math.min(absorbed, enemy.counter);
     enemy.counter -= reflected;
     damage(f, reflected);
     note(n, `吸収 ${absorbed} / 反撃 ${reflected}`);
   }
+  f.amp = c.id === "amplify";
   note(
     n,
-    `${n.turn === "player" ? "自分" : "ボス"}：${c.name}${scale > 1 ? "（増幅）" : ""}`,
+    `${n.turn === "player" ? "自分" : "ボス"}：${c.name}${amplified ? "（増幅）" : ""}`,
   );
   result(n);
   return n;

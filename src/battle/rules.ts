@@ -8,7 +8,8 @@ export const RULES = {
   pool: 2,
   conversions: 2,
   conversionEnabled: false,
-  amplification: 2,
+  // STEP 2の試遊値。正のダメージ・バリアへの固定加算（反撃上限は対象外）。
+  amplification: 6,
 };
 export const CARDS = [
   {

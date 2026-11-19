@@ -1,4 +1,4 @@
-import { CARDS, canPlay, type Battle, type Side } from "../battle";
+import { CARDS, RULES, canPlay, type Battle, type Side } from "../battle";
 import { MANA_NAMES } from "./ManaOrb";
 
 const cardDisplayOrder = ["slash", "heavy", "guard", "intercept", "amplify"];
@@ -8,7 +8,7 @@ const displayedCards = CARDS.map((card, index) => ({ card, index })).sort(
 );
 
 function cardEffect(card: (typeof CARDS)[number]): string {
-  if (card.id === "amplify") return "次の効果 ×2";
+  if (card.id === "amplify") return `次カードのダメージ・バリア＋${RULES.amplification}`;
   if (card.damage) return `${card.damage} ダメージ`;
   return `バリア ${card.barrier}`;
 }
