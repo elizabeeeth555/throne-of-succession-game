@@ -57,7 +57,7 @@ describe("mana battle rules", () => {
     s.player.mana[1].old = true;
     expect(canPlay(s, 4)).toBe(false);
     s = play(s, 0);
-    expect(s.boss.hp).toBe(36);
+    expect(s.boss.hp).toBe(34);
     expect(s.player.mana[0].old).toBe(false);
     expect(play(s, 0)).toBe(s);
   });
@@ -84,7 +84,7 @@ describe("mana battle rules", () => {
     }
   });
   it.each([
-    ["slash", 4, 0, 0],
+    ["slash", 6, 0, 0],
     ["heavy", 12, 0, 0],
     ["guard", 0, 6, 0],
     ["intercept", 0, 8, 8],
@@ -145,13 +145,13 @@ describe("mana battle rules", () => {
     s.boss.barrier = 2;
     s.boss.counter = 8;
     s = play(s, 0);
-    expect(s.player.barrier).toBe(10);
-    expect(s.boss.hp).toBe(38);
-    expect(s.player.counter).toBe(4);
+    expect(s.player.barrier).toBe(8);
+    expect(s.boss.hp).toBe(36);
+    expect(s.player.counter).toBe(2);
     expect(s.player.hp).toBe(40);
     s = play(s, 1);
     expect(s.player.barrier).toBe(0);
-    expect(s.player.hp).toBe(38);
+    expect(s.player.hp).toBe(36);
     expect(s.player.counter).toBe(0);
     expect(s.boss.hp).toBe(34);
     s = endTurn(s, []);
@@ -251,7 +251,7 @@ it("amplification is identified by card id when definitions are reordered", () =
       s,
       cards.findIndex((c) => c.id === "slash"),
     );
-    expect(s.boss.hp).toBe(32);
+    expect(s.boss.hp).toBe(28);
   } finally {
     cards.splice(0, cards.length, ...original);
   }
@@ -313,3 +313,31 @@ describe("マナ袋の不足分補充とボス先行抽選", () => {
   });
 });
 
+
+
+describe("STEP 1：双方共通の斬撃6", () => {
+  it.each(["player", "boss"] as const)("%sの斬撃は赤1を消費し、同じターンに再使用できない", (side) => {
+    let state = createBattle(31);
+    if (side === "boss") state = finishDrawing(endTurn(state, []));
+    state = mana(state, ["red", "red"]);
+    const index = CARDS.findIndex((card) => card.id === "slash");
+    const target = side === "player" ? "boss" : "player";
+    const next = rawPlay(state, index);
+    expect(next[target].hp).toBe(34);
+    expect(next[side].mana).toHaveLength(1);
+    expect(next[side].used).toEqual([index]);
+    expect(canPlay(next, index)).toBe(false);
+    expect(rawPlay(next, index)).toBe(next);
+    expect(canPlay(mana(state, ["blue"]), index)).toBe(false);
+  });
+
+  it.each([[0, 34, 0], [3, 37, 0], [6, 40, 0], [8, 40, 2]])(
+    "バリア%dに対して斬撃6を解決する", (barrier, hp, remaining) => {
+      const state = mana(createBattle(31), ["red"]);
+      state.boss.barrier = barrier;
+      const next = rawPlay(state, CARDS.findIndex((card) => card.id === "slash"));
+      expect(next.boss.hp).toBe(hp);
+      expect(next.boss.barrier).toBe(remaining);
+    },
+  );
+});

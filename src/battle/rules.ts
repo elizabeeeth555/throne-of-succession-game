@@ -15,7 +15,7 @@ export const CARDS = [
     id: "slash",
     name: "斬撃",
     cost: ["red"],
-    damage: 4,
+    damage: 6,
     barrier: 0,
     counter: 0,
     icon: "⚔",
