@@ -134,6 +134,15 @@ export function validateRecord(value: unknown): string[] {
   let previousTime = -Infinity;
   let active: { side: unknown; round: unknown } | undefined;
   const events = value.events;
+  // 保存時のルールを使用する。後のゲーム版でプール上限が変わっても旧ログを正しく検証する。
+  const firstEvent = events[0];
+  const poolLimit =
+    object(firstEvent) &&
+    object(firstEvent.payload) &&
+    object(firstEvent.payload.rules) &&
+    number(firstEvent.payload.rules.pool)
+      ? Number(firstEvent.payload.rules.pool)
+      : null;
   events.forEach((e, i) => {
     if (!object(e)) {
       errors.push(`イベント${i + 1}が不正`);
@@ -220,7 +229,8 @@ export function validateRecord(value: unknown): string[] {
     if (
       e.event_type === "turn_ended" &&
       ((p.saved as { old: boolean }[]).some((m) => m.old) ||
-        (p.saved as unknown[]).length > 2)
+        poolLimit === null ||
+        (p.saved as unknown[]).length > poolLimit)
     )
       errors.push("保存マナが不正");
     if (e.event_type === "battle_finished") {
