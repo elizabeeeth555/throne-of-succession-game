@@ -489,6 +489,33 @@ it("同ビルドの異なるルール設定も混ぜずに集計する", () => {
   expect(analyze(bundle).groups).toHaveLength(2);
 });
 
+it("保存マナの上限は当該戦闘の開始時ルールを使って検証する", () => {
+  const h = harness(41);
+  h.controller.dispatch({ type: "end-turn", manaIds: [] });
+  const record = structuredClone(h.record());
+  const first = record.events[0];
+  const started = record.events[1];
+  const ended = record.events.at(-1);
+  if (
+    first.event_type !== "battle_started" ||
+    started.event_type !== "turn_started" ||
+    ended?.event_type !== "turn_ended"
+  )
+    throw Error("テストのイベント境界が不正");
+
+  // 3個の保存ログは現行上限2では不正だが、当時のルール上限3なら合法。
+  ended.payload.saved = structuredClone(started.payload.drawn);
+  ended.payload.discarded = [];
+  expect(ended.payload.saved).toHaveLength(3);
+  expect(validateRecord(record)).toContain("保存マナが不正");
+
+  const futureRule = structuredClone(record);
+  const futureStart = futureRule.events[0];
+  if (futureStart.event_type !== "battle_started") throw Error();
+  futureStart.payload.rules.pool = 3;
+  expect(validateRecord(futureRule)).toEqual([]);
+});
+
 it("必須項目や先頭イベントが破損していても検証自体は例外を出さない", () => {
   const h = harness(33);
   for (const value of [null, {}, [], { ...h.record(), events: [null] }]) {
