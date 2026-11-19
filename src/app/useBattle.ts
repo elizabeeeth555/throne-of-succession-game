@@ -1,14 +1,57 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { CARDS, COLORS, createBattle, type Color } from "../battle";
 import {
-  CARDS, COLORS, createBattle,
-  type Color,
-} from "../battle";
-import { applyBattleAction } from "./applyBattleAction";
+  applyBattleAction as applyWithoutTelemetry,
+  type BattleAction,
+} from "./applyBattleAction";
+import { BattleController } from "../telemetry/recorder";
+import {
+  browserLogs,
+  buildId,
+  downloadLogs,
+  tabSession,
+} from "../telemetry/browser";
 
 export type DialogMode = "save" | "convert" | "amplify";
 
 export function useBattle() {
-  const [battle, setBattle] = useState(() => createBattle());
+  const [initial] = useState(() => {
+    const seed = Date.now();
+    return { seed, state: createBattle(seed) };
+  });
+  const [battle, setBattle] = useState(initial.state);
+  const [telemetryNotice, setTelemetryNotice] = useState("");
+  const controller = useRef<BattleController | null>(null);
+  useEffect(() => {
+    // StrictModeのeffect再実行でも同じ確定戦闘を再登録しない。
+    if (controller.current) return;
+    const bundle = browserLogs.exportBundle();
+    if (
+      bundle.errors.length ||
+      bundle.corrupt_records.length ||
+      bundle.battles.some((b) => b.errors.length)
+    )
+      setTelemetryNotice(
+        "保存済み計測ログに読込エラー・破損・欠損があります。出力で詳細を確認できます。",
+      );
+    try {
+      controller.current = new BattleController(initial.state, initial.seed, {
+        id: () => crypto.randomUUID(),
+        now: () => Date.now(),
+        sessionId: tabSession(setTelemetryNotice),
+        buildId,
+        save: (record) => browserLogs.save(record),
+        notify: setTelemetryNotice,
+      });
+    } catch {
+      setTelemetryNotice("計測の初期化に失敗しました。戦闘は継続できます。");
+    }
+  }, [initial]);
+  function commit(action: BattleAction, expected?: typeof battle) {
+    if (controller.current)
+      setBattle(controller.current.dispatch(action, expected));
+    else setBattle((current) => applyWithoutTelemetry(current, action));
+  }
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [color, setColor] = useState<Color>(COLORS[0]);
@@ -16,10 +59,12 @@ export function useBattle() {
 
   useEffect(() => {
     if (battle.turn !== "boss" || battle.result) return;
-    const timer = setTimeout(() => {
-      // Reactの状態更新関数は再実行され得る。ここに計測・保存などの副作用を加えない。
-      setBattle((current) => (current === battle ? applyBattleAction(current, { type: "boss-step" }) : current));
-    }, battle.phase === "drawing" ? 1100 : 750);
+    const timer = setTimeout(
+      () => {
+        commit({ type: "boss-step" }, battle);
+      },
+      battle.phase === "drawing" ? 1100 : 750,
+    );
     return () => clearTimeout(timer);
   }, [battle]);
 
@@ -36,7 +81,8 @@ export function useBattle() {
   function chooseMana(id: number) {
     setSelected((previous) => {
       if (dialog === "convert") return [id];
-      if (previous.includes(id)) return previous.filter((value) => value !== id);
+      if (previous.includes(id))
+        return previous.filter((value) => value !== id);
       return previous.length < 2 ? [...previous, id] : previous;
     });
   }
@@ -46,29 +92,62 @@ export function useBattle() {
       openDialog("amplify");
       return;
     }
-    setBattle((current) => applyBattleAction(current, { type: "play-card", cardIndex: index }));
+    commit({ type: "play-card", cardIndex: index });
   }
 
   function confirmDialog() {
     if (!dialog) return;
-    setBattle((current) => {
-      if (dialog === "save") return applyBattleAction(current, { type: "end-turn", manaIds: selected });
-      if (dialog === "amplify") {
-        const index = CARDS.findIndex((card) => card.id === "amplify");
-        return applyBattleAction(current, { type: "play-card", cardIndex: index, selectedMana: selected });
-      }
-      return applyBattleAction(current, { type: "convert-mana", manaId: selected[0], color });
-    });
+    if (dialog === "save") commit({ type: "end-turn", manaIds: selected });
+    else if (dialog === "amplify")
+      commit({
+        type: "play-card",
+        cardIndex: CARDS.findIndex((card) => card.id === "amplify"),
+        selectedMana: selected,
+      });
+    else commit({ type: "convert-mana", manaId: selected[0], color });
     closeDialog();
   }
 
   function restart() {
-    setBattle(createBattle());
+    const seed = Date.now(),
+      state = createBattle(seed);
+    setBattle(
+      controller.current ? controller.current.restart(state, seed) : state,
+    );
     closeDialog();
   }
 
   return {
-    battle, dialog, selected, color, active,
-    openDialog, closeDialog, chooseMana, setColor, playCard, confirmDialog, restart,
+    telemetryNotice,
+    dismissTelemetryNotice: () => setTelemetryNotice(""),
+    exportLogs: () => downloadLogs(setTelemetryNotice),
+    deleteLogs: () => {
+      if (
+        !window.confirm(
+          "保存済みの全戦闘ログを削除しますか？この戦闘の記録は停止し、次の再戦から再開します。",
+        )
+      )
+        return;
+      try {
+        if (controller.current) controller.current.deleteLogs(browserLogs);
+        else browserLogs.clear();
+      } catch {
+        setTelemetryNotice(
+          "ログを削除できませんでした。一部が残っている可能性があります。",
+        );
+      }
+    },
+    battle,
+    dialog,
+    selected,
+    color,
+    active,
+    openDialog,
+    closeDialog,
+    chooseMana,
+    setColor,
+    playCard,
+    confirmDialog,
+    restart,
   };
 }
