@@ -1,38 +1,38 @@
 # 現在の開発状態
 
-> 現在地のスナップショット。仕様は [SPEC](SPEC.md) と機能別正本、固有設定と権限は [PROJECT](PROJECT.md)、運用は [WORKFLOW](WORKFLOW.md)。将来計画は [ROADMAP](ROADMAP.md)。
+> 2026-11-19時点の確認済みスナップショット。仕様は [SPEC](SPEC.md) と機能別正本、固有設定・権限は [PROJECT](PROJECT.md)、工程の検討案は [ROADMAP](ROADMAP.md)、未反映の判断は [固定Inbox Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) と `chore/decision-memo/docs/MEMO.md` を参照する。過去のブランチ上の状況を現在のmainと混同しない。
 
-## 目的
+## 目的と現在地
 
-- マナ抽選・公開マナ袋・プール持ち越しが戦略判断を生むか、戦闘PoCで検証する。
-- 戦闘計測によりカード使用・マナ保存・勝敗・戦闘テンポを比較し、その後に構築と世代継承の検証へ進む。
+- **M0（戦闘PoC基盤）**：実装済み。React／Vite／TypeScript。戦闘ルールとReact UIを分離。
+- **M1（マナ戦闘の面白さの検証）**：継続中。固定5枚での詳細な数値調整を延々と続けず、敵AIの判断品質を優先する。
+- **M2（デッキ×マナ袋の構築PoC）**：未着手。**次に設計する工程**。カード選択とマナ袋の色構成の2軸を試し、構築ごとの戦略差を検証する。
+- **M3（世代継承PoC）以降**：未着手。M1の実装・試遊とM2の設計完了を混同しない。
 
-## 確認できた状態（2026-11-19）
+## main反映済みの主要成果（2026-11-19確認）
 
-- **開発フロー**：active。共通ワークフローとコーディング規約はmainへ導入済み（PR #1／#3／#4／#7）。
-- **戦闘PoC**：React／Vite／TypeScript。初期PoCは [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6) でmain反映済み。HP・各カード数値・マナ変換OFF等はPoCの試遊条件であり恒久仕様とは限らない。
-- **リファクタリング**：[PR #11](https://github.com/elizabeeeth555/throne-of-succession/pull/11) は **mainマージ済み**（`a3edc4f`）。戦闘ロジックとUIの責務分離、回帰テスト、GitHub Actionsを導入。旧「main未反映」の記録は既に失効。
-- **戦闘仕様**：確定ルール・試遊値・保留案は [SPEC](SPEC.md) で区別して管理。[PR #13](https://github.com/elizabeeeth555/throne-of-succession/pull/13) で STEP 1 の斬撃6ダメージを **main反映済み**（`fd613a9`）。増幅・破陣など次段階の改善案はmainへの実装完了を意味しない。
-- **プレイ計測の仕様**：[PR #12](https://github.com/elizabeeeth555/throne-of-succession/pull/12) で [機能別正式仕様](features/play-telemetry.md) をmainに反映済み。戦闘イベント5種、分析5指標、ローカル保存・JSON出力・受入条件が対象。
-- **計測の実装**：`feat/play-telemetry-local` に第1段階をcommit・push済み（初回HEAD `cadae9e`）。戦闘イベント、戦闘別localStorage保存、複数戦JSON出力、確認付き削除、検証、5指標集計を実装。**レビュー中・PR未作成・main未反映**。計測コードは戦闘コア・AI・`applyBattleAction.ts` に変更を加えていない。
-- **CI**：計測実装の [GitHub Actions run 44447995898](https://github.com/elizabeeeth555/throne-of-succession/actions/runs/44447995898) で初回HEADのlint・typecheck・52テスト・build成功。後続修正コミットのCIは別途確認する。CI成功とブラウザ実機確認は別。
-- **手動検証**：Chromiumの再戦／再読込／複数タブ／StrictMode／JSON出力・削除／障害通知、スマホ相当3幅・PC幅は実装担当の報告。相談AIによる同環境での独立再実行は未実施。**iPhone実機Safari未確認**。
-- **公開・連携**：GitHubリポジトリはPrivate。既存Vercel連携の自動デプロイは [PROJECT](PROJECT.md) の承認範囲内。GitHub Pages一般公開・新規公開設定・手動デプロイは未承認。友人向け自動収集、同意取得、Supabase等の外部送信は第2段階であり未実装。
-- **記録**：短期決定メモは `chore/decision-memo/docs/MEMO.md`、索引は [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)。mainの古いMEMOを最新版と取り違えない。
-- **並行成果・保護**：関連ブランチを勝手に上書き・削除しない。GitHub上の未マージPRは今回の確認時点で0件。ローカルの未コミット・未追跡成果はGitHub接続から未確認であり操作対象外。
+- **開発運用・品質基盤**：共通開発フロー、コーディング規約、GitHub Actions CI。運用の正本は [PROJECT](PROJECT.md)・[WORKFLOW](WORKFLOW.md)・[CODING_STANDARDS](CODING_STANDARDS.md)。
+- **戦闘基盤・責務分離**：初期戦闘PoC [PR #6](https://github.com/elizabeeeth555/throne-of-succession/pull/6)、リファクタリング [PR #11](https://github.com/elizabeeeth555/throne-of-succession/pull/11) をマージ済み。
+- **カード調整 STEP 1**：斬撃4→6。[PR #13](https://github.com/elizabeeeth555/throne-of-succession/pull/13) でmain反映済み。
+- **カード調整 STEP 2**：増幅を倍率2倍から、次カードの正のダメージ・バリアへ固定＋6に変更。反撃上限は強化しない。[PR #15](https://github.com/elizabeeeth555/throne-of-succession/pull/15) でmain反映済み（merge `37ebda1754184d16573f72bf385a168adc5c299a`）。これらの数値はPoC試遊用で恒久バランスではない。
+- **プレイ計測第1段階**：戦闘計測の正本 [PR #12](https://github.com/elizabeeeth555/throne-of-succession/pull/12)、ローカル保存・JSON出力・基本分析の実装 [PR #14](https://github.com/elizabeeeth555/throne-of-succession/pull/14) をmainへマージ済み（PR #14 merge `509a7cb8eba0862893b0d757565cf502d6667fa4`）。[機能別仕様](features/play-telemetry.md)を参照。iPhone実機SafariでJSONのダウンロード成功はユーザー確認済み。ただし全操作の実機検証完了を意味しない。
+- **汎用ボスAI（M-017）**： [PR #16](https://github.com/elizabeeeth555/throne-of-succession/pull/16) をmainへマージ済み（merge `f174fbda02c6fc426f8eb2a4931fc6d02ede62aa`）。合法なマナ支払い集合、カードindex＋消費マナIDを保持した行動生成、共通戦闘エンジンでの検証・実行、勝利／通常評価の共通探索、同値状態の統合と探索上限を導入。カード名を条件分岐にした固定コンボ選択は追加していない。
+- **CI（M-017）**：[作業ブランチrun 44466236667](https://github.com/elizabeeeth555/throne-of-succession/actions/runs/44466236667) と [PR #16側run 44470739790](https://github.com/elizabeeeth555/throne-of-succession/actions/runs/44470739790) の`check`成功を相談AIが確認。実装担当報告では全72テスト成功。Node環境の1,023ケースで最大120遷移・93状態・打ち切り0、95%点約2.3ms／最大約12.3ms。実機性能の保証ではない。
 
-## 汎用ボスAI探索（M-017、2026-11-19）
+## 未確定・別作業
 
-- `refactor/boss-ai-legal-action-search` に合法な支払い集合の列挙、カード＋消費IDを保持した探索・実行、共通エンジンでの支払い検証を実装。レビュー前・main未反映。戦闘の基本値・UI・計測形式は変更しない。
-- 勝利／通常探索を共通化し、同等状態の統合と仕事量上限を導入。上限・性能計測・評価の最小補正は [README](../README.md#ボスaiの合法行動探索m-017) に記録。M-017の決定メモとIssueは変更していない。
+- **M1試遊**：AI改善後の少数の実戦試遊とログ比較は未実施。改善前の1戦の結果だけでは戦闘バランス・AI品質を確定できない。
+- **カード STEP 3「破陣」**：迎撃の置換案は**保留・未採用・未実装**。青2と青1＋黄1の比較では後者が第一候補だが、M2の前提条件にしない。
+- **AI探索の限界**：現在ターンの合法カード行動を探索。上限は暫定2,048遷移・深さ12。打ち切り時の最適性、将来カード増加時の性能、iPhone Safari実機の速度は未保証。マナ変換は現在OFFで、ON時のAI行動探索は未対応。
+- **友人向け自動データ収集（計測第2段階）**：別チャット・別ブランチで設計／実装を進める。正式な導入・外部送信・サーバー保存・同意・削除設計の進捗は最新のM-012および関連する独立成果で確認し、戦闘AIのPRに混ぜない。
+- **公開・デプロイ**：リポジトリはPrivate。既存Vercel連携の自動デプロイは承認範囲内であり、PR #16マージコミットのVercel成功ステータスを確認。一般公開・新たな外部送信を行ったことにはならない。
+- **Git保護**：旧作業ブランチは削除していない。ローカルの未コミット・未追跡差分はGitHub接続から確認できないため保護対象として扱う。
 
 ## 次の一手
 
-- [x] 独立レビュー指摘 **R-008**（statusの古い記載）と **R-010**（当該戦闘の開始時マナプール上限で検証＋回帰テスト）を同一 `feat/play-telemetry-local` ブランチで修正・Pushした。実ファイルの再取得で内容確認済み。
-- [ ] 追加修正後の最新HEADについて、GitHub Actionsのlint・typecheck・テスト・buildを再確認する（初回HEADの52テスト成功だけで今回の修正を合格扱いしない）。
-- [ ] R-009：ブラウザの**タブ複製／openerからの複製**で `session_id` が重複しないか実ブラウザで確認する。未確認ならそのまま報告し、安易に「対応済み」としない。
-- [ ] 計測のPR作成・mainマージは各操作の別途明示承認後。iPhone実機Safariは可能ならPR前後に確認する。
-- [ ] カード改善STEP 2以降は計測実装とは独立した仕様確認・ブランチ・レビューで進める。
-- [ ] 友人向け自動収集・同意・保存先・保持期間・再送方針を第2段階で設計する。
+1. **AI改善版の戦闘を少数回試遊**：赤青黄で黄青払い増幅→赤斬撃が実行されるか、攻防・マナ保存の判断と体感速度を確認する。
+2. **M2の構築ルールを壁打ち**：カード候補・デッキの選択制約・マナ袋の変更可能範囲・比較用の最小構築数を決める（具体数値・採用は未決定）。
+3. **構築PoCを独立ブランチで実装・試遊**：構築ごとの判断・ボスAIの拡張性を比較し、必要になったカード調整だけ行う。
+4. **計測第2段階は別チャットで並走**。PR作成・マージ・公開設定の変更は操作ごとに承認境界を守る。
 
-次の開発の重点はM1の戦闘PoC検証。未承認の調整案を計測機能へ混ぜない。
+M1を完了済みとは扱わず、試遊の継続とM2準備を並行する。
