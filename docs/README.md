@@ -28,5 +28,5 @@
 - SPECには現在有効な数値と条件だけ。歴史的な比較値・検証ログ・古い進捗は必要に応じてPR・Git履歴へ。
 - 採否の異なる案を混ぜない。過去のconfirmedを後のtentativeで勝手に置換しない。仕様承認、ブランチ反映、実装完了、CI成功、mainマージ、公開、実機確認はそれぞれ別。
 - 新しい機能のために文書を増やすのは単一SPECでは責務が分かりにくくなった時だけ。実装のレポートは原則Issue・PRに残す。
-- `docs/status.md`の進捗スナップショットと、固定Inbox Issue本文によるメモ索引は**廃止対象**。移行先を検証した後に整理。旧メモ全体は[保存済みの旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/8371cebc47e2234a6848dd9cff46a35e648ba4e7/docs/MEMO.md)を参照し、移行が終わるまで旧ブランチとIssue #2の履歴を保護する。
+- 旧`docs/status.md`を作業状況の参照先から外し、進捗はIssue・PR・CIへ移した。固定Inbox Issue本文によるメモ索引も**廃止する**。移行確認後に旧Issueの扱いを決める。旧メモ全体は[保存済みの旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)を参照し、移行が終わるまで旧ブランチとIssue #2の履歴を保護する。
 - 旧版`roguelike-card-game`のルールやコードは無条件に移植しない。新しいPoCの仮バランスを恒久仕様とは扱わない。
