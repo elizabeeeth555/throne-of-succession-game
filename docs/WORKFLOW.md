@@ -15,6 +15,8 @@
 | **GitHub Issue** | **1作業1Issue**。目的、依頼内容、受入条件、依存・対象外、結果 |
 | **GitHub PR・CI・commit** | レビュー、テスト、実際の差分、main反映の証拠 |
 
+**配布物の区別**：`WORKFLOW`・`CODING_STANDARDS`・Issue／PRテンプレート・共通Skillsは**完全共通**。`AGENTS`・`docs/README`は**共通の書式をもとに参照先だけ個別化**。アプリREADME・`PROJECT`・`SPEC`・`MEMO`・`ROADMAP`・機能別仕様は**アプリ固有**。共通資料の改訂は共通テンプレートmainで正式採用してから、既存repoへ差分を確認して個別導入する。GitHubのテンプレート複製後に自動同期されるものではない。
+
 `docs/status.md`と**固定Inbox索引の仕組みは廃止する**。移行前の履歴は保護する。
 
 - **ユーザー**：重要仕様の採用、優先順位、実行・PR・マージ・公開等をそれぞれ承認。
