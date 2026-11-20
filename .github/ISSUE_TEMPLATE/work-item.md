@@ -8,7 +8,7 @@ title: ""
 <!-- 何をするか、どこまでやるか。仕様の数値・分岐・例外をコピーしない。 -->
 
 ## 参照仕様
-<!-- 仕様ID・パス・完全なコミットSHAと固定URL。例：BAT-001 / docs/SPEC.md / https://github.com/<owner>/<repo>/blob/<40桁SHA>/docs/SPEC.md。仕様をこれから決める作業など対象SPECがない場合は「該当なし：理由」と関連MEMO等を記載。 -->
+<!-- 仕様ID・対象スコープ・パス・完全なコミットSHAと固定URL。例：BAT-001 / docs/SPEC.md / https://github.com/<owner>/<repo>/blob/<40桁SHA>/docs/SPEC.md。仕様をこれから決める作業など対象SPECがない場合は「該当なし：理由」と関連MEMO等を記載。 -->
 
 ## 完了条件
 <!-- 成功と判断できる検証可能な条件。必要なテスト・確認も短く書く。 -->
