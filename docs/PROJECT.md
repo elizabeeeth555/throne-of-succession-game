@@ -33,7 +33,8 @@
 ## 3. 記録の場所と移行時の保護
 
 - **採用済み仕様**：`docs/SPEC.md`、独立した機能は`docs/features/*.md`。対象スコープと実装済み／未実装を区別し、機能別仕様と二重定義しない。
-- **会話の持ち越し・未決事項**：`docs/MEMO.md`。作業の進捗、ブランチ、PRの状態は記載しない。
+- **会話の持ち越し・未決事項**：`docs/MEMO.md`。作業の進捗、ブランチ、PRの状態はMEMOに記載しない。
+- **MEMOの基準参照ref：`main`**。**移行中の未マージMEMO**は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)から発見できる作業ブランチ[`docs/issue-driven-migration-20261120`](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/issue-driven-migration-20261120/docs/MEMO.md)を参照する（main未反映の間のみ）。その後の別作業では、関連する既存Issue／PRに未マージMEMOの参照ブランチとリンクを残す。再開時は基準refと関連Issue／PRの未マージrefを照合し、mainだけの読取で「未決なし」と断定しない。
 - **実行・検証・設計の作業管理**：[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues)。PRとCIが実装・反映の事実の根拠。
 - **全体目標・マイルストーン**：[ROADMAP](ROADMAP.md)。逐次の実装進捗は管理しない。
 - 移行前の固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) と[`chore/decision-memo`の旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は**移行の確認が終わるまで保護**。旧ブランチをmainへ丸ごとマージしない。旧MEMO内容は新MEMO・SPEC・機能別正本・実行Issueへ選別して引き継ぐ。
@@ -54,6 +55,6 @@
 
 ## 5. 再開時の判断
 
-- 直前の会話で次に決めること：MEMO → SPEC → 関連Issueを照合。
+- 直前の会話で次に決めること：**mainのPROJECTでMEMO基準refを確認し、関連Issue／PRの未マージMEMO参照先も調べる** → 対象refのMEMO → SPEC → 関連Issueを照合。
 - プロジェクト全体で次にやること：ROADMAPの目標 → open Issue → 関連PR・CI・mainを取得。
 - 実装・文書変更の前に、GitHub上の正本と未マージ成果・権限を照合。情報が取れない場合は未確認とし、危険な操作は停止。
