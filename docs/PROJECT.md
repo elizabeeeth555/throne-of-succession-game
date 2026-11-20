@@ -34,7 +34,7 @@
 
 - **採用済み仕様**：`docs/SPEC.md`、独立した機能は`docs/features/*.md`。対象スコープと実装済み／未実装を区別し、機能別仕様と二重定義しない。
 - **会話の持ち越し・未決事項**：`docs/MEMO.md`。作業の進捗、ブランチ、PRの状態はMEMOに記載しない。
-- **MEMOの基準参照ref：`main`**。未マージMEMOを保存した場合は、関連する既存のopen Issue／PRに作業ブランチとMEMOへのリンクを残す。再開時は基準refと関連Issue／PRに記録された未マージrefを照合し、mainだけの読取で「未決なし」と断定しない。
+- **MEMOの基準参照ref：`main`**。進行中の壁打ちでは、作業ごとに1本の`memo/<work-item>`形式の専用ブランチで`docs/MEMO.md`を管理し、暫定の判断・数値・比較結果も決定時点で保存する。同じ作業ではそのブランチを再利用し、むやみに増やさない。未マージMEMOを保存した場合は、関連する既存のopen Issue／PRに作業ブランチとMEMOへのリンクを残す。再開時は基準refと関連Issue／PRに記録された未マージrefを照合し、mainだけの読取で「未決なし」と断定しない。正本反映・対象実装・PRマージ・保留事項の引き継ぎを確認後、別承認を得て対象メモブランチを削除する。旧履歴の保護は維持する。
 - **実行・検証・設計の作業管理**：[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues)。PRとCIが実装・反映の事実の根拠。
 - **全体目標・マイルストーン**：[ROADMAP](ROADMAP.md)。逐次の実装進捗は管理しない。
 - 旧固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) と[`chore/decision-memo`の旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は履歴として保護し、現行の管理正本には使用しない。旧ブランチを無断で一括マージ・削除しない。
