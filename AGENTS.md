@@ -1,18 +1,19 @@
-# AIエージェント向けの資料入口
+# AIエージェント向け資料入口
 
-本ファイルは**どこを読むかだけ**を案内する。仕様・作業状況・権限・数値を重複記載しない。ChatGPT・Codex等に共通し、チャット記憶をGitHubの正本の代用にしない。
+本ファイルは**どの正本を読むかだけ**を示す。仕様・数値・進捗・権限はここに重複記載しない。
 
-## 着手・再開時
+## 作業開始・再開時
 
-1. このrepo（`elizabeeeth555/throne-of-succession`）のGit状態（最新main、関連ブランチ・PR、未マージ成果、アクセス可能なら未コミット／未追跡差分）を実際に確認。取得不能は未確認と報告。
-2. [docs/README.md](docs/README.md)で正本と参照優先順位を確認。
-3. [PROJECT](docs/PROJECT.md)でプロジェクト固有の目的、導入状況、書込・公開の許可を確認し、[status](docs/status.md)で現在の進捗・次の一手を読む。
-4. [固定Issue索引と単一MEMO](docs/MEMO.md)を照合し、必要な[正式仕様](docs/SPEC.md)または機能別正本、コード・Work Itemを読む。
-5. 重要な決定・仕様更新・実装依頼・レビュー前、会話再開や長い議論の節目では、自発的に関連GitHub情報を再取得。重要操作前に未確認ならその操作を止める。
+1. 対象repoの最新main、関連する作業ブランチ・open Issue・PR、可能ならローカル未コミット／未追跡成果を実際に確認する。未確認は未確認と報告する。
+2. [docs/README](docs/README.md)で責務と参照順を確認し、[PROJECT](docs/PROJECT.md)で権限・公開影響、[WORKFLOW](docs/WORKFLOW.md)で作業工程を読む。
+3. **全体の「次に何をする？」**は[ROADMAP](docs/ROADMAP.md)＋対象repoのopen Issue＋関連PR／CIを取得して判断。
+4. **直前の壁打ちの続き**は、mainの[PROJECT](docs/PROJECT.md)でMEMO基準refを確認し、**関連Issue／PRから未マージMEMOの作業ブランチを発見**して、そのrefの[MEMO](docs/MEMO.md)＋[SPEC](docs/SPEC.md)または機能別正本＋関連Issueを照合。mainのMEMOだけを読んで未決事項なしと断言しない。採否とmain反映を混同しない。
+5. **Codexでの実行**はIssue原文と参照SPECの**固定SHA・対象スコープ・作業ブランチ・受入条件**を確認する。取得できなければ実装に進まない。
 
-## 変更時
+## 変更・レビュー時
 
-- コードの実装・修正・レビューでは[共通コーディング規約](docs/CODING_STANDARDS.md)を参照する。技術固有の規約は対象プロジェクトの設定に従う。
-- [WORKFLOW](docs/WORKFLOW.md)のメモ同期・8工程・Git保護に従う。新しいメモIssueや機能別資料をむやみに増やさない。
-- **権限は操作別**。許可された作業ブランチへの変更・commit・pushと、PR作成・マージ・main直接push・公開・ブランチ削除を混同しない。既存のより厳しい規約を優先する。
-- 結果は実施／未実施、main反映／未マージ、公開／未確認を分けて簡潔に報告する。
+- コード変更・設計・レビューは[CODING_STANDARDS](docs/CODING_STANDARDS.md)を適用し、仕様変更とコード変更を一致させる。
+- 定型工程では、実行環境で利用できる場合に[共通Skills](.agents/skills)を使用する（試験導入中）。Skillによって新しい承認権限が生じるわけではない。
+- 着手／PR作成／マージ／公開／main直接push／ブランチ削除は**別の許可**。Issue作成・仕様採用だけでは他の操作が許可されたことにならない。
+- 変更対象の最新SHAと未マージ成果を保護する。結果はIssue・PR・CIに記録し、status等の進捗スナップショットを作成・更新しない。
+- GitHubを参照できない重要操作は停止。チャット記憶だけで状態や完了を断言しない。

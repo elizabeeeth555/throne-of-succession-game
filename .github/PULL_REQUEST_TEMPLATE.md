@@ -8,8 +8,8 @@
 <!-- 実行したコマンド・条件と結果を記載。成功/失敗/未実行/実機確認待ちを区別。 -->
 
 ## コード品質（コード変更時）
-<!-- docs/CODING_STANDARDS.md の品質ゲートで Pass / Fail / N/A / Unverified を区別。
-     重要なFail・Unverifiedは根拠と対応方針を記す。自己評価は独立レビュー・承認の代わりにならない。 -->
+<!-- docs/CODING_STANDARDS.md の品質ゲートを確認し、Pass / Fail / N/A / Unverified を区別。
+     重要なFailやUnverifiedは根拠と次の対応を明記。ここでの自己評価は独立レビューや承認の代用にならない。 -->
 
 ## 未確認・リスク
 <!-- 未実装、仕様判断待ち、互換性、公開への影響など。 -->

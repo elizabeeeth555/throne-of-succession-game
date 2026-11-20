@@ -1,50 +1,33 @@
 # 設計・運用資料の入口
 
-> **このファイルは「どこが正本か」の地図。** 決定内容・技術数値・進捗をここに再定義しない。運用状態や権限は [PROJECT](PROJECT.md) を参照する。
+> **どの情報の正本がどこにあるかを示す索引。** このファイルに仕様数値・実装状況を再定義しない。移行の作業は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)で管理。
 
-| 資料 | 唯一の役割 | 更新タイミング |
+| 正本 | 役割 | 更新時 |
 |---|---|---|
-| [PROJECT](PROJECT.md) | このプロジェクト固有の目的・repo・権限・メモの場所・公開連動・導入状態 | 初期導入、設定や承認境界の変更時 |
-| [WORKFLOW](WORKFLOW.md) | AIと人の仕事の流れ、記録・同期・Git保護 | 運用ルールが変わった時 |
-| [CODING_STANDARDS](CODING_STANDARDS.md) | AI・人間共通のコード品質、設計、検証、レビュー基準 | 品質規約を改善する時 |
-| [MEMO](MEMO.md) | **未反映の判断・変更・保留の短期記憶**。固定Issue本文が索引 | 重要な議論の節目 |
-| [SPEC](SPEC.md) | **正式仕様の初期正本**。機能別正本へ移管したらリンクのみ | ユーザーが内容を採用し、書込が許可された時 |
-| [プレイ計測仕様](features/play-telemetry.md) | **戦闘PoC計測基盤の機能別正本**。イベントと分析・JSON出力の採用仕様 | 当該機能の仕様採用・変更時 |
-| [status](status.md) | **今の進捗・実装の状態・未解決・次の一手** | 重要な作業の完了・中断・再開時 |
-| [ROADMAP](ROADMAP.md) | **将来の段階計画（草案）**。採否は草案内に記載し、現在地や正式仕様とは分ける | マイルストーン案・完了判断の見直し時 |
-| [../AGENTS](../AGENTS.md) | AIの短い参照入口（重複記録禁止） | 参照先が変わった時 |
+| [PROJECT](PROJECT.md) | このrepoの目的、環境、操作権限、既存Vercel自動連携の例外 | 設定・承認境界が変わった時 |
+| [WORKFLOW](WORKFLOW.md) | 人・相談AI・Codexの役割、Issue駆動の8工程、Git保護 | 開発工程の変更時 |
+| [CODING_STANDARDS](CODING_STANDARDS.md) | コード品質・テスト・レビュー基準 | 品質規約変更時 |
+| [SPEC](SPEC.md) | **確定したゲーム仕様・対象スコープ・実装状態**。機能別正本と数値を重複しない | 仕様の採用・変更時、実装完了時 |
+| [プレイ計測仕様](features/play-telemetry.md) | **計測イベント・保存・同意の唯一の正本**（TEL-001／002） | 計測仕様の採用・変更、実装完了時 |
+| [MEMO](MEMO.md) | **前の議論の続き：未決・次に判断すること** | 議論の重要な節目 |
+| [ROADMAP](ROADMAP.md) | 長期目標、M0〜M6の順序と完了判断 | 開発方針・段階の変更時 |
+| [GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues) | **実行タスク・Codexへの作業指示・受入条件** | タスクの着手・変更・完了時 |
+| [GitHub PR](https://github.com/elizabeeeth555/throne-of-succession/pulls)・CI | 実装差分、検証、レビュー、マージの事実 | GitHubの操作で自動的に記録 |
+| [AGENTS](../AGENTS.md) | AI向けの短い資料入口 | 参照順序変更時 |
+| [Codex Skills](../.agents/skills) | Issue起案・実装・レビュー・資料整合の定型手順。実行環境での呼出しは別途検証 | 定型作業・Skill検証時 |
 
-## 正本の分け方（ローグライク式を汎用化）
+## 別チャットで作業を再開する
 
-- **最初はSPEC.mdひとつで十分**。大きくなった機能だけ `docs/features/<機能>.md` に移して正本を一つにする。SPECの移管済み節はリンクに置換し、同じ仕様・数値を二重管理しない。
-- 機能ごとに「責務、採用済みの振る舞い、主要条件、例外・非対象、受入条件、採用根拠、実装状態へのリンク」を必要な分だけ記す。仕様採用／実装／main反映／公開／実機検証は別の事実。
-- `docs/history/` は残す価値のある旧設計・判断根拠があるときだけ作る。会話ログを無条件に複製しない。旧パスを使う資料があるなら移管先リンクを残し、履歴はGitで保護。
-- `docs/production/`、`docs/assets/` は画像・音・動画・素材が必要な案件だけ。素材候補と採用原本、ライセンス、実装済みを別状態にし、公開範囲を確認する。
-- `docs/architecture.md` は複数モジュールになり理解に必要な場合だけ追加する。単一の小さなアプリで資料を増やさない。
-- 実装の試験ログ・大量スクリーンショットは原則gitに蓄積せず、必要な代表例・要約・再現方法をWork Item／PRに記録する。再利用や契約上必要な原本のみ例外として保存。
+- **「前の話の続きは？」**：MEMO → 関連するSPEC／機能別正本 → 該当Issue。直前の採否・未決事項を復元。
+- **「プロジェクト全体で次に何をする？」**：ROADMAP → open Issue → 関連PR・CI・最新main。現在のマイルストーンと依存関係から提案。
+- **「今の仕様は？」**：mainのSPECと機能別正本。最新の合意が未マージなら作業ブランチの差分／Issueを確認し、main未反映と明記。
+- **「Codexに実装してほしい」**：Issueの固定SHAのSPEC・対象スコープ・作業ブランチ・操作許可を確認し、Issue番号を渡す。Codexは原文・参照仕様・規約を実取得して作業。取得できなければ停止する。
 
-## 判断・参照の優先順位
+## 二重管理と採否の原則
 
-1. 対象が明確な**最新のユーザー承認**（ただしGitHubの書込権限とは別）
-2. **mainにある現在の仕様正本**（SPECまたは機能別正本）
-3. **未マージの承認済み変更**（ブランチ・PRと状態を明記）
-4. **単一MEMOの未処理メモ・固定Issue索引**（採用・反映状態を照合）
-5. 旧設計・研究・制作候補・チャット記憶（履歴・参考であり現行仕様ではない）
-
-最新承認が正本に未反映なら、正本を黙って上書きせず**差分と反映状態**を報告する。コードは実際の挙動の証拠であり、仕様採用の証明ではない。
-
-## 状態軸と更新先
-
-- **判断の採否**：`confirmed / tentative / needs-decision / rejected`（短期メモ）。
-- **正本への同期**：`pending / branch-ready / reflected / withdrawn`（短期メモ）。
-- **実装と検証**：未着手／実装中／ブランチ実装／main反映／公開／実機確認を区別（status、Work Item、PR等）。`confirmed` は `implemented` ではない。
-- **保留案**：短期的に確認が必要ならMEMO。長期的に保留する採用前の案はstatusに短い参照、必要なら将来 `docs/backlog.md` を追加。単なる長文履歴の置場にしない。
-
-**読み始め**：AGENTS → 本索引 → PROJECT・status → 固定Issue索引と必要なMEMO → 対象の正式仕様 → 関連コード・PR・Work Item。全ファイル一括読込は原則不要。
-
-## このゲームの導入時点の注意
-
-- 対象は『継戦の王座』の新規作り直し用repo。旧版 `roguelike-card-game` と別プロジェクトであり、旧版から仕様や実装を一括移植しない。
-- 戦闘PoCのルール・v0.2試遊値・画面方針は [SPEC](SPEC.md) に一本化済み。古い戦闘・UI・実装暫定案の3資料は重複・旧数値が混在するため、Git履歴を残して整理した。
-- **確定ルール・試遊の仮数値・未決定事項を分ける**。PoCのコードがmainにあることは、すべての仮バランスや旧草案を正式採用した根拠にならない。必要時だけ機能別正本を設け、ルール定義を重複させない。
-- 固定Inboxは [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)。継続メモ本体は [`chore/decision-memo` ブランチの `docs/MEMO.md`](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)。書込担当・対象・更新順は [PROJECT](PROJECT.md) 第3・4節を参照。今後も運用資料の変更は専用ブランチで行い、PR作成・マージはそれぞれ承認を得る。
+- **正式仕様＝SPEC、未決の議論＝MEMO、具体作業＝Issue、長期計画＝ROADMAP、作業の結果＝PR・CI・Git**。
+- SPECには**その対象スコープで採用済みの仕様と、実装済み／未実装の2状態**を置く。M1試遊値はM2へ自動適用しない。設計方針は実装できたかの判定対象にしない。過去数値はGit履歴へ。
+- 採否の異なる案を混ぜない。過去のconfirmedを後のtentativeで勝手に置換しない。仕様承認、ブランチ反映、実装完了、CI成功、mainマージ、公開、実機確認はそれぞれ別。
+- 新しい機能のために文書を増やすのは単一SPECでは責務が分かりにくくなった時だけ。実装のレポートは原則Issue・PRに残す。
+- 新フローでは`docs/status.md`と固定Inbox索引を使用しない。**mainでの切替えはまだ未実施**。旧`status.md`と固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)の履歴、[旧MEMOブランチ](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は移行完了確認まで保護する。
+- 旧版`roguelike-card-game`のルールやコードは無条件に移植しない。新しいPoCの仮バランスを恒久仕様とは扱わない。
