@@ -5,7 +5,7 @@
 > [移行前の詳細な議論履歴](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は旧ブランチに保管（移行時のblob SHA: `8371cebc47e2234a6848dd9cff46a35e648ba4e7`）。旧ブランチは移行の確認が終わるまで削除・一括マージしない。
 
 ### M-002 ボスの行動意図予告
-- 案：公開済みのマナ1個の予告とは別に、攻撃・防御などの行動意図を大まかに予告する。
+- 案：公開済みのマナ1個の予告とは別に、攻撃・防御などの行動意図を大まかに予告する**方向性は合意済み**。具体仕様は未確定。
 - 未決：種類・決定タイミング・ボスAIの制約・UI。M1での実装は未承認。
 - 次：M1試遊[Issue #18](https://github.com/elizabeeeth555/throne-of-succession/issues/18)の感想を見て必要性を判断。
 
@@ -35,7 +35,7 @@
 - 次：①[Issue #19](https://github.com/elizabeeeth555/throne-of-succession/issues/19)で黄の効果確定 → ②3流派のコスト・数値 → ③道中交換カードの設計。
 
 ### M-019 世界観・世代物語の仮案
-- 案：旧版の世界観（災厄、王座による封印、灰鎖の老王、英雄の継承、第二紀の戦王、城の経年崩壊）を新版の物語に流用する。旧ゲームルール・素材は自動移植しない。
+- 案：旧版の世界観（災厄、王座による封印、灰鎖の老王、英雄の継承、第二紀の戦王、城の経年崩壊）を新版へ**暫定的に取り込むことは合意済み**。正式な世界観仕様・旧ゲームルール・素材の移植は未承認。
 - 未決：新版での正式採用範囲、主人公・王の名称、災厄の理由、復讐動機、登場人物・意匠、ゲーム進行への影響。
 - 次：M3世代継承PoCに着手する際に、[移行前SPECの世界観全文](https://github.com/elizabeeeth555/throne-of-succession/blob/e62440e34a83b04de2c4d2345c1babbc94e981ca/docs/SPEC.md)と[旧版](https://github.com/elizabeeeth555/roguelike-card-game/blob/main/docs/features/world-assets.md)を確認し、採用内容をSPECへ移す。
 
