@@ -25,6 +25,7 @@ interface Environment {
   records: () => BattleRecord[];
   now: () => number;
   id: () => string;
+  withConsentLock?: (work: () => Promise<void>) => Promise<void>;
 }
 
 export class Collector {
@@ -32,6 +33,7 @@ export class Collector {
   private listeners = new Set<() => void>();
   private authority?: Consent & { userId: string; fence: string | null };
   private running?: Promise<void>;
+  private refreshRequested = false;
   private sending = new Set<string>();
   private observed = new Map<string, number>();
   private requested = new Map<string, BattleRecord>();
@@ -70,21 +72,25 @@ export class Collector {
     this.update({ answered: true, busy: true });
     try {
       const store = this.env.storage();
-      store.setItem(FENCE, this.env.id());
+      const fence = this.env.id();
+      store.setItem(FENCE, fence);
       store.setItem(CHOICE, enabled ? "yes" : "no");
       if (enabled && !deleteExisting) {
         // 再同意は明示操作のみ。失敗した同意開始は自動再実行しない。
         await this.running;
-        await this.restorePending();
-        if (this.keys(PENDING).length) throw Error("停止・削除の処理待ちです。");
-        const fence = store.getItem(FENCE);
-        const userId = await this.env.transport.session(true);
-        if (!userId) throw Error("匿名認証できませんでした。");
-        store.setItem(USER, userId);
-        const consent = await this.env.transport.set(true, false, userId);
-        if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
-        this.authority = { ...consent, userId, fence };
-        this.update({ enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
+        await this.withConsentLock(async () => {
+          await this.drainPending();
+          // ロック待ちの間に選ばれた停止・削除を、古い再同意で上書きしない。
+          if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
+          const userId = await this.env.transport.session(true);
+          if (!userId) throw Error("匿名認証できませんでした。");
+          store.setItem(USER, userId);
+          if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
+          const consent = await this.env.transport.set(true, false, userId);
+          if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
+          this.authority = { ...consent, userId, fence };
+          this.update({ enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
+        });
       } else {
         // 非同意者に匿名アカウントを作らない。既存本人だけに停止・削除を要求する。
         const userId = knownUser ?? store.getItem(USER);
@@ -110,7 +116,21 @@ export class Collector {
     this.authority = undefined;
     this.update({ answered: true, enabled: false });
   }
+  private async withConsentLock(work: () => Promise<void>): Promise<void> {
+    if (this.env.withConsentLock) return this.env.withConsentLock(work);
+    // localStorageに自作ロックを作らず、同一オリジンのタブ間でRPCを直列化する。
+    // 未対応環境では保留要求を消さず送信OFFに倒す。
+    const locks = globalThis.navigator?.locks;
+    if (!locks) return Promise.reject(Error("同意処理にはWeb Locksが必要です。"));
+    await locks.request(REMOTE_PREFIX + "consent", work);
+  }
   private async restorePending() {
+    const pending = this.keys(PENDING).length > 0;
+    this.update({ pending });
+    if (!pending) return;
+    await this.withConsentLock(() => this.drainPending());
+  }
+  private async drainPending() {
     let keys = this.keys(PENDING);
     this.update({ pending: !!keys.length });
     if (!keys.length) return;
@@ -133,10 +153,24 @@ export class Collector {
     if (keys.length) throw Error("停止・削除の処理待ちです。");
   }
   refresh = (): Promise<void> => {
+    // 実行中のPromiseを共有しても、後から来た復元要求は次のpassで処理する。
+    // オフライン失敗だけでは再実行せず、無限リトライを避ける。
+    this.refreshRequested = true;
     if (this.running) return this.running;
-    this.running = this.restore().finally(() => { this.running = undefined; });
+    this.running = this.restoreRequested();
     return this.running;
   };
+  private async restoreRequested() {
+    try {
+      do {
+        this.refreshRequested = false;
+        await this.restore();
+      } while (this.refreshRequested);
+    } finally {
+      // 追加要求の最終確認とrunningの解除の間にPromiseの境界を挟まない。
+      this.running = undefined;
+    }
+  }
   private async restore() {
     this.authority = undefined;
     this.update({ enabled: false });

@@ -20,13 +20,20 @@ function harness() {
   let online = true, user: string | null = null;
   let enabled = false, epoch = 0, authCalls = 0;
   const sent: BattleRecord[] = [], records = new Map<string, BattleRecord>();
+  const stored = new Map<string, BattleRecord>();
   const transport: TelemetryTransport = {
     async session(create) { authCalls++; if (!online) throw Error("offline"); if (create) user ??= "user1"; return user; },
     async consent() { if (!online) throw Error("offline"); return { enabled, epoch }; },
-    async set(value, remove) { if (!online) throw Error("offline"); enabled = value; epoch++; if (remove) sent.length = 0; return { enabled, epoch }; },
-    async save(e, record) { if (!online || e !== epoch || !enabled) throw Error("rejected"); sent.push(structuredClone(record)); },
+    async set(value, remove) { if (!online) throw Error("offline"); enabled = value; epoch++; if (remove) { sent.length = 0; stored.clear(); } return { enabled, epoch }; },
+    async save(e, record) { if (!online || e !== epoch || !enabled) throw Error("rejected"); sent.push(structuredClone(record)); stored.set(record.battle_id, structuredClone(record)); },
   };
-  const env = { storage: () => storage, transport, records: () => [...records.values()], now: () => time, id: () => `id-${++id}` };
+  let consentWork = Promise.resolve();
+  const withConsentLock = (work: () => Promise<void>) => {
+    const next = consentWork.then(work);
+    consentWork = next.catch(() => {});
+    return next;
+  };
+  const env = { withConsentLock, storage: () => storage, transport, records: () => [...records.values()], now: () => time, id: () => `id-${++id}` };
   const collector = new Collector(env);
   const seen = new Set<string>();
   const controller = () => new BattleController(createBattle(7), 7, {
@@ -36,7 +43,7 @@ function harness() {
       collector.observe(record, !seen.has(record.battle_id)); seen.add(record.battle_id);
     },
   });
-  return { collector, storage, transport, sent, records, controller, env,
+  return { collector, storage, transport, sent, stored, records, controller, env,
     offline: () => { online = false; }, online: () => { online = true; },
     advance: (ms: number) => { time += ms; },
     user: (value: string) => { user = value; }, authCalls: () => authCalls,
@@ -189,4 +196,149 @@ it("未完了の同意維持削除が停止より後に処理されても収集�
   h.online(); await h.collector.refresh();
   expect(h.collector.state).toMatchObject({ enabled: false, pending: false });
   expect(await h.transport.consent("user1")).toMatchObject({ enabled: false });
+});
+
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => { resolve = done; });
+  return { promise, resolve };
+}
+function pendingKeys(storage: Memory) {
+  return [...storage.data.keys()].filter(key => key.startsWith(REMOTE_PREFIX + "pending."));
+}
+
+describe("TEL-002 復元中・複数タブの停止削除競合", () => {
+  it.each([[false, false], [false, true], [true, true]])(
+    "同意復元の応答待ちに追加した停止・削除 %s,%s を処理し終えてから完了する",
+    async (enabled, remove) => {
+      const h = harness(); await h.collector.change(true, false);
+      const entered = deferred(), release = deferred();
+      const consent = h.transport.consent;
+      h.transport.consent = async userId => {
+        const result = await consent(userId);
+        entered.resolve(); await release.promise; return result;
+      };
+      const refreshing = h.collector.refresh(); await entered.promise;
+      const changing = h.collector.change(enabled, remove);
+      expect(h.collector.state).toMatchObject({ enabled: false, pending: true, busy: true });
+      expect(h.collector.state.message).not.toContain("送信ON");
+      release.resolve(); await Promise.all([refreshing, changing]);
+      expect(pendingKeys(h.storage)).toHaveLength(0);
+      expect(h.collector.state).toMatchObject({ enabled, pending: false, busy: false });
+      expect(await consent("user1")).toMatchObject({ enabled, epoch: 2 });
+    },
+  );
+  it("復元時の再送待ちに追加した削除を処理し、旧世代を再送しない", async () => {
+    const h = harness(); await h.collector.change(true, false);
+    const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    const entered = deferred(), release = deferred(), save = h.transport.save;
+    h.transport.save = async (...args) => { entered.resolve(); await release.promise; await save(...args); };
+    const refreshing = h.collector.refresh(); await entered.promise;
+    const deleting = h.collector.change(true, true);
+    expect(h.collector.state).toMatchObject({ enabled: false, pending: true });
+    release.resolve(); await Promise.all([refreshing, deleting]);
+    expect(pendingKeys(h.storage)).toHaveLength(0);
+    expect(h.sent).toHaveLength(0);
+    await h.collector.retry(); expect(h.sent).toHaveLength(0);
+    const next = h.controller(); next.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    expect(h.sent).toHaveLength(1);
+  });
+  it.each([[true, true], [false, true], [false, false]])(
+    "同じ保留要求 %s,%s を1回だけ実行し、遅れた要求で新戦闘を壊さない", async (enabled, remove) => {
+    const h = harness(); await h.collector.change(true, false);
+    h.offline(); await h.collector.change(enabled, remove); h.online();
+    const other = new Collector(h.env);
+    const firstCommitted = deferred(), firstResponse = deferred(), lateRequest = deferred();
+    const set = h.transport.set; let executions = 0;
+    h.transport.set = async (...args) => {
+      if (args[0] === enabled && args[1] === remove) {
+        executions++;
+        if (executions === 1) {
+          const result = await set(...args);
+          firstCommitted.resolve(); await firstResponse.promise; return result;
+        }
+        await lateRequest.promise;
+      }
+      return set(...args);
+    };
+    const first = h.collector.refresh(); await firstCommitted.promise;
+    const second = other.refresh(); await tick();
+    expect(other.state).toMatchObject({ pending: true, enabled: false });
+    firstResponse.resolve(); await first;
+    if (!enabled) await h.collector.change(true, false);
+    const next = h.controller(); next.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    expect(h.stored.size).toBe(1);
+    lateRequest.resolve(); await second;
+    expect(executions).toBe(1);
+    expect(await h.transport.consent("user1")).toMatchObject({ enabled: true, epoch: enabled ? 2 : 3 });
+    expect(h.stored.size).toBe(1);
+    await h.collector.retry(); expect(h.stored.size).toBe(1);
+    expect(pendingKeys(h.storage)).toHaveLength(0);
+  });
+  it("再同意RPCの応答待ちに別タブが停止・削除しても、後着した再同意で停止を取り消さない", async () => {
+    const h = harness(); await h.collector.change(true, false);
+    const other = new Collector(h.env); await other.refresh();
+    const entered = deferred(), release = deferred(), set = h.transport.set;
+    h.transport.set = async (...args) => {
+      if (args[0] && !args[1]) { entered.resolve(); await release.promise; }
+      return set(...args);
+    };
+    const consenting = h.collector.change(true, false); await entered.promise;
+    const stopping = other.change(false, true); await tick();
+    expect(other.state.enabled).toBe(false);
+    release.resolve(); await Promise.all([consenting, stopping]);
+    await h.collector.refresh();
+    expect(await h.transport.consent("user1")).toMatchObject({ enabled: false, epoch: 3 });
+    expect(h.collector.state.enabled).toBe(false);
+    expect(pendingKeys(h.storage)).toHaveLength(0);
+  });
+});
+
+it("復元中に追加した停止がオフラインで失敗しても保持し、復帰時は再送より先に処理する", async () => {
+  const h = harness(); await h.collector.change(true, false);
+  const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+  const entered = deferred(), release = deferred(), consent = h.transport.consent;
+  h.transport.consent = async userId => {
+    const result = await consent(userId); entered.resolve(); await release.promise; return result;
+  };
+  const refreshing = h.collector.refresh(); await entered.promise;
+  h.offline(); const stopping = h.collector.change(false, true);
+  release.resolve(); await Promise.all([refreshing, stopping]);
+  expect(pendingKeys(h.storage)).toHaveLength(1);
+  expect(h.collector.state).toMatchObject({ pending: true, enabled: false, busy: false });
+  h.online(); await h.collector.refresh();
+  expect(pendingKeys(h.storage)).toHaveLength(0);
+  expect(h.sent).toHaveLength(0);
+  expect(await consent("user1")).toMatchObject({ enabled: false, epoch: 2 });
+});
+
+it("別タブの停止処理中の明示的な再同意は停止を完了してから実行する", async () => {
+  const h = harness(); await h.collector.change(true, false);
+  const other = new Collector(h.env); await other.refresh();
+  const entered = deferred(), release = deferred(), set = h.transport.set;
+  h.transport.set = async (...args) => {
+    if (!args[0]) { entered.resolve(); await release.promise; }
+    return set(...args);
+  };
+  const stopping = h.collector.change(false, true); await entered.promise;
+  const consenting = other.change(true, false); await tick();
+  expect(other.state.enabled).toBe(false);
+  release.resolve(); await Promise.all([stopping, consenting]);
+  expect(await h.transport.consent("user1")).toMatchObject({ enabled: true, epoch: 3 });
+  expect(other.state).toMatchObject({ enabled: true, pending: false });
+  expect(pendingKeys(h.storage)).toHaveLength(0);
+});
+
+it("タブ間ロック取得に失敗した停止要求を削除せず、成功表示しない", async () => {
+  const h = harness(); await h.collector.change(true, false);
+  const other = new Collector({ ...h.env, withConsentLock: async () => { throw Error("locks unavailable"); } });
+  await other.change(false, true);
+  expect(pendingKeys(h.storage)).toHaveLength(1);
+  expect(other.state).toMatchObject({ enabled: false, pending: true, busy: false });
+  expect(other.state.message).not.toContain("送信ON");
+  expect(await h.transport.consent("user1")).toMatchObject({ enabled: true, epoch: 1 });
+  await h.collector.refresh();
+  expect(pendingKeys(h.storage)).toHaveLength(0);
+  expect(await h.transport.consent("user1")).toMatchObject({ enabled: false, epoch: 2 });
 });
