@@ -1,6 +1,6 @@
 # MEMO — 未確定事項と次の壁打ち
 
-> **未決事項だけを保持する。** 確定仕様は[SPEC](SPEC.md)、全体計画は[ROADMAP](ROADMAP.md)、作業は[Issue](https://github.com/elizabeeeth555/throne-of-succession/issues)、実装・マージ状態はPR・Gitを見る。書式は[WORKFLOW](WORKFLOW.md)の最小フォーマットに従う。
+> **未決事項・暫定決定の引き継ぎを保持する。** 作業中の詳細メモ（仮数値・比較表を含む）は`memo/<work-item>`ブランチ上の本ファイルで保存する。確定仕様は[SPEC](SPEC.md)、全体計画は[ROADMAP](ROADMAP.md)、作業は[Issue](https://github.com/elizabeeeth555/throne-of-succession/issues)、実装・マージ状態はPR・Gitを見る。書式は[WORKFLOW](WORKFLOW.md)の最小フォーマットに従う。
 >
 > [移行前の詳細な議論履歴](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は旧ブランチに保管（移行時のblob SHA: `8371cebc47e2234a6848dd9cff46a35e648ba4e7`）。旧ブランチは移行の確認が終わるまで削除・一括マージしない。
 
@@ -51,4 +51,4 @@
 
 ---
 
-**更新方針**：案・未決・次の判断を短く保つ。確定した内容はSPEC／ROADMAPへ、実行作業はIssueへ移し、反映を確認後にメモを消し込む。決定・撤回の履歴はGitに保存。固定Inboxは使用しない。
+**更新方針**：作業ごとのメモ専用ブランチは`memo/<work-item>`に統一し、同一作業では再利用する。暫定でも判断がまとまったら仮数値・効果・比較結果と採否、未決・次をその場でcommit・pushし、GitHubで保存を再確認する。保存できなければ未保存と伝える。確定した内容はSPEC／ROADMAPへ、実行作業はIssueへ移し、正本反映・対象実装・PRマージ（設計のみなら当該作業の完了）と残課題の引き継ぎ後、別途承認を得てメモブランチを削除する。旧履歴を無断削除せず、固定Inboxは使用しない。
