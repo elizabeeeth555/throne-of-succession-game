@@ -19,12 +19,12 @@
 - データ定義や保存・受け渡しの境界を明確にし、乱数や時刻などの外部依存を制御できる形にして、ブラウザを立ち上げなくても主要ルールを自動テストできるようにする。
 - Unity移行時にTypeScriptソースをそのまま使用できることは前提とせず、**ゲームルール・データ表現・再現テストを移植しやすくする**。実際のエンジン選定、移行時期、技術的な接続方式は後で判断する。
 - ただし、将来用の未使用クラス・インターフェース・汎用基盤を先行構築しない。現時点で必要な責務に応じた最小限の分割を優先し、既存コードの大規模な作り直しは変更範囲を明示して別途承認する。
-- 具体的な段階計画の**草案**は [ROADMAP](ROADMAP.md) を参照。この実装方針のconfirmedとロードマップ草案のtentativeは別の判断とする。
+- プロジェクト全体の段階・完了判断は[ROADMAP](ROADMAP.md)。実装方針の採用と、個別機能の仕様確定・実装許可は別の判断とする。
 
 ## 2. 安定したプロジェクト固有設定
 
 - リポジトリは**Private**。旧版`roguelike-card-game`とは別の新規プロジェクトであり、旧コードや仕様を無条件に移さない。
-- 共有の雛形は[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)を参照する。王座へは共通品質規約と8工程を導入済み。**このrepoの規則と利用中の権限が優先**。
+- 共有テンプレートは[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)。**共通運用・規約はテンプレートmainが配布元**。今回のIssue駆動への移行は本repoの[作業ブランチ](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/issue-driven-migration-20261120)で試行中であり、main・共通テンプレートへの新フローの反映は未実施。アプリ固有の追加制約はこのPROJECTにだけ記す。
 - ChatGPT専用プロジェクトの指示文は2026-11-17にユーザーが設定したと報告。ChatGPTの設定画面そのものはGitHub連携から検証できない。新フローのmainマージ後、プロジェクト指示文も新しい参照方法へ更新する必要がある。
 - 既存Vercel連携は有効な範囲で自動プレビュー／本番デプロイを行う（下の承認済み例外）。Vercelの設定変更・新たな一般公開は別承認。GitHub Pages一般公開は保留中。
 - ローカルPCの未コミット・未追跡ファイルはGitHub接続では見られない。Codexが作業する際に別途保護・確認する。
@@ -32,7 +32,7 @@
 
 ## 3. 記録の場所と移行時の保護
 
-- **採用済み仕様**：`docs/SPEC.md`、独立した機能は`docs/features/*.md`。
+- **採用済み仕様**：`docs/SPEC.md`、独立した機能は`docs/features/*.md`。対象スコープと実装済み／未実装を区別し、機能別仕様と二重定義しない。
 - **会話の持ち越し・未決事項**：`docs/MEMO.md`。作業の進捗、ブランチ、PRの状態は記載しない。
 - **実行・検証・設計の作業管理**：[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues)。PRとCIが実装・反映の事実の根拠。
 - **全体目標・マイルストーン**：[ROADMAP](ROADMAP.md)。逐次の実装進捗は管理しない。
