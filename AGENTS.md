@@ -7,7 +7,7 @@
 1. 対象repoの最新main、関連する作業ブランチ・open Issue・PR、可能ならローカル未コミット／未追跡成果を実際に確認する。未確認は未確認と報告する。
 2. [docs/README](docs/README.md)で責務と参照順を確認し、[PROJECT](docs/PROJECT.md)で権限・公開影響、[WORKFLOW](docs/WORKFLOW.md)で作業工程を読む。
 3. **全体の「次に何をする？」**は[ROADMAP](docs/ROADMAP.md)＋対象repoのopen Issue＋関連PR／CIを取得して判断。
-4. **直前の壁打ちの続き**は[MEMO](docs/MEMO.md)＋[SPEC](docs/SPEC.md)または機能別正本＋関連Issueから復元。採否とmain反映を混同しない。
+4. **直前の壁打ちの続き**は、mainの[PROJECT](docs/PROJECT.md)でMEMO基準refを確認し、**関連Issue／PRから未マージMEMOの作業ブランチを発見**して、そのrefの[MEMO](docs/MEMO.md)＋[SPEC](docs/SPEC.md)または機能別正本＋関連Issueを照合。mainのMEMOだけを読んで未決事項なしと断言しない。採否とmain反映を混同しない。
 5. **Codexでの実行**はIssue原文と参照SPECの**固定SHA・対象スコープ・作業ブランチ・受入条件**を確認する。取得できなければ実装に進まない。
 
 ## 変更・レビュー時
