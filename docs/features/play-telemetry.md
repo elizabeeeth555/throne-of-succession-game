@@ -1,7 +1,7 @@
 # プレイ計測基盤 — 戦闘PoC初期仕様
 
 > 採用状態: **confirmed（第1段階の仕様）**。本書には採用された振る舞い・受入条件を置き、実装中／PR待ちなどの進捗を記録しない。実装差分の履歴は[PR #14](https://github.com/elizabeeeth555/throne-of-succession/pull/14)を参照する。
-> 根拠: [旧M-012の検討履歴](https://github.com/elizabeeeth555/throne-of-succession/blob/8371cebc47e2234a6848dd9cff46a35e648ba4e7/docs/MEMO.md#m-012) と2026-11-19の仕様レビュー。  
+> 根拠: [旧M-012の検討履歴](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md#m-012) と2026-11-19の仕様レビュー。  
 > 対象: 現行React／Vite／TypeScript戦闘PoC。既存の戦闘ルール・カード数値・AI判断を変更しない。
 
 ## 1. 目的・基本原則
