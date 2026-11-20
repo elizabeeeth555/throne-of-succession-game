@@ -230,4 +230,9 @@
   select {
     font-size: 16px;
   }
+  .bag-orbs { gap: 2px; }
+  .bag-orb { width: 10px; height: 10px; }
+  .card-detail-content { padding: 18px; }
+  .card-detail { max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom))); }
+
 }

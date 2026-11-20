@@ -22,12 +22,12 @@ describe("画面の最小スモークテスト", () => {
     expect(html).not.toContain("数値効果を2倍");
   });
 
-  it("相手のカード操作は禁止し、自分のターン終了は有効", () => {
+  it("相手のカードも閲覧可能で、自分のターン終了は有効", () => {
     const state = createBattle(4);
     const view = (side: "player" | "boss") =>
       renderToStaticMarkup(createElement(BattlePanel, {
         state, side, active: true, dialogOpen: false,
-        onOpenDialog: noop, onPlay: noop,
+        onOpenDialog: noop, onInspect: noop,
       }));
     expect(view("boss")).not.toContain("ターン終了");
     expect(view("player")).toContain('<button class="gold">ターン終了</button>');

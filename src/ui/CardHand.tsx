@@ -4,11 +4,13 @@ import { MANA_NAMES } from "./ManaOrb";
 const cardDisplayOrder = ["slash", "heavy", "guard", "intercept", "amplify"];
 // 画面表示の順序だけ変更する。元のカード配列と戦闘中のインデックスを維持する。
 const displayedCards = CARDS.map((card, index) => ({ card, index })).sort(
-  (a, b) => cardDisplayOrder.indexOf(a.card.id) - cardDisplayOrder.indexOf(b.card.id),
+  (a, b) =>
+    cardDisplayOrder.indexOf(a.card.id) - cardDisplayOrder.indexOf(b.card.id),
 );
 
 function cardEffect(card: (typeof CARDS)[number]): string {
-  if (card.id === "amplify") return `次カードのダメージ・バリア＋${RULES.amplification}`;
+  if (card.id === "amplify")
+    return `次カードのダメージ・バリア＋${RULES.amplification}`;
   if (card.damage) return `${card.damage} ダメージ`;
   return `バリア ${card.barrier}`;
 }
@@ -18,10 +20,16 @@ type Props = {
   side: Side;
   active: boolean;
   dialogOpen: boolean;
-  onPlay: (index: number) => void;
+  onInspect: (index: number, anchor: HTMLButtonElement) => void;
 };
 
-export function CardHand({ state, side, active, dialogOpen, onPlay }: Props) {
+export function CardHand({
+  state,
+  side,
+  active,
+  dialogOpen,
+  onInspect,
+}: Props) {
   const fighter = state[side];
   return (
     <div className="deck">
@@ -30,9 +38,20 @@ export function CardHand({ state, side, active, dialogOpen, onPlay }: Props) {
         {displayedCards.map(({ card, index }) => (
           <button
             key={card.id}
-            className={["card", card.id, fighter.used.includes(index) ? "used" : ""].filter(Boolean).join(" ")}
-            disabled={side === "boss" || !active || dialogOpen || !canPlay(state, index)}
-            onClick={() => onPlay(index)}
+            className={[
+              "card",
+              card.id,
+              fighter.used.includes(index) ? "used" : "",
+              side === "boss" || !active || !canPlay(state, index)
+                ? "unavailable"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              if (!dialogOpen) onInspect(index, event.currentTarget);
+            }}
           >
             <b>{card.name}</b>
             <strong>{card.icon}</strong>
