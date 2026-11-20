@@ -14,6 +14,7 @@
 | [GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues) | **実行タスク・Codexへの作業指示・受入条件** | タスクの着手・変更・完了時 |
 | [GitHub PR](https://github.com/elizabeeeth555/throne-of-succession/pulls)・CI | 実装差分、検証、レビュー、マージの事実 | GitHubの操作で自動的に記録 |
 | [AGENTS](../AGENTS.md) | AI向けの短い資料入口 | 参照順序変更時 |
+| [Codex Skills](../.agents/skills) | Issue起案・実装・レビュー・資料整合の定型手順。実行環境での呼出しは別途検証 | 定型作業・Skill検証時 |
 
 ## 別チャットで作業を再開する
 
