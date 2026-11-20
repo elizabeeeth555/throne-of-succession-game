@@ -34,6 +34,8 @@ export class Collector {
   private authority?: Consent & { userId: string; fence: string | null };
   private running?: Promise<void>;
   private refreshRequested = false;
+  // 保存失敗後は、同じ画面での復元でも明示操作まで送信を再開しない。
+  private requiresAction = false;
   private sending = new Set<string>();
   private observed = new Map<string, number>();
   private requested = new Map<string, BattleRecord>();
@@ -62,7 +64,7 @@ export class Collector {
   }
   private allowed() {
     const a = this.authority;
-    if (!a?.enabled) return false;
+    if (this.requiresAction || !a?.enabled) return false;
     if (!this.consentLock()) {
       this.fail("Web Locksを利用できないため送信OFFです。保留要求は保持します。");
       return false;
@@ -74,13 +76,24 @@ export class Collector {
   async change(enabled: boolean, deleteExisting: boolean) {
     const knownUser = this.authority?.userId;
     this.fail("処理中：送信OFF");
+    this.requiresAction = true;
     this.update({ answered: true, busy: true });
+    let settingsSaved = false, pendingSaved = false, revocationSaved = false;
     try {
       const store = this.env.storage();
+      // 失敗し得るFENCE・Pending保存より先に、再読込時の自動同意復元を止める。
+      try { store.setItem(CHOICE, "no"); revocationSaved = true; }
+      catch (error) {
+        // 容量超過等で書けなくても、削除できれば古いyesを残さない。
+        try { store.removeItem(CHOICE); revocationSaved = true; }
+        catch { /* 保存も削除も不能な場合はメモリ上のOFFだけを維持する。 */ }
+        throw error;
+      }
       const fence = this.env.id();
-      store.setItem(FENCE, fence);
-      store.setItem(CHOICE, enabled ? "yes" : "no");
       if (enabled && !deleteExisting) {
+        store.setItem(FENCE, fence);
+        store.setItem(CHOICE, "yes");
+        settingsSaved = true;
         // 再同意は明示操作のみ。失敗した同意開始は自動再実行しない。
         await this.running;
         await this.withConsentLock(async () => {
@@ -93,6 +106,7 @@ export class Collector {
           if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
           const consent = await this.env.transport.set(true, false, userId);
           if (store.getItem(FENCE) !== fence || this.choice() !== "yes" || !this.consentLock()) return;
+          this.requiresAction = false;
           this.authority = { ...consent, userId, fence };
           this.update({ enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
         });
@@ -101,15 +115,41 @@ export class Collector {
         const userId = knownUser ?? store.getItem(USER);
         if (!userId) {
           if (deleteExisting) throw Error("本人の匿名認証がありません。過去のサーバーログを削除できません。");
+          this.requiresAction = false;
           this.update({ message: "送信OFF" });
           return;
         }
         store.setItem(PENDING + this.env.id(), JSON.stringify({ userId, enabled, deleteExisting } satisfies Pending));
+        pendingSaved = true;
         this.update({ pending: true, message: "処理待ち：送信OFF" });
+        store.setItem(FENCE, fence);
+        // 同意維持は要求・失効情報の保存後に戻す。Pendingがある間は送信できない。
+        if (enabled) store.setItem(CHOICE, "yes");
+        settingsSaved = true;
+        this.requiresAction = false;
         await this.refresh();
       }
     } catch {
-      this.fail("同意・停止・削除を確認できません。送信OFF。未完了の要求は処理待ちです。");
+      if (!settingsSaved) {
+        this.update({ pending: pendingSaved });
+        if (!revocationSaved && !pendingSaved && (!enabled || deleteExisting)) {
+          // 端末に何も残せない場合も、通信可能ならサーバーを停止して再読込を防御する。
+          try {
+            const userId = knownUser ?? this.env.storage().getItem(USER);
+            if (userId) {
+              await this.withConsentLock(async () => { await this.env.transport.set(false, deleteExisting, userId); });
+              const confirmed = deleteExisting ? "停止・削除" : "停止";
+              this.fail(`要求を端末に保存できませんでした。サーバーの${confirmed}は確認済みです。送信OFF。設定の再操作が必要です。`);
+              return;
+            }
+          } catch { /* 通信も不可なら、未保存と再操作の必要性を下で通知する。 */ }
+        }
+        this.fail(pendingSaved
+          ? "端末設定を保存できませんでした。送信OFF。保存済み要求は処理待ちです。設定の再操作が必要です。"
+          : "要求を保存できませんでした。送信OFF。再操作が必要です。");
+      } else {
+        this.fail("同意・停止・削除を確認できません。送信OFF。設定から再操作してください。");
+      }
     } finally { this.update({ busy: false }); }
   }
   async decline() {
@@ -201,19 +241,26 @@ export class Collector {
       const choice = this.choice();
       this.update({ answered: choice === "yes" || choice === "no" });
       await this.restorePending();
+      if (this.requiresAction) {
+        this.fail("端末設定を保存できませんでした。送信OFF。再操作が必要です。");
+        return;
+      }
       if (this.choice() !== "yes") { this.update({ message: "送信OFF" }); return; }
       const fence = this.env.storage().getItem(FENCE);
       const userId = await this.env.transport.session(false);
       if (!userId) throw Error("有効な匿名セッションがありません。");
       const consent = await this.env.transport.consent(userId);
       if (!await this.confirmConsentLock()) return;
-      if (this.env.storage().getItem(FENCE) !== fence || this.keys(PENDING).length) return;
+      if (this.requiresAction || this.choice() !== "yes" || this.env.storage().getItem(FENCE) !== fence || this.keys(PENDING).length) return;
       if (!consent?.enabled) { this.fail("送信OFF。再開には明示的な同意が必要です。"); return; }
       this.env.storage().setItem(USER, userId);
       this.authority = { ...consent, userId, fence };
       this.update({ enabled: true, message: "送信ON" });
       await this.retry();
-    } catch { this.fail("通信・保存・認証を確認できません。送信OFF／未完了要求は処理待ちです。"); }
+    } catch {
+      this.fail("通信・保存・認証を確認できません。送信OFF。" +
+        (this.state.pending ? "保存済み要求は処理待ちです。" : "設定から再操作してください。"));
+    }
   }
   observe(record: BattleRecord, newBattle: boolean) {
     try {
@@ -261,7 +308,10 @@ export class Collector {
         const userId = await this.env.transport.session(false);
         if (userId !== meta.userId || !this.eligible(record)) return;
         if (!await this.confirmConsentLock() || !this.eligible(record)) return;
-        await this.env.transport.save(meta.epoch, record, meta.userId);
+        await this.env.transport.save(meta.epoch, record, meta.userId, () => {
+          const current = this.eligible(record);
+          return current?.userId === meta.userId && current.epoch === meta.epoch;
+        });
         if (!this.allowed()) return;
         // 送信中に新しい確定スナップショットが保存された場合だけ追送する。
         const latest = this.requested.get(record.battle_id);

@@ -11,8 +11,16 @@ class Memory {
   get length() { return this.data.size; }
   key(i: number) { return [...this.data.keys()][i] ?? null; }
   getItem(k: string) { return this.data.get(k) ?? null; }
-  setItem(k: string, v: string) { this.data.set(k, v); }
-  removeItem(k: string) { this.data.delete(k); }
+  failSet: (key: string, value: string) => boolean = () => false;
+  failRemove: (key: string) => boolean = () => false;
+  setItem(k: string, v: string) {
+    if (this.failSet(k, v)) throw Error("storage write denied");
+    this.data.set(k, v);
+  }
+  removeItem(k: string) {
+    if (this.failRemove(k)) throw Error("storage remove denied");
+    this.data.delete(k);
+  }
 }
 function harness() {
   const storage = new Memory();
@@ -25,7 +33,7 @@ function harness() {
     async session(create) { authCalls++; if (!online) throw Error("offline"); if (create) user ??= "user1"; return user; },
     async consent() { if (!online) throw Error("offline"); return { enabled, epoch }; },
     async set(value, remove) { if (!online) throw Error("offline"); enabled = value; epoch++; if (remove) { sent.length = 0; stored.clear(); } return { enabled, epoch }; },
-    async save(e, record) { if (!online || e !== epoch || !enabled) throw Error("rejected"); sent.push(structuredClone(record)); stored.set(record.battle_id, structuredClone(record)); },
+    async save(e, record, _userId, canSend) { if (!canSend()) return; if (!online || e !== epoch || !enabled) throw Error("rejected"); sent.push(structuredClone(record)); stored.set(record.battle_id, structuredClone(record)); },
   };
   let consentWork = Promise.resolve();
   const withConsentLock = (work: () => Promise<void>) => {
@@ -135,7 +143,7 @@ describe("TEL-002 同意・スナップショット", () => {
     const save = h.transport.save;
     let release!: () => void;
     const wait = new Promise<void>(resolve => { release = resolve; });
-    h.transport.save = async (epoch, record, userId) => { await wait; await save(epoch, record, userId); };
+    h.transport.save = async (...args) => { await wait; await save(...args); };
     const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] });
     await h.collector.change(true, true); release(); await tick();
     expect(h.sent).toHaveLength(0);
@@ -145,7 +153,7 @@ describe("TEL-002 同意・スナップショット", () => {
     const save = h.transport.save;
     let release!: () => void;
     const wait = new Promise<void>(resolve => { release = resolve; });
-    h.transport.save = async (e, r, userId) => { await wait; await save(e, r, userId); };
+    h.transport.save = async (...args) => { await wait; await save(...args); };
     const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] });
     for (let n = 0; n < 30 && !game.state.result; n++) {
       if (game.state.turn === "player") game.dispatch({ type: "end-turn", manaIds: [] });
@@ -460,4 +468,92 @@ it("Web Locks非対応でも非同意の通常プレイと端末内記録を維�
     expect(h.collector.state.message).toBe("送信OFF");
     expect(h.records.size).toBe(1); expect(game.state.turn).toBe("boss");
   } finally { vi.unstubAllGlobals(); }
+});
+
+
+describe("R-002 停止・削除意図の保存失敗", () => {
+  it.each([[false, false], [false, true], [true, true]])(
+    "FENCE失敗でも同意を先に無効化し、保存済み要求 %s,%s を再読込後に処理する", async (enabled, remove) => {
+      const h = harness(); await h.collector.change(true, false);
+      h.storage.failSet = key => key === REMOTE_PREFIX + "fence";
+      h.offline(); await h.collector.change(enabled, remove);
+      expect(h.storage.getItem(REMOTE_PREFIX + "choice")).not.toBe("yes");
+      expect(h.collector.state).toMatchObject({ enabled: false, pending: true });
+      expect(pendingKeys(h.storage)).toHaveLength(1);
+      h.online(); const restored = new Collector(h.env); await restored.refresh();
+      expect(restored.state.enabled).toBe(false);
+      expect(pendingKeys(h.storage)).toHaveLength(0);
+      expect(await h.transport.consent("user1")).toMatchObject({ enabled: false, epoch: 2 });
+    },
+  );
+  it("CHOICEの書込失敗時は古い同意を削除し、未保存要求を処理待ちと表示しない", async () => {
+    const h = harness(); await h.collector.change(true, false);
+    h.storage.failSet = key => key === REMOTE_PREFIX + "choice";
+    await h.collector.change(false, true);
+    expect(h.storage.getItem(REMOTE_PREFIX + "choice")).toBeNull();
+    expect(h.collector.state).toMatchObject({ enabled: false, pending: false });
+    expect(h.collector.state.message).toContain("再操作");
+    expect(h.collector.state.message).not.toContain("処理待ち");
+    const restored = new Collector(h.env); await restored.refresh();
+    expect(restored.state.enabled).toBe(false);
+    expect(await h.transport.consent("user1")).toMatchObject({ epoch: 1 });
+  });
+  it.each([[false, false], [false, true], [true, true]])(
+    "PENDINGを保存できなかった %s,%s は再操作を案内し、再読込でも自動送信しない", async (enabled, remove) => {
+      const h = harness(); await h.collector.change(true, false);
+      const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick(); h.sent.length = 0;
+      h.storage.failSet = key => key.startsWith(REMOTE_PREFIX + "pending.");
+      await h.collector.change(enabled, remove);
+      expect(pendingKeys(h.storage)).toHaveLength(0);
+      expect(h.collector.state).toMatchObject({ enabled: false, pending: false, busy: false });
+      expect(h.collector.state.message).toContain("再操作");
+      expect(h.collector.state.message).not.toContain("処理待ち");
+      const restored = new Collector(h.env); await restored.refresh(); await restored.retry();
+      expect(restored.state.enabled).toBe(false); expect(h.sent).toHaveLength(0);
+      h.storage.failSet = () => false; await h.collector.change(enabled, remove);
+      expect(await h.transport.consent("user1")).toEqual({ enabled, epoch: 2 });
+    },
+  );
+  it("Pending保存後の同意維持設定失敗でも要求を保持し、再読込後に削除する", async () => {
+    const h = harness(); await h.collector.change(true, false);
+    const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    h.storage.failSet = (key, value) => key === REMOTE_PREFIX + "choice" && value === "yes";
+    await h.collector.change(true, true);
+    expect(h.collector.state).toMatchObject({ enabled: false, pending: true });
+    expect(pendingKeys(h.storage)).toHaveLength(1);
+    const restored = new Collector(h.env); await restored.refresh();
+    expect(pendingKeys(h.storage)).toHaveLength(0); expect(h.stored.size).toBe(0);
+    expect(restored.state.enabled).toBe(false);
+  });
+  it("端末の書込・削除が全て不能でも通信できればサーバーを停止して再読込を防御する", async () => {
+    const h = harness(); await h.collector.change(true, false);
+    const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    h.storage.failSet = () => true; h.storage.failRemove = () => true;
+    await h.collector.change(false, true);
+    expect(h.collector.state).toMatchObject({ enabled: false, pending: false });
+    expect(h.collector.state.message).toContain("端末に保存できません");
+    expect(h.collector.state.message).toContain("確認済み");
+    expect(h.collector.state.message).not.toContain("処理待ち");
+    expect(await h.transport.consent("user1")).toEqual({ enabled: false, epoch: 2 });
+    expect(h.stored.size).toBe(0);
+    const restored = new Collector(h.env); await restored.refresh(); await restored.retry();
+    expect(restored.state.enabled).toBe(false);
+  });
+  it("全書込・削除不能かつオフラインでも、このインスタンスは再操作まで送信を再開しない", async () => {
+    const h = harness(); await h.collector.change(true, false);
+    const disk = [...h.storage.data];
+    h.storage.failSet = () => true; h.storage.failRemove = () => true; h.offline();
+    await h.collector.change(false, true);
+    expect(h.collector.state).toMatchObject({ enabled: false, pending: false });
+    expect(h.collector.state.message).toContain("再操作");
+    expect(h.collector.state.message).not.toContain("処理待ち");
+    expect([...h.storage.data]).toEqual(disk);
+    // 保存先に意図を残せなかった場合、再起動後の保証はできない。同じ画面ではOFFを維持する。
+    h.storage.failSet = () => false; h.storage.failRemove = () => false; h.online();
+    await h.collector.refresh(); expect(h.collector.state.enabled).toBe(false);
+    const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    expect(game.state.turn).toBe("boss"); expect(h.records.size).toBe(1); expect(h.sent).toHaveLength(0);
+    await h.collector.change(false, true);
+    expect(await h.transport.consent("user1")).toEqual({ enabled: false, epoch: 2 });
+  });
 });

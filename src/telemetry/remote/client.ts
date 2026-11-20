@@ -6,7 +6,8 @@ export interface TelemetryTransport {
   session(create: boolean): Promise<string | null>;
   consent(userId: string): Promise<Consent | null>;
   set(enabled: boolean, deleteExisting: boolean, userId: string): Promise<Consent>;
-  save(epoch: number, record: BattleRecord, userId: string): Promise<void>;
+  // トークン取得後、RPC開始直前にcanSendを同期評価する。
+  save(epoch: number, record: BattleRecord, userId: string, canSend: () => boolean): Promise<void>;
 }
 
 function decodeConsent(value: unknown): Consent {
@@ -65,8 +66,11 @@ export class SupabaseTransport implements TelemetryTransport {
     if (error) throw error;
     return decodeConsent(data);
   }
-  async save(epoch: number, record: BattleRecord, userId: string) {
+  async save(epoch: number, record: BattleRecord, userId: string, canSend: () => boolean) {
     const token = await this.token(userId);
+    // トークン待ちの間の停止・削除も、Collectorの最新判定で拒否する。
+    // この確認からRPC開始までにawaitを挟まない。
+    if (!canSend()) return;
     const { error } = await this.db.rpc("save_battle", { epoch, record }).setHeader("Authorization", token);
     if (error) throw error;
   }
