@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { App } from "../app/App";
+import { BattleScreen } from "../app/BattleScreen";
 import { createBattle } from "../battle";
 import { BattleDialog } from "./BattleDialog";
 import { BattlePanel } from "./BattlePanel";
@@ -11,7 +11,7 @@ const noopColor = () => {};
 
 describe("画面の最小スモークテスト", () => {
   it("戦闘画面に双方のHP・手札・マナ・終了操作を表示する", () => {
-    const html = renderToStaticMarkup(createElement(App));
+    const html = renderToStaticMarkup(createElement(BattleScreen, { onSettings: () => {}, onObserve: () => {} }));
     expect(html).toContain("THE KING / ボス");
     expect(html).toContain("CHALLENGER / 自分");
     expect(html).toContain("マナ袋（残り）");

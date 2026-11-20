@@ -14,7 +14,7 @@ import {
 
 export type DialogMode = "save" | "convert" | "amplify";
 
-export function useBattle() {
+export function useBattle(onObserve: (record: import("../telemetry/events").BattleRecord, newBattle: boolean) => void) {
   const [initial] = useState(() => {
     const seed = Date.now();
     return { seed, state: createBattle(seed) };
@@ -34,19 +34,29 @@ export function useBattle() {
       setTelemetryNotice(
         "保存済み計測ログに読込エラー・破損・欠損があります。出力で詳細を確認できます。",
       );
+    const seen = new Set<string>();
     try {
       controller.current = new BattleController(initial.state, initial.seed, {
         id: () => crypto.randomUUID(),
         now: () => Date.now(),
         sessionId: tabSession(setTelemetryNotice),
         buildId,
-        save: (record) => browserLogs.save(record),
+        save: (record) => {
+          const newBattle = !seen.has(record.battle_id);
+          seen.add(record.battle_id);
+          try { browserLogs.save(record); }
+          finally {
+            // 通信側の例外をTEL-001の保存・戦闘へ伝播させない。
+            try { onObserve(record, newBattle); }
+            catch { setTelemetryNotice("外部計測を開始できません。戦闘は継続できます。"); }
+          }
+        },
         notify: setTelemetryNotice,
       });
     } catch {
       setTelemetryNotice("計測の初期化に失敗しました。戦闘は継続できます。");
     }
-  }, [initial]);
+  }, [initial, onObserve]);
   function commit(action: BattleAction, expected?: typeof battle) {
     if (controller.current)
       setBattle(controller.current.dispatch(action, expected));
