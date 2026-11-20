@@ -24,21 +24,21 @@
 ## 2. 安定したプロジェクト固有設定
 
 - リポジトリは**Private**。旧版`roguelike-card-game`とは別の新規プロジェクトであり、旧コードや仕様を無条件に移さない。
-- 共有テンプレートは[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)。**共通運用・規約はテンプレートmainが配布元**。今回のIssue駆動への移行は本repoの[作業ブランチ](https://github.com/elizabeeeth555/throne-of-succession/tree/docs/issue-driven-migration-20261120)で試行中であり、main・共通テンプレートへの新フローの反映は未実施。アプリ固有の追加制約はこのPROJECTにだけ記す。
-- ChatGPT専用プロジェクトの指示文は2026-11-17にユーザーが設定したと報告。ChatGPTの設定画面そのものはGitHub連携から検証できない。新フローのmainマージ後、プロジェクト指示文も新しい参照方法へ更新する必要がある。
+- 共有テンプレートは[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)。**共通運用・規約はテンプレートmainが配布元**。本repoにはIssue駆動の共通ルールを導入済み。共通規約の更新時は双方の差分を確認し、アプリ固有の例外はこのPROJECTに記す。
+- ChatGPT専用プロジェクトの指示文は、ユーザーが新しいIssue駆動フローに合わせて更新したと報告（2026-11-20）。GitHub接続から設定画面の本文は直接確認できない。**指示文には恒常的な役割・参照先・権限だけを置き、開発の進行状況・次の作業・Issue番号・一時的なrefは記載しない**。必要な現在情報はGitHubから取得する。
 - 既存Vercel連携は有効な範囲で自動プレビュー／本番デプロイを行う（下の承認済み例外）。Vercelの設定変更・新たな一般公開は別承認。GitHub Pages一般公開は保留中。
 - ローカルPCの未コミット・未追跡ファイルはGitHub接続では見られない。Codexが作業する際に別途保護・確認する。
 - **プロジェクト全体の現在地を静的文書へ複製しない**。ROADMAPの目標とGitHubのopen Issue・PR・CI・main実コードを取得して判断する。
 
-## 3. 記録の場所と移行時の保護
+## 3. 資料の正本と旧履歴の保護
 
 - **採用済み仕様**：`docs/SPEC.md`、独立した機能は`docs/features/*.md`。対象スコープと実装済み／未実装を区別し、機能別仕様と二重定義しない。
 - **会話の持ち越し・未決事項**：`docs/MEMO.md`。作業の進捗、ブランチ、PRの状態はMEMOに記載しない。
-- **MEMOの基準参照ref：`main`**。**移行中の未マージMEMO**は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)から発見できる作業ブランチ[`docs/issue-driven-migration-20261120`](https://github.com/elizabeeeth555/throne-of-succession/blob/docs/issue-driven-migration-20261120/docs/MEMO.md)を参照する（main未反映の間のみ）。その後の別作業では、関連する既存Issue／PRに未マージMEMOの参照ブランチとリンクを残す。再開時は基準refと関連Issue／PRの未マージrefを照合し、mainだけの読取で「未決なし」と断定しない。
+- **MEMOの基準参照ref：`main`**。未マージMEMOを保存した場合は、関連する既存のopen Issue／PRに作業ブランチとMEMOへのリンクを残す。再開時は基準refと関連Issue／PRに記録された未マージrefを照合し、mainだけの読取で「未決なし」と断定しない。
 - **実行・検証・設計の作業管理**：[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues)。PRとCIが実装・反映の事実の根拠。
 - **全体目標・マイルストーン**：[ROADMAP](ROADMAP.md)。逐次の実装進捗は管理しない。
-- 移行前の固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) と[`chore/decision-memo`の旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は**移行の確認が終わるまで保護**。旧ブランチをmainへ丸ごとマージしない。旧MEMO内容は新MEMO・SPEC・機能別正本・実行Issueへ選別して引き継ぐ。
-- この運用変更は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)で管理。**作業ブランチに新ルールがあることとmain反映は別**。PR作成・マージ・古いIssue／ブランチの削除はそれぞれ別承認。
+- 旧固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2) と[`chore/decision-memo`の旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は履歴として保護し、現行の管理正本には使用しない。旧ブランチを無断で一括マージ・削除しない。
+- 過去の運用変更の履歴は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)と[PR #23](https://github.com/elizabeeeth555/throne-of-succession/pull/23)を参照。**今後の作業ブランチ反映とmain反映は常に区別**し、PR作成・マージ・古いIssue／ブランチの削除はそれぞれ別承認。
 
 ## 4. GitHub操作と承認
 

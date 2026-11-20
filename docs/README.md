@@ -1,6 +1,6 @@
 # 設計・運用資料の入口
 
-> **どの情報の正本がどこにあるかを示す索引。** このファイルに仕様数値・実装状況を再定義しない。移行の作業は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)で管理。
+> **どの情報の正本がどこにあるかを示す索引。** このファイルに仕様数値・実装状況を再定義しない。進行状況は関連Issue・PR・CIから確認する。
 
 | 正本 | 役割 | 更新時 |
 |---|---|---|
@@ -29,5 +29,5 @@
 - SPECには**その対象スコープで採用済みの仕様と、実装済み／未実装の2状態**を置く。M1試遊値はM2へ自動適用しない。設計方針は実装できたかの判定対象にしない。過去数値はGit履歴へ。
 - 採否の異なる案を混ぜない。過去のconfirmedを後のtentativeで勝手に置換しない。仕様承認、ブランチ反映、実装完了、CI成功、mainマージ、公開、実機確認はそれぞれ別。
 - 新しい機能のために文書を増やすのは単一SPECでは責務が分かりにくくなった時だけ。実装のレポートは原則Issue・PRに残す。
-- 新フローでは`docs/status.md`と固定Inbox索引を使用しない。**mainでの切替えはまだ未実施**。旧`status.md`と固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)の履歴、[旧MEMOブランチ](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は移行完了確認まで保護する。
+- 新フローでは`docs/status.md`と固定Inbox索引を使用しない。旧status・固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)・[旧MEMOブランチ](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は過去の履歴として保護し、運用正本と混同しない。
 - 旧版`roguelike-card-game`のルールやコードは無条件に移植しない。新しいPoCの仮バランスを恒久仕様とは扱わない。
