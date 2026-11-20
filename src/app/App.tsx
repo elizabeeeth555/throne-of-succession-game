@@ -1,6 +1,8 @@
 import "../styles/telemetry.css";
+import { useState } from "react";
+import { CardDetail } from "../ui/CardDetail";
 import { useBattle } from "./useBattle";
-import { RULES, type Battle } from "../battle";
+import { CARDS, RULES, canPlay, type Side, type Battle } from "../battle";
 import { BattlePanel } from "../ui/BattlePanel";
 import { BattleDialog } from "../ui/BattleDialog";
 
@@ -30,6 +32,27 @@ export function App() {
     confirmDialog,
     restart,
   } = useBattle();
+  const [detail, setDetail] = useState<{
+    side: Side;
+    index: number;
+    anchor: HTMLButtonElement;
+  } | null>(null);
+  function inspectCard(side: Side, index: number, anchor: HTMLButtonElement) {
+    if (dialog || s.result) return;
+    setDetail({ side, index, anchor });
+  }
+  function useInspectedCard() {
+    if (
+      !detail ||
+      detail.side !== "player" ||
+      !active ||
+      dialog ||
+      !canPlay(s, detail.index)
+    )
+      return;
+    setDetail(null);
+    playCard(detail.index);
+  }
   return (
     <main>
       <header>
@@ -45,7 +68,7 @@ export function App() {
         active={active}
         dialogOpen={!!dialog}
         onOpenDialog={openDialog}
-        onPlay={playCard}
+        onInspect={(index, anchor) => inspectCard("boss", index, anchor)}
       />
       <section className="arena">
         <div className="arch" />
@@ -82,12 +105,27 @@ export function App() {
         active={active}
         dialogOpen={!!dialog}
         onOpenDialog={openDialog}
-        onPlay={playCard}
+        onInspect={(index, anchor) => inspectCard("player", index, anchor)}
       />
       <footer>
-        カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋{RULES.amplification}
-        / 迎撃は待機中の累計上限。
+        カード詳細の「使用する」で発動。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋
+        {RULES.amplification}/ 迎撃は待機中の累計上限。
       </footer>
+      {detail && (
+        <CardDetail
+          key={`${detail.side}-${detail.index}`}
+          card={CARDS[detail.index]}
+          anchor={detail.anchor}
+          canUse={
+            detail.side === "player" &&
+            active &&
+            !dialog &&
+            canPlay(s, detail.index)
+          }
+          onUse={detail.side === "player" ? useInspectedCard : undefined}
+          onClose={() => setDetail(null)}
+        />
+      )}
       {telemetryNotice && (
         <aside className="telemetry-notice" role="status">
           {telemetryNotice}

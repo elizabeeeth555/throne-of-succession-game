@@ -9,18 +9,28 @@ type Props = {
   active: boolean;
   dialogOpen: boolean;
   onOpenDialog: (mode: DialogMode) => void;
-  onPlay: (index: number) => void;
+  onInspect: (index: number, anchor: HTMLButtonElement) => void;
 };
 
 export function BattlePanel({
-  state, side, active, dialogOpen, onOpenDialog, onPlay,
+  state,
+  side,
+  active,
+  dialogOpen,
+  onOpenDialog,
+  onInspect,
 }: Props) {
   const fighter = state[side];
   return (
     <section className={"panel " + side}>
       <div className="health">
-        <small>{side === "boss" ? "THE KING / ボス" : "CHALLENGER / 自分"}</small>
-        <h2>HP {fighter.hp}<span> / {RULES.hp}</span></h2>
+        <small>
+          {side === "boss" ? "THE KING / ボス" : "CHALLENGER / 自分"}
+        </small>
+        <h2>
+          HP {fighter.hp}
+          <span> / {RULES.hp}</span>
+        </h2>
         <meter min="0" max={RULES.hp} value={fighter.hp} />
         <p>
           バリア {fighter.barrier} · 迎撃残量 {fighter.counter}{" "}
@@ -28,16 +38,22 @@ export function BattlePanel({
         </p>
       </div>
       <CardHand
-        state={state} side={side} active={active}
-        dialogOpen={dialogOpen} onPlay={onPlay}
+        state={state}
+        side={side}
+        active={active}
+        dialogOpen={dialogOpen}
+        onInspect={onInspect}
       />
       <ManaPanel state={state} side={side} />
       {side === "player" && (
         <div className="actions">
           <button
             disabled={
-              !RULES.conversionEnabled || !active || dialogOpen
-              || !fighter.conversions || !fighter.mana.length
+              !RULES.conversionEnabled ||
+              !active ||
+              dialogOpen ||
+              !fighter.conversions ||
+              !fighter.mana.length
             }
             onClick={() => onOpenDialog("convert")}
           >
