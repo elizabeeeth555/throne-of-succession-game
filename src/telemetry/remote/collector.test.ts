@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { Collector, REMOTE_PREFIX, RETRY_MS, MAX_BYTES } from "./collector";
 import type { TelemetryTransport } from "./client";
 import type { BattleRecord } from "../events";
@@ -341,4 +341,123 @@ it("タブ間ロック取得に失敗した停止要求を削除せず、成功�
   await h.collector.refresh();
   expect(pendingKeys(h.storage)).toHaveLength(0);
   expect(await h.transport.consent("user1")).toMatchObject({ enabled: false, epoch: 2 });
+});
+
+
+describe.each(["injected", "native"] as const)("Web Locks安全側判定（%s）", mode => {
+  afterEach(() => vi.unstubAllGlobals());
+  function lockControl(h: ReturnType<typeof harness>) {
+    const lock = h.env.withConsentLock;
+    const absent = () => {
+      Reflect.deleteProperty(h.env, "withConsentLock");
+      vi.stubGlobal("navigator", {});
+    };
+    const available = () => {
+      absent();
+      if (mode === "injected") h.env.withConsentLock = lock;
+      else vi.stubGlobal("navigator", { locks: { request: (_name: string, work: () => Promise<void>) => lock(work) } });
+    };
+    const denied = () => {
+      absent();
+      const reject = async () => { throw Error("Web Locks denied"); };
+      if (mode === "injected") h.env.withConsentLock = reject;
+      else vi.stubGlobal("navigator", { locks: { request: reject } });
+    };
+    available();
+    return { absent, available, denied };
+  }
+  it("保留なし・サーバー同意済みでも非対応なら復元せず、新戦闘も送信しない", async () => {
+    const h = harness(), locks = lockControl(h);
+    await h.collector.change(true, false);
+    const old = h.controller(); old.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    h.sent.length = 0; locks.absent();
+    expect(pendingKeys(h.storage)).toHaveLength(0);
+    expect(await h.transport.consent("user1")).toMatchObject({ enabled: true });
+    const restored = new Collector(h.env); await restored.refresh();
+    expect(restored.state).toMatchObject({ answered: true, enabled: false, pending: false });
+    await restored.retry();
+    // 既存インスタンスでも、能力消失後の戦闘を送信対象にしない。
+    const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    expect(h.collector.state.enabled).toBe(false);
+    expect(h.sent).toHaveLength(0);
+    expect(h.records.size).toBe(2);
+    expect(game.state.turn).toBe("boss");
+    const newest = [...h.records.keys()].at(-1)!;
+    expect(h.storage.getItem(REMOTE_PREFIX + "battle." + newest)).toBeNull();
+  });
+  it("送信前のセッション確認中に非対応になったらRPCを開始せずOFFにする", async () => {
+    const h = harness(), locks = lockControl(h);
+    await h.collector.change(true, false);
+    const game = h.controller(), entered = deferred(), release = deferred();
+    const session = h.transport.session;
+    h.transport.session = async create => {
+      const user = await session(create); entered.resolve(); await release.promise; return user;
+    };
+    game.dispatch({ type: "end-turn", manaIds: [] }); await entered.promise;
+    locks.absent(); release.resolve(); await tick();
+    expect(h.sent).toHaveLength(0);
+    expect(h.collector.state.enabled).toBe(false);
+  });
+  it("同意復元の応答待ちに非対応になっても送信ONにしない", async () => {
+    const h = harness(), locks = lockControl(h);
+    await h.collector.change(true, false);
+    const consent = h.transport.consent, entered = deferred(), release = deferred();
+    h.transport.consent = async user => {
+      const result = await consent(user); entered.resolve(); await release.promise; return result;
+    };
+    const refreshing = h.collector.refresh(); await entered.promise;
+    locks.absent(); release.resolve(); await refreshing;
+    expect(h.collector.state.enabled).toBe(false);
+    expect(h.collector.state.message).not.toContain("送信ON");
+  });
+  it.each([[false, false], [false, true], [true, true]])(
+    "非対応時の停止・削除 %s,%s は保持し、対応復帰後にだけ処理する", async (enabled, remove) => {
+      const h = harness(), locks = lockControl(h);
+      await h.collector.change(true, false); locks.absent();
+      await h.collector.change(enabled, remove);
+      expect(h.collector.state).toMatchObject({ enabled: false, pending: true, busy: false });
+      expect(pendingKeys(h.storage)).toHaveLength(1);
+      expect(await h.transport.consent("user1")).toEqual({ enabled: true, epoch: 1 });
+      locks.available(); await h.collector.refresh();
+      expect(pendingKeys(h.storage)).toHaveLength(0);
+      expect(await h.transport.consent("user1")).toEqual({ enabled, epoch: 2 });
+    },
+  );
+  it("送信済みRPCの応答待ちに非対応になったら後続送信と表示をOFFにする", async () => {
+    const h = harness(), locks = lockControl(h);
+    await h.collector.change(true, false);
+    const game = h.controller(), save = h.transport.save;
+    const entered = deferred(), release = deferred();
+    h.transport.save = async (...args) => {
+      await save(...args); entered.resolve(); await release.promise;
+    };
+    game.dispatch({ type: "end-turn", manaIds: [] }); await entered.promise;
+    locks.absent(); release.resolve(); await tick();
+    expect(h.collector.state.enabled).toBe(false);
+    // 能力消失前に開始済みの通信を取り消すことはできない。追加分だけを拒否する。
+    expect(h.sent).toHaveLength(1);
+    await h.collector.retry(); expect(h.sent).toHaveLength(1);
+  });
+  it("ロック関数が存在しても取得が拒否される場合は復元・送信しない", async () => {
+    const h = harness(), locks = lockControl(h);
+    await h.collector.change(true, false);
+    const game = h.controller();
+    locks.denied(); game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
+    expect(h.sent).toHaveLength(0);
+    expect(h.collector.state.enabled).toBe(false);
+    await h.collector.refresh(); expect(h.collector.state.enabled).toBe(false);
+  });
+});
+
+it("Web Locks非対応でも非同意の通常プレイと端末内記録を維持し、認証しない", async () => {
+  vi.stubGlobal("navigator", {});
+  try {
+    const h = harness(); Reflect.deleteProperty(h.env, "withConsentLock");
+    await h.collector.decline(); await h.collector.refresh();
+    const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] });
+    expect(h.collector.state).toMatchObject({ answered: true, enabled: false });
+    expect(h.authCalls()).toBe(0); expect(h.sent).toHaveLength(0);
+    expect(h.collector.state.message).toBe("送信OFF");
+    expect(h.records.size).toBe(1); expect(game.state.turn).toBe("boss");
+  } finally { vi.unstubAllGlobals(); }
 });

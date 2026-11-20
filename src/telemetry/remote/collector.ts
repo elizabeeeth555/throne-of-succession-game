@@ -62,7 +62,12 @@ export class Collector {
   }
   private allowed() {
     const a = this.authority;
-    return a?.enabled && this.choice() === "yes" &&
+    if (!a?.enabled) return false;
+    if (!this.consentLock()) {
+      this.fail("Web Locksを利用できないため送信OFFです。保留要求は保持します。");
+      return false;
+    }
+    return this.choice() === "yes" &&
       this.env.storage().getItem(FENCE) === a.fence && this.keys(PENDING).length === 0;
   }
   // 停止・削除は個別キーに保存する。別タブの未完了要求を上書きしない。
@@ -87,7 +92,7 @@ export class Collector {
           store.setItem(USER, userId);
           if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
           const consent = await this.env.transport.set(true, false, userId);
-          if (store.getItem(FENCE) !== fence || this.choice() !== "yes") return;
+          if (store.getItem(FENCE) !== fence || this.choice() !== "yes" || !this.consentLock()) return;
           this.authority = { ...consent, userId, fence };
           this.update({ enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
         });
@@ -116,18 +121,36 @@ export class Collector {
     this.authority = undefined;
     this.update({ answered: true, enabled: false });
   }
-  private async withConsentLock(work: () => Promise<void>): Promise<void> {
-    if (this.env.withConsentLock) return this.env.withConsentLock(work);
-    // localStorageに自作ロックを作らず、同一オリジンのタブ間でRPCを直列化する。
-    // 未対応環境では保留要求を消さず送信OFFに倒す。
+  private consentLock(): Environment["withConsentLock"] {
+    // 注入・ブラウザとも同じ経路で取得する。利用可否を初期化時に固定しない。
+    const injected = this.env.withConsentLock;
+    if (typeof injected === "function") return work => injected(work);
     const locks = globalThis.navigator?.locks;
-    if (!locks) return Promise.reject(Error("同意処理にはWeb Locksが必要です。"));
-    await locks.request(REMOTE_PREFIX + "consent", work);
+    if (typeof locks?.request !== "function") return undefined;
+    return async work => { await locks.request(REMOTE_PREFIX + "consent", work); };
+  }
+  private async withConsentLock(work: () => Promise<void>): Promise<void> {
+    const lock = this.consentLock();
+    if (!lock) throw Error("同意処理にはWeb Locksが必要です。");
+    await lock(work);
+  }
+  private async confirmConsentLock() {
+    try {
+      // APIの存在だけでなく、権限等によりロック取得が拒否される場合も確認する。
+      // 確認後すぐ解放し、通信中の停止・削除をロック待ちにしない。
+      await this.withConsentLock(async () => {});
+      if (!this.consentLock()) throw Error("Web Locksが利用できなくなりました。");
+      return true;
+    } catch {
+      this.fail("Web Locksを利用できないため送信OFFです。保留要求は保持します。");
+      return false;
+    }
   }
   private async restorePending() {
     const pending = this.keys(PENDING).length > 0;
     this.update({ pending });
-    if (!pending) return;
+    if (!pending && this.choice() !== "yes") return;
+    // 同意の復元では、保留要求がなくてもロックの安全性を確認する。
     await this.withConsentLock(() => this.drainPending());
   }
   private async drainPending() {
@@ -183,6 +206,7 @@ export class Collector {
       const userId = await this.env.transport.session(false);
       if (!userId) throw Error("有効な匿名セッションがありません。");
       const consent = await this.env.transport.consent(userId);
+      if (!await this.confirmConsentLock()) return;
       if (this.env.storage().getItem(FENCE) !== fence || this.keys(PENDING).length) return;
       if (!consent?.enabled) { this.fail("送信OFF。再開には明示的な同意が必要です。"); return; }
       this.env.storage().setItem(USER, userId);
@@ -236,7 +260,9 @@ export class Collector {
         // 別タブで認証が変わった場合にも、旧ユーザーのログを新ユーザーへ保存しない。
         const userId = await this.env.transport.session(false);
         if (userId !== meta.userId || !this.eligible(record)) return;
+        if (!await this.confirmConsentLock() || !this.eligible(record)) return;
         await this.env.transport.save(meta.epoch, record, meta.userId);
+        if (!this.allowed()) return;
         // 送信中に新しい確定スナップショットが保存された場合だけ追送する。
         const latest = this.requested.get(record.battle_id);
         if (latest && latest.events.length > record.events.length && this.eligible(latest)) {
@@ -247,6 +273,7 @@ export class Collector {
     } catch { this.update({ message: "ログ送信失敗。端末内ログは保持し、再接続時に再試行します。" }); }
   }
   async retry() {
+    if (!this.allowed()) return;
     for (const record of this.env.records()) {
       if (record.events.some(e => e.event_type === "battle_finished" || (e.event_type === "turn_ended" && e.payload.side === "player")))
         await this.send(record);
