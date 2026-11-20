@@ -108,7 +108,7 @@ export function App() {
         onInspect={(index, anchor) => inspectCard("player", index, anchor)}
       />
       <footer>
-        カードを選んで即時使用。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋
+        カード詳細の「使用する」で発動。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋
         {RULES.amplification}/ 迎撃は待機中の累計上限。
       </footer>
       {detail && (
