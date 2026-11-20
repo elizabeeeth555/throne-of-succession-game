@@ -2,7 +2,7 @@
 
 > **役割：直前の壁打ちの続きで何を決めるかを復元する。** 採用済みの仕様は[SPEC](SPEC.md)と機能別正本、実行タスクは[GitHub Issue](https://github.com/elizabeeeth555/throne-of-succession/issues)、全体目標は[ROADMAP](ROADMAP.md)、進捗・レビュー・マージの事実はIssue／PR／Git履歴を見る。「PR未作成」「マージ待ち」等は書かない。
 >
-> 移行前の詳細な決定履歴（旧案・撤回・変更根拠を含む）は[旧MEMO全文（固定SHA）](https://github.com/elizabeeeth555/throne-of-succession/blob/8371cebc47e2234a6848dd9cff46a35e648ba4e7/docs/MEMO.md)に保持。旧ブランチ`chore/decision-memo`は確認が終わるまで削除・一括マージしない。
+> 移行前の詳細な決定履歴（旧案・撤回・変更根拠を含む）は[旧MEMO全文（保存ブランチ）](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)に保持。旧ブランチ`chore/decision-memo`は確認が終わるまで削除・一括マージしない（移行時の元ファイルblob SHA: `8371cebc47e2234a6848dd9cff46a35e648ba4e7`）。
 
 ## 議論を続ける案件
 
