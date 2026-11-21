@@ -53,6 +53,44 @@ small {
   letter-spacing: 1px;
   color: #c6b797;
 }
+.battle-settings {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.battle-menu {
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+.battle-menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.battle-menu-heading h2 { margin: 0; }
+.battle-menu-heading button { min-height: 44px; min-width: 44px; }
+.battle-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+.battle-menu-actions button { min-height: 48px; }
+.battle-menu-actions .battle-menu-secondary {
+  margin-top: 8px;
+  background: transparent;
+  border-color: #706b64;
+  color: #c6b797;
+}
+.battle-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.battle-result-actions button { min-height: 44px; flex: 1 1 140px; }
 .panel {
   position: relative;
   z-index: 2;
