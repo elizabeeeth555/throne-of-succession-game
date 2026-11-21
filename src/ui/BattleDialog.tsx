@@ -39,11 +39,12 @@ type Props = {
   onClose: () => void;
   onConfirm: () => void;
   onRestart: () => void;
+  onExit: () => void;
 };
 
 export function BattleDialog({
   state, dialog, selected, color, onSelectMana,
-  onChangeColor, onClose, onConfirm, onRestart,
+  onChangeColor, onClose, onConfirm, onRestart, onExit,
 }: Props) {
   if (!state.result && !dialog) return null;
 
@@ -64,7 +65,10 @@ export function BattleDialog({
         {state.result ? (
           <>
             <h2>{RESULT_TITLES[state.result]}</h2>
-            <button className="gold" onClick={onRestart}>もう一度</button>
+            <div className="battle-result-actions">
+              <button className="gold" onClick={onRestart}>もう一度</button>
+              <button onClick={onExit}>メニューに戻る</button>
+            </div>
           </>
         ) : (
           <>
