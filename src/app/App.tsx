@@ -9,6 +9,7 @@ import "../styles/consent.css";
 export function App() {
   const [screen, setScreen] = useState<"top" | "battle">("top");
   const [settings, setSettings] = useState(false);
+  const [initialAgreement, setInitialAgreement] = useState(false);
   const [ready, setReady] = useState(false);
   const state = useSyncExternalStore(collector.subscribe, collector.snapshot, collector.snapshot);
   useEffect(() => {
@@ -27,21 +28,31 @@ export function App() {
     };
   }, []);
   const first = ready && !state.answered;
+  // change()は同意確定前にansweredをtrueにする。初回画面は成功確認まで保持する。
+  const initial = first || initialAgreement;
   return <>
     {screen === "top" ? <TopScreen
       canStart={ready && state.answered}
       onStart={() => { if (ready && state.answered) setScreen("battle"); }}
       onSettings={() => setSettings(true)}
       status={state.message}
-    /> : <BattleScreen onSettings={() => setSettings(true)} onObserve={observe} />}
-    {(first || settings) && <ConsentModal
-      initial={first}
+    /> : <BattleScreen onSettings={() => setSettings(true)} onExit={() => setScreen("top")} onObserve={observe} />}
+    {(initial || settings) && <ConsentModal
+      initial={initial}
       state={state}
       onClose={() => setSettings(false)}
-      onDecline={() => { void collector.decline(); setSettings(false); }}
+      onDecline={() => { void collector.decline(); setInitialAgreement(false); setSettings(false); }}
       onChange={(enabled, remove) => {
-        void collector.change(enabled, remove);
-        if (first) setSettings(true);
+        if (!initial) {
+          void collector.change(enabled, remove);
+          return;
+        }
+        setInitialAgreement(true);
+        void collector.change(enabled, remove).then(() => {
+          // 認証・同意登録失敗時は初回モーダルを閉じない。
+          if (collector.snapshot().enabled && !collector.snapshot().pending)
+            setInitialAgreement(false);
+        });
       }}
     />}
   </>;
