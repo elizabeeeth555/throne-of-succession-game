@@ -36,7 +36,7 @@ export function App() {
       onStart={() => { if (ready && state.answered) setScreen("battle"); }}
       onSettings={() => setSettings(true)}
       status={state.message}
-    /> : <BattleScreen onSettings={() => setSettings(true)} onExit={() => setScreen("top")} onObserve={observe} />}
+    /> : <BattleScreen onSettings={() => setSettings(true)} onExit={() => setScreen("top")} settingsOpen={settings} onObserve={observe} />}
     {(initial || settings) && <ConsentModal
       initial={initial}
       state={state}
