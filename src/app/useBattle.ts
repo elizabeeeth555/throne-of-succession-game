@@ -14,7 +14,7 @@ import {
 
 export type DialogMode = "save" | "convert" | "amplify";
 
-export function useBattle(onObserve: (record: import("../telemetry/events").BattleRecord, newBattle: boolean) => void) {
+export function useBattle(onObserve: (record: import("../telemetry/events").BattleRecord, newBattle: boolean) => void, paused = false) {
   const [initial] = useState(() => {
     const seed = Date.now();
     return { seed, state: createBattle(seed) };
@@ -68,7 +68,7 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
   const active = battle.turn === "player" && !battle.result;
 
   useEffect(() => {
-    if (battle.turn !== "boss" || battle.result) return;
+    if (paused || battle.turn !== "boss" || battle.result) return;
     const timer = setTimeout(
       () => {
         commit({ type: "boss-step" }, battle);
@@ -76,7 +76,7 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
       battle.phase === "drawing" ? 1100 : 750,
     );
     return () => clearTimeout(timer);
-  }, [battle]);
+  }, [battle, paused]);
 
   function openDialog(next: DialogMode) {
     setDialog(next);
