@@ -7,8 +7,15 @@
   gap: 18px;
   padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
   text-align: center;
+  position: relative;
 }
 .top-screen button { min-height: 44px; }
+.top-screen .top-settings {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  padding: 8px 14px;
+}
 .consent-modal {
   position: fixed;
   inset: 0;
