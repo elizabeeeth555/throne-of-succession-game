@@ -9,7 +9,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
     display: grid;
-    grid-template-rows: 26px auto minmax(28px, 1fr) auto;
+    grid-template-rows: minmax(44px, auto) auto minmax(28px, 1fr) auto;
     position: relative;
     isolation: isolate;
   }
@@ -24,6 +24,7 @@
   footer {
     display: none;
   }
+  .battle-settings { min-height: 44px; font-size: 12px; padding: 5px 8px; }
   header span {
     font-size: 12px;
     letter-spacing: 0;
