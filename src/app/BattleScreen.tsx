@@ -13,11 +13,13 @@ function turnDescription(state: Battle): string {
   return "ボスの行動";
 }
 
-export function BattleScreen({ onSettings, onExit, onObserve }: {
+export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObserve }: {
   onSettings: () => void;
   onExit: () => void;
+  settingsOpen?: boolean;
   onObserve: (record: import("../telemetry/events").BattleRecord, newBattle: boolean) => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const {
     telemetryNotice,
     dismissTelemetryNotice,
@@ -35,8 +37,7 @@ export function BattleScreen({ onSettings, onExit, onObserve }: {
     playCard,
     confirmDialog,
     restart,
-  } = useBattle(onObserve);
-  const [menuOpen, setMenuOpen] = useState(false);
+  } = useBattle(onObserve, menuOpen || settingsOpen);
   const [detail, setDetail] = useState<{
     side: Side;
     index: number;
