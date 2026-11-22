@@ -1,4 +1,13 @@
-import { newRun, chooseStyle, settleRun, nextHero } from "../run";
+import { StyleDetail } from "../ui/StyleDetail";
+import {
+  newRun,
+  chooseStyle,
+  settleRun,
+  nextHero,
+  previewStyle,
+  backToStyles,
+  canChooseStyle,
+} from "../run";
 import { STYLES, styleDeck, type Style } from "../battle/rules";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { collector } from "../telemetry/remote/browser";
@@ -10,9 +19,9 @@ import "../styles/consent.css";
 import "../styles/m2.css";
 
 export function App() {
-  const [screen, setScreen] = useState<"top" | "select" | "battle" | "result">(
-    "top",
-  );
+  const [screen, setScreen] = useState<
+    "top" | "select" | "detail" | "battle" | "result"
+  >("top");
   const [run, setRun] = useState(() => newRun(Date.now()));
   const [settings, setSettings] = useState(false);
   const [initialAgreement, setInitialAgreement] = useState(false);
@@ -65,10 +74,13 @@ export function App() {
           {(Object.keys(STYLES) as Style[]).map((style) => (
             <button
               key={style}
-              disabled={run.king.style === style}
+              disabled={!canChooseStyle(run, style)}
               onClick={() => {
-                setRun(chooseStyle(run, style));
-                setScreen("battle");
+                const next = previewStyle(run, style);
+                if (next !== run) {
+                  setRun(next);
+                  setScreen("detail");
+                }
               }}
             >
               {style}：
@@ -78,6 +90,23 @@ export function App() {
             </button>
           ))}
         </main>
+      ) : screen === "detail" ? (
+        <StyleDetail
+          style={run.selectedStyle!}
+          hero={run.hero}
+          canConfirm={canChooseStyle(run, run.selectedStyle!)}
+          onBack={() => {
+            setRun(backToStyles(run));
+            setScreen("select");
+          }}
+          onConfirm={(choice) => {
+            const next = chooseStyle(run, run.selectedStyle!, choice);
+            if (next !== run) {
+              setRun(next);
+              setScreen("battle");
+            }
+          }}
+        />
       ) : screen === "result" ? (
         <main className="top-screen">
           {run.phase === "inherit" ? (
@@ -98,8 +127,8 @@ export function App() {
           ) : (
             <>
               <p>
-                {run.wins === 5
-                  ? "5戦すべてに勝利した。今回の物語は、ここでひと区切り。"
+                {run.wins === 3
+                  ? "3戦すべてに勝利した。3つの流派を巡る物語は、ここでひと区切り。"
                   : run.result === "draw"
                     ? "引き分け。物語は終了した。"
                     : "英雄は敗れた。物語は終了した。"}

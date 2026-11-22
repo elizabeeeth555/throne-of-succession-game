@@ -3,7 +3,7 @@ import { createBattle, play, endTurn, finishDrawing, deckOf } from "./engine";
 import { CARDS, M2_CARDS, STYLES, styleDeck, type Style } from "./rules";
 import { legalCardActions } from "./legalActions";
 import { searchBossAction, bossStep, AI_SEARCH_LIMITS } from "./bossAI";
-import { chooseStyle, newRun, nextHero, settleRun } from "../run";
+import { chooseStyle, newRun, nextHero, settleRun, previewStyle } from "../run";
 import { BattleController } from "../telemetry/recorder";
 import { validateRecord } from "../telemetry/validation";
 import type { BattleRecord } from "../telemetry/events";
@@ -150,17 +150,17 @@ describe("M2カードと選択合法性", () => {
   });
 });
 describe("M2連戦・名前・初期化", () => {
-  it("5戦で同一人物を王に継承し、次英雄を勝利時だけ一度抽選する", () => {
+  it("3戦で同一人物を王に継承し、次英雄を勝利時だけ一度抽選する", () => {
     let run = newRun(123);
-    for (let win = 0; win < 5; win++) {
+    for (let win = 0; win < 3; win++) {
       const style = (Object.keys(STYLES) as Style[]).find(
-        (s) => s !== run.king.style,
+        (s) => !run.usedStyles.includes(s),
       )!;
-      run = chooseStyle(run, style);
+      run = chooseStyle(previewStyle(run, style), style);
       const name = run.champion!.name;
       run = settleRun(run, "player");
       expect(settleRun(run, "player")).toBe(run);
-      if (win < 4) {
+      if (win < 2) {
         const hero = run.hero;
         run = nextHero(run);
         expect(run.king.name).toBe(name);
@@ -179,13 +179,13 @@ describe("M2連戦・名前・初期化", () => {
         expect(b.boss.barrier).toBe(0);
       }
     }
-    expect(run.wins).toBe(5);
+    expect(run.wins).toBe(3);
     expect(run.phase).toBe("end");
-    expect(new Set(run.used).size).toBe(6);
+    expect(new Set(run.used).size).toBe(4);
     expect(newRun(123).used).toEqual(["バドラー", "アヴァン"]);
   });
   it.each(["boss", "draw"] as const)("%sでは次英雄を生成しない", (result) => {
-    const r = chooseStyle(newRun(4), "力"),
+    const r = chooseStyle(previewStyle(newRun(4), "力"), "力"),
       n = settleRun(r, result);
     expect(n.phase).toBe("end");
     expect(n.used).toEqual(r.used);

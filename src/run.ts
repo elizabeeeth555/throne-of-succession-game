@@ -1,4 +1,11 @@
-import { CARDS, styleDeck, type Card, type Style } from "./battle/rules";
+import {
+  CARDS,
+  COLORS,
+  STYLES,
+  styleDeck,
+  type Card,
+  type Style,
+} from "./battle/rules";
 import type { Battle, Color } from "./battle/types";
 export const NAMES = [
   "ヴァーン",
@@ -28,40 +35,89 @@ export interface Run {
   king: Person;
   hero: string;
   used: string[];
+  usedStyles: Style[];
+  selectedStyle?: Style;
   wins: number;
   seed: number;
-  phase: "select" | "battle" | "inherit" | "end";
+  phase: "select" | "detail" | "battle" | "inherit" | "end";
   champion?: Person;
   result?: Battle["result"];
 }
-const bag = (): Color[] =>
-  ["red", "blue", "yellow"].flatMap((c) => Array<Color>(3).fill(c as Color));
+export type BagChoice = "balanced" | "specialized";
+export const BAG_CHOICES: readonly BagChoice[] = ["balanced", "specialized"];
+const balanced = { red: 3, blue: 3, yellow: 3 };
+const specialized: Record<Style, Record<Color, number>> = {
+  力: { red: 4, blue: 2, yellow: 3 },
+  護: { red: 3, blue: 4, yellow: 2 },
+  技: { red: 2, blue: 3, yellow: 4 },
+};
+export function bagCounts(
+  style: Style,
+  choice: BagChoice,
+): Readonly<Record<Color, number>> {
+  return choice === "balanced" ? balanced : specialized[style];
+}
+export function initialBag(style: Style, choice: BagChoice): Color[] {
+  const counts = bagCounts(style, choice);
+  return COLORS.flatMap((color) => Array<Color>(counts[color]).fill(color));
+}
+export function canChooseStyle(run: Run, style: Style): boolean {
+  return Object.hasOwn(STYLES, style) && !run.usedStyles.includes(style);
+}
+// 詳細の閲覧・取り消しでは英雄の確定、名前抽選、戦闘抽選を行わない。
+export function previewStyle(run: Run, style: Style): Run {
+  return run.phase === "select" && canChooseStyle(run, style)
+    ? { ...run, phase: "detail", selectedStyle: style }
+    : run;
+}
+export function backToStyles(run: Run): Run {
+  return run.phase === "detail"
+    ? { ...run, phase: "select", selectedStyle: undefined }
+    : run;
+}
 export function newRun(seed: number): Run {
   return {
-    king: { name: "バドラー", deck: CARDS, initialBag: bag() },
+    king: {
+      name: "バドラー",
+      deck: CARDS,
+      initialBag: initialBag("力", "balanced"),
+    },
     hero: "アヴァン",
     used: ["バドラー", "アヴァン"],
+    usedStyles: [],
     wins: 0,
     seed: seed >>> 0,
     phase: "select",
   };
 }
-export function chooseStyle(run: Run, style: Style): Run {
-  if (run.phase !== "select" || style === run.king.style) return run;
+export function chooseStyle(
+  run: Run,
+  style: Style,
+  choice: BagChoice = "balanced",
+): Run {
+  if (
+    run.phase !== "detail" ||
+    run.selectedStyle !== style ||
+    !canChooseStyle(run, style) ||
+    !BAG_CHOICES.includes(choice)
+  )
+    return run;
   return {
     ...run,
     phase: "battle",
+    selectedStyle: undefined,
+    usedStyles: [...run.usedStyles, style],
     champion: {
       name: run.hero,
       style,
       deck: styleDeck(style),
-      initialBag: bag(),
+      initialBag: initialBag(style, choice),
     },
   };
 }
 export function settleRun(run: Run, result: Battle["result"]): Run {
   if (run.phase !== "battle" || !result) return run;
-  if (result !== "player" || run.wins === 4)
+  if (result !== "player" || run.wins === 2)
     return {
       ...run,
       phase: "end",
