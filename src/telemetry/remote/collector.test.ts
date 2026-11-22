@@ -186,6 +186,7 @@ it("認証ユーザーが変わった場合は旧ユーザーのログを送ら�
 it("初回同意に失敗したら未回答に戻し、再読込でも同意済み扱いしない", async () => {
   const h = harness(); h.offline(); await h.collector.change(true, false);
   expect(h.collector.state).toMatchObject({ answered: false, enabled: false, busy: false });
+  expect(h.collector.state.error).toBe(h.collector.state.message);
   expect(h.storage.getItem(REMOTE_PREFIX + "choice")).toBeNull();
   const restored = new Collector(h.env);
   await restored.refresh();
@@ -194,7 +195,7 @@ it("初回同意に失敗したら未回答に戻し、再読込でも同意済�
   expect(game.state.turn).toBe("boss"); expect(h.sent).toHaveLength(0);
   h.online();
   await h.collector.change(true, false);
-  expect(h.collector.state).toMatchObject({ answered: true, enabled: true, busy: false });
+  expect(h.collector.state).toMatchObject({ answered: true, enabled: true, busy: false, error: null });
 });
 
 it("Supabase未設定時は同意未成立と分かるメッセージを表示する", async () => {
@@ -207,6 +208,7 @@ it("Supabase未設定時は同意未成立と分かるメッセージを表示�
   await collector.change(true, false);
   expect(collector.state).toMatchObject({ answered: false, enabled: false, busy: false });
   expect(collector.state.message).toContain("Supabase接続設定がありません");
+  expect(collector.state.error).toBe(collector.state.message);
 });
 it("別タブの停止要求が存在する間は旧authorityで送信しない", async () => {
   const h = harness(); await h.collector.change(true, false);
