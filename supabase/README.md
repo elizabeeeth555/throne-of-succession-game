@@ -16,6 +16,8 @@
 
    `service_role`、secret key、DBパスワードは絶対に入れない。VITE変数はビルド成果物で公開される。未設定でも送信OFFで遊べる。鍵はソース・ログ・Issueへ貼らない。
 
+5. **VercelのPreviewでも自動収集を試す場合**：ローカルの`.env.local`はVercelに自動反映されない。Vercelプロジェクトの **Settings → Environment Variables** で`VITE_SUPABASE_URL`と`VITE_SUPABASE_ANON_KEY`（Supabaseのpublishable/anon用キー）を、**Preview環境**に限って登録する。`service_role`やsecret keyは登録しない。追加・変更後はPreviewを新しくビルドし、対象のブランチ／コミットを確認する。未設定のPreviewは送信OFFで遊べるが、同意・認証テストはできない。
+
 ## 最低限の実動作確認
 
 - 新しいブラウザプロファイルで起動。トップにプレイ開始1つ、初回は同意モーダル。未回答でEsc・背景操作しても戦闘は作成されない。
