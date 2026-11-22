@@ -183,11 +183,30 @@ it("認証ユーザーが変わった場合は旧ユーザーのログを送ら�
   game.dispatch({ type: "end-turn", manaIds: [] }); await tick();
   expect(h.sent).toHaveLength(0);
 });
-it("認証・同意登録の失敗は成功表示せず、プレイ可能な回答済みOFFにする", async () => {
+it("初回同意に失敗したら未回答に戻し、再読込でも同意済み扱いしない", async () => {
   const h = harness(); h.offline(); await h.collector.change(true, false);
-  expect(h.collector.state).toMatchObject({ answered: true, enabled: false, busy: false });
+  expect(h.collector.state).toMatchObject({ answered: false, enabled: false, busy: false });
+  expect(h.storage.getItem(REMOTE_PREFIX + "choice")).toBeNull();
+  const restored = new Collector(h.env);
+  await restored.refresh();
+  expect(restored.state).toMatchObject({ answered: false, enabled: false });
   const game = h.controller(); game.dispatch({ type: "end-turn", manaIds: [] });
   expect(game.state.turn).toBe("boss"); expect(h.sent).toHaveLength(0);
+  h.online();
+  await h.collector.change(true, false);
+  expect(h.collector.state).toMatchObject({ answered: true, enabled: true, busy: false });
+});
+
+it("Supabase未設定時は同意未成立と分かるメッセージを表示する", async () => {
+  const h = harness();
+  const transport: TelemetryTransport = {
+    ...h.transport,
+    async session() { throw Error("Supabase未設定。外部送信はOFFです。"); },
+  };
+  const collector = new Collector({ ...h.env, transport });
+  await collector.change(true, false);
+  expect(collector.state).toMatchObject({ answered: false, enabled: false, busy: false });
+  expect(collector.state.message).toContain("Supabase接続設定がありません");
 });
 it("別タブの停止要求が存在する間は旧authorityで送信しない", async () => {
   const h = harness(); await h.collector.change(true, false);
