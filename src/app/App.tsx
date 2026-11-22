@@ -43,15 +43,15 @@ export function App() {
       onClose={() => setSettings(false)}
       onDecline={() => { void collector.decline(); setInitialAgreement(false); setSettings(false); }}
       onChange={(enabled, remove) => {
-        if (!initial) {
-          void collector.change(enabled, remove);
-          return;
-        }
-        setInitialAgreement(true);
+        if (initial) setInitialAgreement(true);
         void collector.change(enabled, remove).then(() => {
-          // 認証・同意登録失敗時は初回モーダルを閉じない。
-          if (collector.snapshot().enabled && !collector.snapshot().pending)
+          // 初回・設定画面のどちらからでも、同意成功時のみ閉じる。
+          // 同意の失敗・停止・削除では操作結果を表示したままにする。
+          const current = collector.snapshot();
+          if (enabled && !remove && current.enabled && !current.pending) {
             setInitialAgreement(false);
+            setSettings(false);
+          }
         });
       }}
     />}
