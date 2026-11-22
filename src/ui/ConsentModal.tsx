@@ -18,12 +18,14 @@ export function ConsentModal({ initial, state, onChange, onDecline, onClose }: {
   };
   return <dialog className="consent-modal" ref={ref} aria-labelledby="consent-title"
     onCancel={e => { e.preventDefault(); if (!initial && !state.busy) onClose(); }}>
-    <h2 id="consent-title">データ収集設定</h2>
+    <h2 id="consent-title">{initial ? "データ収集への協力" : "データ収集設定"}</h2>
     <p>カード使用・マナ操作・戦闘結果・ルール／ビルド識別子を、バランス検証のために収集します。</p>
     <p>戦闘ログはサーバー初回受信から90日間保存し、日次削除します。収集は停止でき、過去のサーバーログも削除できます。認証情報・バックアップ等は別管理です。</p>
     <p>送信しなくても通常プレイできます。端末内のログは非同意でも保存され、JSON出力できます。匿名認証情報を失うと過去のサーバーログを削除できなくなる場合があります。</p>
     {initial && <p>※データ収集の設定は、トップ画面右上の「設定」からいつでも変更できます。</p>}
     <p role="status">{state.pending ? "処理待ち：送信OFF。再接続後に停止・削除を先に処理します。" : state.message}</p>
+    {initial && !state.busy && (state.message.includes("できません") || state.message.includes("成立していません")) &&
+      <p>同意できない場合も「送信しない」から、外部送信なしでプレイできます。</p>}
     <div className="consent-actions">
       <button disabled={state.busy || state.pending} onClick={() => onChange(true, false)}>収集に協力する</button>
       {initial ? <button disabled={state.busy} onClick={onDecline}>送信しない</button> : <>
