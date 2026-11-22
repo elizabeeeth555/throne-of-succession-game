@@ -187,3 +187,10 @@
 6. 初回受信日時は更新で変化せず、90日経過後の日次削除が動く。PC・iPhone Safariで主要操作を確認し、既存lint／typecheck／test／build／CIを通過する。
 
 **実装と基本テストの完了後、PR作成・マージの判断前に独立した設計・実装・セキュリティレビューを行う**。PR作成・マージ・新規公開は別々の明示承認が必要。
+
+### M2固定流派の互換拡張（schema_version 1）
+
+既存v1イベントと保存・送信契約を維持し、M2だけ以下の任意フィールドを追加する。旧ログの読み込み条件は変更しない。
+- `battle_started.payload.cards` はプレイヤーの実デッキ。`decks` に player/boss 両方の実カード定義、`names` に両者名を保存する。`initial_bags` は各陣営の実際の初期構成。
+- `card_played.payload.consumed` は返却前の実支払い。M2の `effects` は paid/returned/drawn/destroyed と options（対象ID・変換先色・返却ID）。調律済みマナは `tuned`、陣営状態には `ignition` を任意追加。取消とAI試算ではイベントを生成しない。
+- 集計グループに陣営別デッキを含め、各陣営のカードで使用率を計算。追加抽選を持越率の分母へ含め、持越使用は同じ物理IDを同じターンで重複計上しない。

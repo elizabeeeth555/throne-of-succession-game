@@ -1,11 +1,17 @@
+import type { Card } from "./rules";
 export type Color = "red" | "blue" | "yellow";
 export type Side = "player" | "boss";
 export interface Mana {
   id: number;
   color: Color;
   old: boolean;
+  tuned?: boolean;
 }
 export interface Fighter {
+  deck?: readonly Card[];
+  initialBag?: Color[];
+  name?: string;
+  ignition?: boolean;
   hp: number;
   barrier: number;
   counter: number;
@@ -27,4 +33,7 @@ export interface Battle {
   log: string[];
   seed: number;
   nextId: number;
+  lastAction?: { paid: Mana[]; returned: Mana[]; drawn: Mana[]; destroyed: Mana[]; options: EffectChoice };
 }
+
+export interface EffectChoice { targetId?: number; color?: Color; returnId?: number }

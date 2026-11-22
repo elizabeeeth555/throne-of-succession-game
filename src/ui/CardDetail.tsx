@@ -1,12 +1,13 @@
 import { useId, useLayoutEffect, useRef } from "react";
-import { CARDS, RULES } from "../battle";
+import { RULES } from "../battle";
 import { MANA_NAMES } from "./ManaOrb";
 import "../styles/card-detail.css";
 
-type Card = (typeof CARDS)[number];
+import type { Card } from "../battle/rules";
 
 // 戦闘状態を受け取らず、カード定義と固定ルールだけから全文を表示する。
 function effectDescription(card: Card): string {
+  if (card.description) return card.description;
   if (card.id === "amplify") {
     return `次に使用するカード1枚が持つ正のダメージ値・バリア値に＋${RULES.amplification}する。反撃上限は強化しない。次のカードに適用すると解除され、未使用ならターン終了時に失効する。`;
   }

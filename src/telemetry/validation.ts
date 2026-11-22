@@ -16,7 +16,8 @@ const mana = (v: unknown) =>
       Number.isInteger(m.id) &&
       (m.id as number) > 0 &&
       ["red", "blue", "yellow"].includes(String(m.color)) &&
-      typeof m.old === "boolean",
+      typeof m.old === "boolean" &&
+      (m.tuned === undefined || typeof m.tuned === "boolean"),
   ) &&
   new Set(v.map((m) => m.id)).size === v.length;
 const actor = (v: unknown) =>
@@ -38,6 +39,29 @@ function validPayload(type: unknown, p: unknown): boolean {
   if (!object(p)) return false;
   switch (type) {
     case "battle_started":
+      if (
+        p.decks !== undefined &&
+        (!object(p.decks) ||
+          !["player", "boss"].every((side) => {
+            const deck = (p.decks as Record<string, unknown>)[side];
+            return (
+              Array.isArray(deck) &&
+              deck.length > 0 &&
+              deck.every(
+                (c) =>
+                  object(c) &&
+                  typeof c.id === "string" &&
+                  typeof c.name === "string" &&
+                  Array.isArray(c.cost) &&
+                  c.cost.every((v: unknown) =>
+                    ["red", "blue", "yellow", "any"].includes(String(v)),
+                  ) &&
+                  ["damage", "barrier", "counter"].every((k) => number(c[k])),
+              )
+            );
+          }))
+      )
+        return false;
       return (
         typeof p.build_id === "string" &&
         !!p.build_id &&
@@ -79,6 +103,15 @@ function validPayload(type: unknown, p: unknown): boolean {
         mana(p.additional)
       );
     case "card_played":
+      if (
+        p.effects !== undefined &&
+        (!object(p.effects) ||
+          !["paid", "returned", "drawn", "destroyed"].every((k) =>
+            mana((p.effects as Record<string, unknown>)[k]),
+          ) ||
+          !object(p.effects.options))
+      )
+        return false;
       return (
         side(p.side) &&
         number(p.round) &&

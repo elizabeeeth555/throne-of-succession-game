@@ -58,3 +58,92 @@ export const CARDS = [
     icon: "⟳",
   },
 ] as const;
+
+export interface Card {
+  id: string;
+  name: string;
+  cost: readonly (Color | "any")[];
+  damage: number;
+  barrier: number;
+  counter: number;
+  icon: string;
+  description?: string;
+}
+export const M2_CARDS: readonly Card[] = [
+  ...CARDS.map((c) =>
+    c.id === "heavy"
+      ? { ...c, damage: 14 }
+      : c.id === "intercept"
+        ? { ...c, cost: ["blue", "red"] as const, barrier: 4 }
+        : c.id === "amplify"
+          ? {
+              ...c,
+              description:
+                "次カードの正のダメージ・バリアに＋6。反撃上限は強化しない。未使用なら次の自ターン開始時に失効。",
+            }
+          : c,
+  ),
+  {
+    id: "ignite",
+    name: "点火",
+    cost: ["yellow"],
+    damage: 3,
+    barrier: 0,
+    counter: 0,
+    icon: "♨",
+    description:
+      "3ダメージ。次カードで支払った赤マナ1個を返却。赤なしでも待機を消費。ターン終了で失効。",
+  },
+  {
+    id: "shieldStrike",
+    name: "盾打",
+    cost: ["blue"],
+    damage: 4,
+    barrier: 0,
+    counter: 0,
+    icon: "⚒",
+    description:
+      "4＋使用直前のバリアの半分（切捨て）のダメージ。バリアは消費しない。",
+  },
+  {
+    id: "tune",
+    name: "調律",
+    cost: ["yellow"],
+    damage: 0,
+    barrier: 0,
+    counter: 0,
+    icon: "♮",
+    description:
+      "支払いと別の未使用マナを別色に変更。そのマナで支払う1回の正のダメージ・バリアに＋2。印はターン終了で失効、色と保存資格は維持。",
+  },
+  {
+    id: "deprive",
+    name: "剥奪",
+    cost: ["yellow", "blue"],
+    damage: 6,
+    barrier: 0,
+    counter: 0,
+    icon: "✕",
+    description:
+      "6ダメージ。敵の保存マナ1個を選んで破壊。保存マナがなければバリア4。",
+  },
+  {
+    id: "branch",
+    name: "分岐術",
+    cost: ["yellow", "any"],
+    damage: 0,
+    barrier: 0,
+    counter: 0,
+    icon: "⑂",
+    description:
+      "任意枠の色で分岐。赤：9ダメージ／青：バリア9／黄：3ダメージ＋バリア3＋マナ1個抽選。追加マナは保存可能。",
+  },
+];
+export const STYLES = {
+  力: ["slash", "guard", "heavy", "ignite", "amplify"],
+  護: ["slash", "guard", "intercept", "shieldStrike", "amplify"],
+  技: ["slash", "guard", "tune", "deprive", "branch"],
+} as const;
+export type Style = keyof typeof STYLES;
+export const styleDeck = (style: Style): Card[] =>
+  STYLES[style].map((id) => M2_CARDS.find((c) => c.id === id)!);

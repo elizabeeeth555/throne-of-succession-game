@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { CARDS, COLORS, createBattle, type Color } from "../battle";
+import { deckOf, COLORS, createBattle, type Color } from "../battle";
 import {
   applyBattleAction as applyWithoutTelemetry,
   type BattleAction,
@@ -14,10 +14,17 @@ import {
 
 export type DialogMode = "save" | "convert" | "amplify";
 
-export function useBattle(onObserve: (record: import("../telemetry/events").BattleRecord, newBattle: boolean) => void, paused = false) {
+export function useBattle(
+  onObserve: (
+    record: import("../telemetry/events").BattleRecord,
+    newBattle: boolean,
+  ) => void,
+  paused = false,
+  config?: Parameters<typeof createBattle>[1],
+) {
   const [initial] = useState(() => {
     const seed = Date.now();
-    return { seed, state: createBattle(seed) };
+    return { seed, state: createBattle(seed, config) };
   });
   const [battle, setBattle] = useState(initial.state);
   const [telemetryNotice, setTelemetryNotice] = useState("");
@@ -44,11 +51,17 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
         save: (record) => {
           const newBattle = !seen.has(record.battle_id);
           seen.add(record.battle_id);
-          try { browserLogs.save(record); }
-          finally {
+          try {
+            browserLogs.save(record);
+          } finally {
             // 通信側の例外をTEL-001の保存・戦闘へ伝播させない。
-            try { onObserve(record, newBattle); }
-            catch { setTelemetryNotice("外部計測を開始できません。戦闘は継続できます。"); }
+            try {
+              onObserve(record, newBattle);
+            } catch {
+              setTelemetryNotice(
+                "外部計測を開始できません。戦闘は継続できます。",
+              );
+            }
           }
         },
         notify: setTelemetryNotice,
@@ -62,6 +75,7 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
       setBattle(controller.current.dispatch(action, expected));
     else setBattle((current) => applyWithoutTelemetry(current, action));
   }
+  const [effectCard, setEffectCard] = useState<number | null>(null);
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [color, setColor] = useState<Color>(COLORS[0]);
@@ -98,7 +112,11 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
   }
 
   function playCard(index: number) {
-    if (CARDS[index]?.id === "amplify") {
+    if (battle.player.deck) {
+      setEffectCard(index);
+      return;
+    }
+    if (deckOf(battle)[index]?.id === "amplify") {
       openDialog("amplify");
       return;
     }
@@ -111,7 +129,7 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
     else if (dialog === "amplify")
       commit({
         type: "play-card",
-        cardIndex: CARDS.findIndex((card) => card.id === "amplify"),
+        cardIndex: deckOf(battle).findIndex((card) => card.id === "amplify"),
         selectedMana: selected,
       });
     else commit({ type: "convert-mana", manaId: selected[0], color });
@@ -120,7 +138,7 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
 
   function restart() {
     const seed = Date.now(),
-      state = createBattle(seed);
+      state = createBattle(seed, config);
     setBattle(
       controller.current ? controller.current.restart(state, seed) : state,
     );
@@ -146,6 +164,21 @@ export function useBattle(onObserve: (record: import("../telemetry/events").Batt
           "ログを削除できませんでした。一部が残っている可能性があります。",
         );
       }
+    },
+    effectCard,
+    closeEffect: () => setEffectCard(null),
+    confirmEffect: (
+      ids: number[],
+      options: import("../battle/types").EffectChoice,
+    ) => {
+      if (effectCard !== null)
+        commit({
+          type: "play-card",
+          cardIndex: effectCard,
+          selectedMana: ids,
+          options,
+        });
+      setEffectCard(null);
     },
     battle,
     dialog,

@@ -1,14 +1,10 @@
-import { CARDS, RULES, canPlay, type Battle, type Side } from "../battle";
+import { deckOf, RULES, canPlay, type Battle, type Side } from "../battle";
 import { MANA_NAMES } from "./ManaOrb";
 
 const cardDisplayOrder = ["slash", "heavy", "guard", "intercept", "amplify"];
 // 画面表示の順序だけ変更する。元のカード配列と戦闘中のインデックスを維持する。
-const displayedCards = CARDS.map((card, index) => ({ card, index })).sort(
-  (a, b) =>
-    cardDisplayOrder.indexOf(a.card.id) - cardDisplayOrder.indexOf(b.card.id),
-);
-
-function cardEffect(card: (typeof CARDS)[number]): string {
+function cardEffect(card: import("../battle/rules").Card): string {
+  if (card.description) return "詳細";
   if (card.id === "amplify")
     return `次カードのダメージ・バリア＋${RULES.amplification}`;
   if (card.damage) return `${card.damage} ダメージ`;
@@ -31,6 +27,8 @@ export function CardHand({
   onInspect,
 }: Props) {
   const fighter = state[side];
+  const displayedCards = deckOf(state, side).map((card, index) => ({card,index}));
+  if (!fighter.deck) displayedCards.sort((a,b) => cardDisplayOrder.indexOf(a.card.id) - cardDisplayOrder.indexOf(b.card.id));
   return (
     <div className="deck">
       <small>固定手札 / 各ターン1回</small>
@@ -41,6 +39,7 @@ export function CardHand({
             className={[
               "card",
               card.id,
+              fighter.deck ? card.cost[0] : "",
               fighter.used.includes(index) ? "used" : "",
               side === "boss" || !active || !canPlay(state, index)
                 ? "unavailable"

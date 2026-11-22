@@ -65,3 +65,11 @@ npm run check
 - [GitHub Issues — 実行タスク](https://github.com/elizabeeeth555/throne-of-succession/issues) ／ [Pull Requests — 差分・検証・マージ](https://github.com/elizabeeeth555/throne-of-succession/pulls)
 
 **仕様の数値・例外・未採用の将来案はREADMEに再定義しない。** これまでの詳細な実装メモ・性能計測・旧構想はGit履歴で確認できる。現在の次の作業はROADMAPとopen Issue／PRを取得して判断する。
+
+## M2固定3流派・5戦試遊
+
+トップのプレイ開始から「力・護・技」を選ぶ。初戦は英雄アヴァン対M1王バドラー。
+1〜4勝で英雄のデッキ・名前・初期袋構成を次の王へ継承し、直前と異なる流派の次英雄を選ぶ。
+5勝でクリア、敗北・引き分けで終了。ランは保存せず、再読み込みで最初に戻る。
+カード詳細の「使用する」後に支払い・効果対象を選択し、確定で使用。キャンセルでは消費しない。
+数値と仮名は固定試遊用で、一般公開用の名称・権利承認ではない。詳細はSPECのM2-006〜011を参照。

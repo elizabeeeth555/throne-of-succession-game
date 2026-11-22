@@ -11,7 +11,7 @@ export function draw(s: Battle, side: Side, n: number) {
   const tokens: Mana[] = [];
   for (let i = 0; i < n; i++) {
     if (!f.bag.length)
-      f.bag = COLORS.flatMap((c) => Array<Color>(RULES.bag).fill(c));
+      f.bag = [...(f.initialBag ?? COLORS.flatMap((c) => Array<Color>(RULES.bag).fill(c)))];
     const color = f.bag.splice(Math.floor(random(s) * f.bag.length), 1)[0];
     tokens.push({ id: s.nextId++, color, old: false });
   }
