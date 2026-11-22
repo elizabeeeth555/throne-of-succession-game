@@ -18,6 +18,7 @@ export interface CollectionState {
   pending: boolean;
   busy: boolean;
   message: string;
+  error: string | null;
 }
 interface Environment {
   storage: () => StoragePort;
@@ -29,7 +30,7 @@ interface Environment {
 }
 
 export class Collector {
-  state: CollectionState = { answered: false, enabled: false, pending: false, busy: false, message: "送信OFF" };
+  state: CollectionState = { answered: false, enabled: false, pending: false, busy: false, message: "送信OFF", error: null };
   private listeners = new Set<() => void>();
   private authority?: Consent & { userId: string; fence: string | null };
   private running?: Promise<void>;
@@ -58,15 +59,15 @@ export class Collector {
     return keys.sort();
   }
   private choice() { return this.env.storage().getItem(CHOICE); }
-  private fail(message: string) {
+  private fail(message: string, showError = false) {
     this.authority = undefined;
-    this.update({ enabled: false, message });
+    this.update({ enabled: false, message, error: showError ? message : null });
   }
   private allowed() {
     const a = this.authority;
     if (this.requiresAction || !a?.enabled) return false;
     if (!this.consentLock()) {
-      this.fail("Web Locksを利用できないため送信OFFです。保留要求は保持します。");
+      this.fail("Web Locksを利用できないため送信OFFです。保留要求は保持します。", true);
       return false;
     }
     return this.choice() === "yes" &&
@@ -112,7 +113,7 @@ export class Collector {
           if (store.getItem(FENCE) !== fence || this.choice() !== "yes" || !this.consentLock()) return;
           this.requiresAction = false;
           this.authority = { ...consent, userId, fence };
-          this.update({ answered: true, enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
+          this.update({ answered: true, enabled: consent.enabled, error: null, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
         });
       } else {
         // 非同意者に匿名アカウントを作らない。既存本人だけに停止・削除を要求する。
@@ -154,18 +155,18 @@ export class Collector {
             if (userId) {
               await this.withConsentLock(async () => { await this.env.transport.set(false, deleteExisting, userId); });
               const confirmed = deleteExisting ? "停止・削除" : "停止";
-              this.fail(`要求を端末に保存できませんでした。サーバーの${confirmed}は確認済みです。送信OFF。設定の再操作が必要です。`);
+              this.fail(`要求を端末に保存できませんでした。サーバーの${confirmed}は確認済みです。送信OFF。設定の再操作が必要です。`, true);
               return;
             }
           } catch { /* 通信も不可なら、未保存と再操作の必要性を下で通知する。 */ }
         }
         this.fail(pendingSaved
           ? "端末設定を保存できませんでした。送信OFF。保存済み要求は処理待ちです。設定の再操作が必要です。"
-          : "要求を保存できませんでした。送信OFF。再操作が必要です。");
+          : "要求を保存できませんでした。送信OFF。再操作が必要です。", true);
       } else {
         this.fail(missingConfig
           ? "この環境にSupabase接続設定がありません。同意は成立していません。送信OFF。"
-          : "同意・停止・削除を確認できません。送信OFF。設定から再操作してください。");
+          : "同意・停止・削除を確認できません。送信OFF。設定から再操作してください。", true);
       }
     } finally { this.update({ busy: false }); }
   }
@@ -176,7 +177,7 @@ export class Collector {
       this.env.storage().setItem(FENCE, this.env.id());
     } catch { this.update({ message: "回答を保存できません。今回は送信OFFです。" }); }
     this.authority = undefined;
-    this.update({ answered: true, enabled: false });
+    this.update({ answered: true, enabled: false, error: null });
   }
   private consentLock(): Environment["withConsentLock"] {
     // 注入・ブラウザとも同じ経路で取得する。利用可否を初期化時に固定しない。
@@ -253,13 +254,13 @@ export class Collector {
   }
   private async restore() {
     this.authority = undefined;
-    this.update({ enabled: false });
+    this.update({ enabled: false, error: null });
     try {
       const choice = this.choice();
       this.update({ answered: choice === "yes" || choice === "no" });
       await this.restorePending();
       if (this.requiresAction) {
-        this.fail("端末設定を保存できませんでした。送信OFF。再操作が必要です。");
+        this.fail("端末設定を保存できませんでした。送信OFF。再操作が必要です。", true);
         return;
       }
       if (this.choice() !== "yes") { this.update({ message: "送信OFF" }); return; }
@@ -272,11 +273,11 @@ export class Collector {
       if (!consent?.enabled) { this.fail("送信OFF。再開には明示的な同意が必要です。"); return; }
       this.env.storage().setItem(USER, userId);
       this.authority = { ...consent, userId, fence };
-      this.update({ enabled: true, message: "送信ON" });
+      this.update({ enabled: true, message: "送信ON", error: null });
       await this.retry();
     } catch {
       this.fail("通信・保存・認証を確認できません。送信OFF。" +
-        (this.state.pending ? "保存済み要求は処理待ちです。" : "設定から再操作してください。"));
+        (this.state.pending ? "保存済み要求は処理待ちです。" : "設定から再操作してください。"), true);
     }
   }
   observe(record: BattleRecord, newBattle: boolean) {
