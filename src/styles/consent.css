@@ -32,6 +32,27 @@
   line-height: 1.6;
 }
 .consent-modal::backdrop { background: #000b; }
+.consent-error-dialog {
+  width: min(420px, calc(100% - 28px));
+  border-color: #dc987a;
+  padding: 24px;
+}
+.consent-error-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
+}
+.consent-error-content p {
+  margin: 0;
+  color: #fff0e5;
+  font-size: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.consent-error-content button {
+  min-height: 44px;
+}
 .consent-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .consent-actions button { min-height: 44px; flex: 1 1 170px; }
 @media (max-width: 767px) {
