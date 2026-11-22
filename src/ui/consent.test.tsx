@@ -30,6 +30,7 @@ describe("TEL-002 同意表示", () => {
     }));
     for (const text of ["収集に協力する", "送信しない", "90日", "サーバー初回受信", "JSON", "非同意", "匿名認証情報", "いつでも変更できます"])
       expect(html).toContain(text);
+    expect(html).toContain("データ収集への協力");
     expect(html).not.toContain(">閉じる<");
   });
 });
