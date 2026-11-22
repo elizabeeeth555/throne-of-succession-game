@@ -1,150 +1,60 @@
-import "../styles/telemetry.css";
-import { useState } from "react";
-import { CardDetail } from "../ui/CardDetail";
-import { useBattle } from "./useBattle";
-import { CARDS, RULES, canPlay, type Side, type Battle } from "../battle";
-import { BattlePanel } from "../ui/BattlePanel";
-import { BattleDialog } from "../ui/BattleDialog";
-
-function turnDescription(state: Battle): string {
-  if (state.result) return "戦闘終了";
-  if (state.turn === "player") return "あなたの行動";
-  if (state.phase === "drawing") return "ボス：抽選完了 → 行動待機";
-  return "ボスの行動";
-}
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { collector } from "../telemetry/remote/browser";
+import { REMOTE_PREFIX } from "../telemetry/remote/collector";
+import { BattleScreen } from "./BattleScreen";
+import { TopScreen } from "../ui/TopScreen";
+import { ConsentModal } from "../ui/ConsentModal";
+import "../styles/consent.css";
 
 export function App() {
-  const {
-    telemetryNotice,
-    dismissTelemetryNotice,
-    exportLogs,
-    deleteLogs,
-    battle: s,
-    dialog,
-    selected,
-    color,
-    active,
-    openDialog,
-    closeDialog,
-    chooseMana,
-    setColor,
-    playCard,
-    confirmDialog,
-    restart,
-  } = useBattle();
-  const [detail, setDetail] = useState<{
-    side: Side;
-    index: number;
-    anchor: HTMLButtonElement;
-  } | null>(null);
-  function inspectCard(side: Side, index: number, anchor: HTMLButtonElement) {
-    if (dialog || s.result) return;
-    setDetail({ side, index, anchor });
-  }
-  function useInspectedCard() {
-    if (
-      !detail ||
-      detail.side !== "player" ||
-      !active ||
-      dialog ||
-      !canPlay(s, detail.index)
-    )
-      return;
-    setDetail(null);
-    playCard(detail.index);
-  }
-  return (
-    <main>
-      <header>
-        <b>♛ 継戦の王座</b>
-        <span>MANA BATTLE / PoC 01</span>
-        <span>
-          第 {s.round} ターン · {turnDescription(s)}
-        </span>
-      </header>
-      <BattlePanel
-        state={s}
-        side="boss"
-        active={active}
-        dialogOpen={!!dialog}
-        onOpenDialog={openDialog}
-        onInspect={(index, anchor) => inspectCard("boss", index, anchor)}
-      />
-      <section className="arena">
-        <div className="arch" />
-        <div className="king" aria-label="王の仮立ち絵">
-          <div className="crown">♛</div>
-          <div className="face">♜</div>
-          <div className="robe">王</div>
-        </div>
-        <div className="caption">
-          <small>THE THRONE OF SUCCESSION</small>
-          <h1>
-            王を討て。
-            <br />
-            そして、王となれ。
-          </h1>
-          <p>公開された袋を読み、次の一手を残す。</p>
-        </div>
-        <details className="telemetry-tools">
-          <summary>計測（開発者用）</summary>
-          <p>このブラウザ内だけに自動保存します。外部送信はありません。</p>
-          <button onClick={exportLogs}>ログを出力</button>
-          <button onClick={deleteLogs}>保存済みログを削除</button>
-        </details>
-        <details className="log">
-          <summary>戦闘ログ</summary>
-          {s.log.map((l, i) => (
-            <div key={i}>{l}</div>
-          ))}
-        </details>
-      </section>
-      <BattlePanel
-        state={s}
-        side="player"
-        active={active}
-        dialogOpen={!!dialog}
-        onOpenDialog={openDialog}
-        onInspect={(index, anchor) => inspectCard("player", index, anchor)}
-      />
-      <footer>
-        カード詳細の「使用する」で発動。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋
-        {RULES.amplification}/ 迎撃は待機中の累計上限。
-      </footer>
-      {detail && (
-        <CardDetail
-          key={`${detail.side}-${detail.index}`}
-          card={CARDS[detail.index]}
-          anchor={detail.anchor}
-          canUse={
-            detail.side === "player" &&
-            active &&
-            !dialog &&
-            canPlay(s, detail.index)
+  const [screen, setScreen] = useState<"top" | "battle">("top");
+  const [settings, setSettings] = useState(false);
+  const [initialAgreement, setInitialAgreement] = useState(false);
+  const [ready, setReady] = useState(false);
+  const state = useSyncExternalStore(collector.subscribe, collector.snapshot, collector.snapshot);
+  useEffect(() => {
+    // 初回未回答の判定はローカルのみ。同意者の確認や保留要求は非同期で行う。
+    void collector.refresh();
+    setReady(true);
+    const online = () => { void collector.refresh(); };
+    const storage = (e: StorageEvent) => {
+      if (e.key === null || e.key.startsWith(REMOTE_PREFIX)) online();
+    };
+    window.addEventListener("online", online);
+    window.addEventListener("storage", storage);
+    return () => {
+      window.removeEventListener("online", online);
+      window.removeEventListener("storage", storage);
+    };
+  }, []);
+  const first = ready && !state.answered;
+  // change()は同意確定前にansweredをtrueにする。初回画面は成功確認まで保持する。
+  const initial = first || initialAgreement;
+  return <>
+    {screen === "top" ? <TopScreen
+      canStart={ready && state.answered}
+      onStart={() => { if (ready && state.answered) setScreen("battle"); }}
+      onSettings={() => setSettings(true)}
+      status={state.message}
+    /> : <BattleScreen onSettings={() => setSettings(true)} onExit={() => setScreen("top")} settingsOpen={settings} onObserve={observe} />}
+    {(initial || settings) && <ConsentModal
+      initial={initial}
+      state={state}
+      onClose={() => setSettings(false)}
+      onDecline={() => { void collector.decline(); setInitialAgreement(false); setSettings(false); }}
+      onChange={(enabled, remove) => {
+        if (initial) setInitialAgreement(true);
+        void collector.change(enabled, remove).then(() => {
+          // 初回・設定画面のどちらからでも、同意成功時のみ閉じる。
+          // 同意の失敗・停止・削除では操作結果を表示したままにする。
+          const current = collector.snapshot();
+          if (enabled && !remove && current.enabled && !current.pending) {
+            setInitialAgreement(false);
+            setSettings(false);
           }
-          onUse={detail.side === "player" ? useInspectedCard : undefined}
-          onClose={() => setDetail(null)}
-        />
-      )}
-      {telemetryNotice && (
-        <aside className="telemetry-notice" role="status">
-          {telemetryNotice}
-          <button onClick={dismissTelemetryNotice}>閉じる</button>
-        </aside>
-      )}
-      {(dialog || s.result) && (
-        <BattleDialog
-          state={s}
-          dialog={dialog}
-          selected={selected}
-          color={color}
-          onSelectMana={chooseMana}
-          onChangeColor={setColor}
-          onClose={closeDialog}
-          onConfirm={confirmDialog}
-          onRestart={restart}
-        />
-      )}
-    </main>
-  );
+        });
+      }}
+    />}
+  </>;
 }
+const observe: Parameters<typeof BattleScreen>[0]["onObserve"] = (record, newBattle) => collector.observe(record, newBattle);
