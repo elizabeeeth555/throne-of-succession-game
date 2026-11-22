@@ -75,9 +75,12 @@ export class Collector {
   // 停止・削除は個別キーに保存する。別タブの未完了要求を上書きしない。
   async change(enabled: boolean, deleteExisting: boolean) {
     const knownUser = this.authority?.userId;
+    // 初回の同意失敗を「回答済み」にしない。再読込後も再選択できるようにする。
+    const firstConsent = !this.state.answered && enabled && !deleteExisting;
+    let attemptFence: string | null = null;
     this.fail("処理中：送信OFF");
     this.requiresAction = true;
-    this.update({ answered: true, busy: true });
+    this.update({ busy: true });
     let settingsSaved = false, pendingSaved = false, revocationSaved = false;
     try {
       const store = this.env.storage();
@@ -90,6 +93,7 @@ export class Collector {
         throw error;
       }
       const fence = this.env.id();
+      if (firstConsent) attemptFence = fence;
       if (enabled && !deleteExisting) {
         store.setItem(FENCE, fence);
         store.setItem(CHOICE, "yes");
@@ -108,7 +112,7 @@ export class Collector {
           if (store.getItem(FENCE) !== fence || this.choice() !== "yes" || !this.consentLock()) return;
           this.requiresAction = false;
           this.authority = { ...consent, userId, fence };
-          this.update({ enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
+          this.update({ answered: true, enabled: consent.enabled, message: consent.enabled ? "送信ON（次の新規戦闘から）" : "送信OFF" });
         });
       } else {
         // 非同意者に匿名アカウントを作らない。既存本人だけに停止・削除を要求する。
@@ -129,7 +133,18 @@ export class Collector {
         this.requiresAction = false;
         await this.refresh();
       }
-    } catch {
+    } catch (error) {
+      // 初回同意のRPC失敗時は、未確定のyesを残して起動時に同意済み扱いしない。
+      // 他タブによる新しい選択があれば、その設定には触れない。
+      if (firstConsent) {
+        try {
+          const store = this.env.storage();
+          if (attemptFence && store.getItem(FENCE) === attemptFence && store.getItem(CHOICE) === "yes")
+            store.removeItem(CHOICE);
+          this.update({ answered: this.choice() !== null });
+        } catch { this.update({ answered: true }); }
+      }
+      const missingConfig = error instanceof Error && error.message === "Supabase未設定。外部送信はOFFです。";
       if (!settingsSaved) {
         this.update({ pending: pendingSaved });
         if (!revocationSaved && !pendingSaved && (!enabled || deleteExisting)) {
@@ -148,7 +163,9 @@ export class Collector {
           ? "端末設定を保存できませんでした。送信OFF。保存済み要求は処理待ちです。設定の再操作が必要です。"
           : "要求を保存できませんでした。送信OFF。再操作が必要です。");
       } else {
-        this.fail("同意・停止・削除を確認できません。送信OFF。設定から再操作してください。");
+        this.fail(missingConfig
+          ? "この環境にSupabase接続設定がありません。同意は成立していません。送信OFF。"
+          : "同意・停止・削除を確認できません。送信OFF。設定から再操作してください。");
       }
     } finally { this.update({ busy: false }); }
   }
