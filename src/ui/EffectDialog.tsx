@@ -59,7 +59,6 @@ export function EffectDialog({
               />
               <small>
                 #{m.id} {m.old ? "持越" : "新規"}
-                {m.tuned ? "＋2" : ""}
               </small>
             </button>
           ))}
