@@ -1,0 +1,64 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { StyleDetail } from "./StyleDetail";
+import { ManaPanel } from "./ManaPanel";
+import { createBattle } from "../battle";
+import { STYLES, type Style } from "../battle/rules";
+import { bagCounts } from "../run";
+
+describe.each(Object.keys(STYLES) as Style[])("%sの詳細画面", (style) => {
+  it("5枚、袋2択と正確な個数、確定・戻るを表示する", () => {
+    const html = renderToStaticMarkup(
+      createElement(StyleDetail, {
+        style,
+        hero: "アヴァン",
+        canConfirm: true,
+        onConfirm() {},
+        onBack() {},
+      }),
+    );
+    expect(html.match(/<article/g)).toHaveLength(5);
+    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html.match(/<input[^>]*value="balanced"[^>]*>/)![0]).toContain('checked=""');
+    expect(html).toContain("均等袋：赤3・青3・黄3");
+    const c = bagCounts(style, "specialized");
+    expect(html).toContain(
+      `流派特化袋：赤${c.red}・青${c.blue}・黄${c.yellow}`,
+    );
+    expect(html).toContain(">確定</button>");
+    expect(html).toContain(">戻る</button>");
+  });
+  it("使用済みなら確定ボタンを無効にする", () => {
+    const html = renderToStaticMarkup(
+      createElement(StyleDetail, {
+        style,
+        hero: "アヴァン",
+        canConfirm: false,
+        onConfirm() {},
+        onBack() {},
+      }),
+    );
+    expect(html).toContain('disabled="">確定</button>');
+  });
+});
+it.each([0, 1, 2])("保存マナ%d個でも陣営別のプール表示は正確に2枠", (count) => {
+  const b = createBattle(1);
+  for (const side of ["player", "boss"] as const) {
+    b[side].pool = Array.from({ length: count }, (_, i) => ({
+      id: 100 + i,
+      color: "red" as const,
+      old: false,
+    }));
+    const html = renderToStaticMarkup(
+      createElement(ManaPanel, { state: b, side }),
+    );
+    const pool = html.split('class="slots pool-slots"')[1].split("</div>")[0];
+    expect(
+      (pool.match(/<button/g) || []).length +
+        (pool.match(/class="empty"/g) || []).length,
+    ).toBe(2);
+    expect(html).toContain('aria-label="マナプール（最大2個）"');
+    expect(html).toContain("current-slots");
+  }
+});

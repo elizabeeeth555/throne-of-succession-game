@@ -1,6 +1,6 @@
-import { CARDS, RULES } from "./rules";
+import { CARDS, RULES, type Card } from "./rules";
 import { draw, payment, validPayment } from "./mana";
-import type { Battle, Color, Fighter, Mana, Side } from "./types";
+import type { Battle, Color, Fighter, Mana, Side, EffectChoice } from "./types";
 
 const fighter = (): Fighter => ({
   hp: RULES.hp,
@@ -24,6 +24,7 @@ function begin(s: Battle, side: Side) {
   f.barrier = 0;
   f.counter = 0;
   f.amp = false;
+  f.ignition = false;
   f.used = [];
   f.mana = f.pool.map((m) => ({ ...m, old: true }));
   f.pool = [];
@@ -41,7 +42,12 @@ function begin(s: Battle, side: Side) {
     note(s, "ボス：残り2個を抽選、3個が確定");
   }
 }
-export function createBattle(seed = Date.now()): Battle {
+export function createBattle(
+  seed = Date.now(),
+  config?: Partial<
+    Record<Side, { deck: readonly Card[]; initialBag: Color[]; name: string }>
+  >,
+): Battle {
   const s: Battle = {
     player: fighter(),
     boss: fighter(),
@@ -53,14 +59,17 @@ export function createBattle(seed = Date.now()): Battle {
     seed: seed >>> 0,
     nextId: 1,
   };
+  for (const side of ["player", "boss"] as const)
+    Object.assign(s[side], structuredClone(config?.[side] ?? {}));
   begin(s, "player");
   return s;
 }
 export function canPlay(s: Battle, index: number) {
   const f = s[s.turn],
-    c = CARDS[index];
+    c = deckOf(s, s.turn)[index];
   if (!c || s.result || s.phase !== "acting" || f.used.includes(index))
     return false;
+  if (c.id === "tune" && f.mana.length < 2) return false;
   return payment(f.mana, c.cost) !== undefined;
 }
 function damage(f: Fighter, amount: number) {
@@ -78,12 +87,13 @@ export function play(
   s: Battle,
   index: number,
   selectedMana?: readonly number[],
+  options: EffectChoice = {},
 ): Battle {
   if (!canPlay(s, index)) return s;
-  const card = CARDS[index];
+  const card = deckOf(s, s.turn)[index];
   const actor = s[s.turn];
   if (
-    card.id === "amplify" &&
+    (card.id === "amplify" || card.id === "branch") &&
     s.turn === "player" &&
     selectedMana === undefined
   )
@@ -94,19 +104,99 @@ export function play(
   )
     return s;
   const ids = selectedMana ?? payment(actor.mana, card.cost)!;
+  const paid = ids.map((id) => actor.mana.find((m) => m.id === id)!);
+  const foe = s[opponent(s.turn)];
+  const red = paid.filter((m) => m.color === "red");
+  if (
+    options.returnId !== undefined &&
+    (!actor.ignition || !red.some((m) => m.id === options.returnId))
+  )
+    return s;
+  if (actor.ignition && red.length > 1 && options.returnId === undefined)
+    return s;
+  if (
+    card.id === "tune" &&
+    (!actor.mana.some(
+      (m) =>
+        m.id === options.targetId &&
+        !ids.includes(m.id) &&
+        m.color !== options.color,
+    ) ||
+      !["red", "blue", "yellow"].includes(options.color!))
+  )
+    return s;
+  if (
+    card.id === "deprive" &&
+    foe.pool.length &&
+    !foe.pool.some((m) => m.id === options.targetId)
+  )
+    return s;
+  if (
+    card.id === "deprive" &&
+    !foe.pool.length &&
+    options.targetId !== undefined
+  )
+    return s;
+  if (options.targetId !== undefined && !["tune", "deprive"].includes(card.id))
+    return s;
+  if (options.color !== undefined && card.id !== "tune") return s;
   const n = copy(s),
     f = n[n.turn],
     enemy = n[opponent(n.turn)],
-    c = CARDS[index];
+    c = deckOf(s, s.turn)[index];
   f.mana = f.mana.filter((m) => !ids.includes(m.id));
   f.used.push(index);
   const amplified = f.amp;
-  const bonus = amplified ? RULES.amplification : 0;
+  const bonus =
+    (amplified ? RULES.amplification : 0) + (paid.some((m) => m.tuned) ? 2 : 0);
+  let baseDamage: number = c.damage,
+    baseBarrier: number = c.barrier;
+  const returned: Mana[] = [],
+    added: Mana[] = [],
+    destroyed: Mana[] = [];
+  if (c.id === "shieldStrike") baseDamage += Math.floor(f.barrier / 2);
+  if (c.id === "branch") {
+    const any = paid.find((m) => m.color !== "yellow")?.color ?? "yellow";
+    baseDamage = any === "red" ? 9 : any === "yellow" ? 3 : 0;
+    baseBarrier = any === "blue" ? 9 : any === "yellow" ? 3 : 0;
+    if (any === "yellow") {
+      added.push(...draw(n, n.turn, 1));
+      f.mana.push(...added);
+      f.drawn.push(...added);
+    }
+  }
+  if (c.id === "deprive") {
+    if (enemy.pool.length) {
+      destroyed.push(...enemy.pool.filter((m) => m.id === options.targetId));
+      enemy.pool = enemy.pool.filter((m) => m.id !== options.targetId);
+    } else baseBarrier = 4;
+  }
+  if (c.id === "tune") {
+    const target = f.mana.find((m) => m.id === options.targetId)!;
+    target.color = options.color!;
+    target.tuned = true;
+  }
+  if (f.ignition && red.length) {
+    const token = {
+      ...red.find((m) => m.id === (options.returnId ?? red[0].id))!,
+    };
+    delete token.tuned;
+    returned.push(token);
+    f.mana.push(token);
+  }
+  f.ignition = c.id === "ignite";
+  n.lastAction = {
+    paid,
+    returned,
+    drawn: added,
+    destroyed,
+    options: { ...options },
+  };
   // 元々ある効果だけを強化し、反撃上限やゼロの効果は増やさない。
-  if (c.barrier > 0) f.barrier += c.barrier + bonus;
+  if (baseBarrier > 0) f.barrier += baseBarrier + bonus;
   f.counter += c.counter;
-  if (c.damage > 0) {
-    const absorbed = damage(enemy, c.damage + bonus);
+  if (baseDamage > 0) {
+    const absorbed = damage(enemy, baseDamage + bonus);
     const reflected = Math.min(absorbed, enemy.counter);
     enemy.counter -= reflected;
     damage(f, reflected);
@@ -152,7 +242,11 @@ export function endTurn(s: Battle, ids: number[]): Battle {
     a = n[n.turn];
   a.pool = a.mana.filter((m) => ids.includes(m.id));
   a.mana = [];
-  a.amp = false;
+  if (!a.deck) a.amp = false;
+  a.ignition = false;
+  a.pool.forEach((m) => {
+    delete m.tuned;
+  });
   begin(n, opponent(n.turn));
   return n;
 }
@@ -163,5 +257,9 @@ export function finishDrawing(s: Battle): Battle {
 export function bossManaSlots(s: Battle): (Mana | undefined)[] {
   const tokens =
     s.turn === "player" ? s.boss.drawn : s.boss.mana.filter((m) => !m.old);
-  return Array.from({ length: RULES.draw }, (_, i) => tokens[i]);
+  return Array.from({ length: Math.max(RULES.draw, tokens.length) }, (_, i) => tokens[i]);
+}
+
+export function deckOf(s: Battle, side: Side = s.turn): readonly Card[] {
+  return s[side].deck ?? CARDS;
 }

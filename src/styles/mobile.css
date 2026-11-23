@@ -237,3 +237,11 @@
   .card-detail { max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom))); }
 
 }
+
+@media (max-width: 767px) {
+  .style-detail .style-deck { grid-template-columns: minmax(0, 1fr); }
+  .style-detail .card { padding: 12px; }
+  .reserves .mana-pool { flex-direction: column; align-items: flex-start; gap: 2px; flex: 0 0 auto; }
+  .pool-slots { grid-template-columns: repeat(2, 26px); }
+  .mana-current { padding-bottom: 4px; }
+}

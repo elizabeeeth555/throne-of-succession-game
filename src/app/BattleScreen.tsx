@@ -1,9 +1,10 @@
 import "../styles/telemetry.css";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CardDetail } from "../ui/CardDetail";
 import { useBattle } from "./useBattle";
-import { CARDS, RULES, canPlay, type Side, type Battle } from "../battle";
+import { deckOf, RULES, canPlay, type Side, type Battle } from "../battle";
 import { BattlePanel } from "../ui/BattlePanel";
+import { EffectDialog } from "../ui/EffectDialog";
 import { BattleDialog } from "../ui/BattleDialog";
 
 function turnDescription(state: Battle): string {
@@ -13,14 +14,29 @@ function turnDescription(state: Battle): string {
   return "ボスの行動";
 }
 
-export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObserve }: {
+export function BattleScreen({
+  onSettings,
+  onExit,
+  settingsOpen = false,
+  onObserve,
+  config,
+  onFinish,
+}: {
+  config?: Parameters<typeof import("../battle").createBattle>[1];
+  onFinish?: (result: NonNullable<Battle["result"]>) => void;
   onSettings: () => void;
   onExit: () => void;
   settingsOpen?: boolean;
-  onObserve: (record: import("../telemetry/events").BattleRecord, newBattle: boolean) => void;
+  onObserve: (
+    record: import("../telemetry/events").BattleRecord,
+    newBattle: boolean,
+  ) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const {
+    effectCard,
+    closeEffect,
+    confirmEffect,
     telemetryNotice,
     dismissTelemetryNotice,
     exportLogs,
@@ -37,7 +53,14 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
     playCard,
     confirmDialog,
     restart,
-  } = useBattle(onObserve, menuOpen || settingsOpen);
+  } = useBattle(onObserve, menuOpen || settingsOpen, config);
+  const finished = useRef(false);
+  useEffect(() => {
+    if (s.result && onFinish && !finished.current) {
+      finished.current = true;
+      onFinish(s.result);
+    }
+  }, [s.result, onFinish]);
   const [detail, setDetail] = useState<{
     side: Side;
     index: number;
@@ -60,13 +83,25 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
     playCard(detail.index);
   }
   function leaveBattle() {
-    if (!s.result && !window.confirm("戦闘を中断してメニューに戻りますか？戦闘ログは残ります。")) return;
+    if (
+      !s.result &&
+      !window.confirm(
+        "戦闘を中断してメニューに戻りますか？戦闘ログは残ります。",
+      )
+    )
+      return;
     setMenuOpen(false);
     setDetail(null);
     onExit();
   }
   function startOver() {
-    if (!s.result && !window.confirm("現在の戦闘を中断して最初からやりなおしますか？戦闘ログは残ります。")) return;
+    if (
+      !s.result &&
+      !window.confirm(
+        "現在の戦闘を中断して最初からやりなおしますか？戦闘ログは残ります。",
+      )
+    )
+      return;
     setMenuOpen(false);
     setDetail(null);
     restart();
@@ -79,7 +114,15 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
         <span>
           第 {s.round} ターン · {turnDescription(s)}
         </span>
-        <button className="battle-settings" onClick={() => { setDetail(null); setMenuOpen(true); }}>⚙ 設定</button>
+        <button
+          className="battle-settings"
+          onClick={() => {
+            setDetail(null);
+            setMenuOpen(true);
+          }}
+        >
+          ⚙ 設定
+        </button>
       </header>
       <BattlePanel
         state={s}
@@ -105,13 +148,17 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
           </h1>
           <p>公開された袋を読み、次の一手を残す。</p>
         </div>
-        {import.meta.env.DEV && <details className="telemetry-tools">
-          <summary>計測（開発者用）</summary>
-          <p>端末内に自動保存します。外部送信はデータ収集設定で確認できます。</p>
-          <button onClick={onSettings}>データ収集設定</button>
-          <button onClick={exportLogs}>ログを出力</button>
-          <button onClick={deleteLogs}>保存済みログを削除</button>
-        </details>}
+        {import.meta.env.DEV && (
+          <details className="telemetry-tools">
+            <summary>計測（開発者用）</summary>
+            <p>
+              端末内に自動保存します。外部送信はデータ収集設定で確認できます。
+            </p>
+            <button onClick={onSettings}>データ収集設定</button>
+            <button onClick={exportLogs}>ログを出力</button>
+            <button onClick={deleteLogs}>保存済みログを削除</button>
+          </details>
+        )}
         <details className="log">
           <summary>戦闘ログ</summary>
           {s.log.map((l, i) => (
@@ -133,15 +180,33 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
       </footer>
       {menuOpen && !dialog && !s.result && (
         <div className="overlay">
-          <section className="modal battle-menu" role="dialog" aria-modal="true" aria-label="戦闘メニュー">
+          <section
+            className="modal battle-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="戦闘メニュー"
+          >
             <div className="battle-menu-heading">
               <h2>戦闘メニュー</h2>
-              <button aria-label="戦闘メニューを閉じる" onClick={() => setMenuOpen(false)}>×</button>
+              <button
+                aria-label="戦闘メニューを閉じる"
+                onClick={() => setMenuOpen(false)}
+              >
+                ×
+              </button>
             </div>
             <div className="battle-menu-actions">
               <button onClick={leaveBattle}>メニューに戻る</button>
               <button onClick={startOver}>戦闘をやりなおす</button>
-              <button className="battle-menu-secondary" onClick={() => { setMenuOpen(false); onSettings(); }}>データ収集設定</button>
+              <button
+                className="battle-menu-secondary"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onSettings();
+                }}
+              >
+                データ収集設定
+              </button>
             </div>
           </section>
         </div>
@@ -149,7 +214,7 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
       {detail && (
         <CardDetail
           key={`${detail.side}-${detail.index}`}
-          card={CARDS[detail.index]}
+          card={deckOf(s, detail.side)[detail.index]}
           anchor={detail.anchor}
           canUse={
             detail.side === "player" &&
@@ -167,7 +232,29 @@ export function BattleScreen({ onSettings, onExit, settingsOpen = false, onObser
           <button onClick={dismissTelemetryNotice}>閉じる</button>
         </aside>
       )}
-      {(dialog || s.result) && (
+      {effectCard !== null && (
+        <EffectDialog
+          state={s}
+          index={effectCard}
+          onCancel={closeEffect}
+          onConfirm={confirmEffect}
+        />
+      )}
+      {s.result && onFinish && (
+        <div className="overlay">
+          <section className="modal">
+            <h2>
+              {s.result === "player"
+                ? "勝利"
+                : s.result === "draw"
+                  ? "引き分け"
+                  : "敗北"}
+            </h2>
+            <button onClick={() => onFinish(s.result!)}>結果へ</button>
+          </section>
+        </div>
+      )}
+      {(dialog || (s.result && !onFinish)) && (
         <BattleDialog
           state={s}
           dialog={dialog}

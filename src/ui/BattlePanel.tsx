@@ -25,7 +25,7 @@ export function BattlePanel({
     <section className={"panel " + side}>
       <div className="health">
         <small>
-          {side === "boss" ? "THE KING / ボス" : "CHALLENGER / 自分"}
+          {fighter.name ? `${side === "boss" ? "王" : "英雄"} ${fighter.name}` : side === "boss" ? "THE KING / ボス" : "CHALLENGER / 自分"}
         </small>
         <h2>
           HP {fighter.hp}

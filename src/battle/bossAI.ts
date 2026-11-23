@@ -1,5 +1,5 @@
-import { CARDS, RULES } from "./rules";
-import { canPlay, endTurn, finishDrawing, play } from "./engine";
+import { RULES } from "./rules";
+import { canPlay, deckOf, endTurn, finishDrawing, play } from "./engine";
 import { legalCardActions, type CardAction } from "./legalActions";
 import type { Battle, Fighter, Color } from "./types";
 
@@ -21,7 +21,7 @@ export interface SearchResult {
 
 function fighterKey(f: Fighter) {
   const tokens = (mana: Fighter["mana"]) =>
-    mana.map((m) => `${m.color}:${m.old}`).sort();
+    mana.map((m) => `${m.color}:${m.old}:${m.tuned ?? false}`).sort();
   // 現在のルールでは同色・同期限のIDだけが違うマナは交換可能。
   // IDをコスト以外で参照する効果を導入する場合、この同値条件も見直す。
   return {
@@ -36,6 +36,7 @@ function stateKey(s: Battle) {
   return JSON.stringify({
     ...s,
     log: undefined,
+    lastAction: undefined,
     player: fighterKey(s.player),
     boss: fighterKey(s.boss),
   });
@@ -45,7 +46,9 @@ function scoreState(initial: Battle, candidate: Battle): number {
   if (candidate.result === "boss") return Infinity;
   if (candidate.result === "player") return -Infinity;
   if (candidate.result === "draw") return 0;
-  const opportunities = CARDS.filter((_, i) => canPlay(candidate, i)).length;
+  const opportunities = deckOf(candidate).filter((_, i) =>
+    canPlay(candidate, i),
+  ).length;
   // 従来の火力・バリア評価を中心に維持する。相手バリアの吸収も攻撃成果として評価。
   // 自傷・反撃によるHP損失を無視しない最小限の補正と、残る行動余地を加える。
   return (
@@ -56,7 +59,8 @@ function scoreState(initial: Battle, candidate: Battle): number {
       (initial.boss.hp <= RULES.hp / 2 ? 2 : 0.5) +
     (candidate.boss.counter - initial.boss.counter) * 0.25 +
     candidate.boss.mana.length * 0.1 +
-    opportunities * 0.05
+    opportunities * 0.05 +
+    (initial.player.pool.length - candidate.player.pool.length) * 2
   );
 }
 
@@ -102,7 +106,34 @@ export function searchBossAction(
       break;
     }
     const action = next.value;
-    const candidate = play(frame.state, action.cardIndex, action.manaIds);
+    // 追加抽選の結果を探索で評価しない。実行まで非公開の乱数を見ない。
+    const card = deckOf(frame.state)[action.cardIndex];
+    const hiddenDraw =
+      card.id === "branch" &&
+      action.manaIds.every(
+        (id) =>
+          frame.state.boss.mana.find((m) => m.id === id)?.color === "yellow",
+      );
+    const simulation = hiddenDraw ? { ...frame.state, seed: 0 } : frame.state;
+    const candidate = play(
+      simulation,
+      action.cardIndex,
+      action.manaIds,
+      action.options,
+    );
+    if (hiddenDraw && candidate !== simulation) {
+      // 未公開トークンの色を評価にも後続の合法手判定にも利用しない。
+      const unknownIds = candidate.lastAction!.drawn.map((m) => m.id);
+      candidate.boss.mana = candidate.boss.mana.filter(
+        (m) => !unknownIds.includes(m.id),
+      );
+      candidate.boss.drawn = candidate.boss.drawn.filter(
+        (m) => !unknownIds.includes(m.id),
+      );
+      candidate.boss.bag = [...frame.state.boss.bag];
+      candidate.seed = frame.state.seed;
+      candidate.nextId = frame.state.nextId;
+    }
     result.transitions++;
     if (candidate === frame.state) continue;
     const first = frame.first ?? action;
@@ -118,7 +149,7 @@ export function searchBossAction(
     }
     seen.add(key);
     result.states++;
-    if (candidate.result) continue;
+    if (candidate.result || hiddenDraw) continue;
     const depth = frame.depth + 1;
     if (depth >= depthLimit) {
       if (!legalCardActions(candidate).next().done) result.cutoff = true;
@@ -139,7 +170,7 @@ export function bossStep(s: Battle): Battle {
   if (s.phase === "drawing") return finishDrawing(s);
   const { action } = searchBossAction(s);
   // 探索時に選んだ物理IDをそのまま共通エンジンへ渡す。再度の自動支払いはしない。
-  if (action) return play(s, action.cardIndex, action.manaIds);
+  if (action) return play(s, action.cardIndex, action.manaIds, action.options);
   const priority: Color[] =
     s.boss.hp <= RULES.hp / 2
       ? ["blue", "red", "yellow"]

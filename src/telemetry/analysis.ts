@@ -14,6 +14,7 @@ interface Turn {
   ended?: Extract<TelemetryEvent, { event_type: "turn_ended" }>;
   finished: boolean;
   consumed: Set<number>;
+  newDrawn: number;
 }
 export function analyze(bundle: ExportBundle, completedOnly = false) {
   const groups = new Map<
@@ -58,6 +59,7 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
     const rulesKey = JSON.stringify([
       first.payload.rules,
       first.payload.cards,
+      first.payload.decks,
       first.payload.initial_bags,
     ]);
     const key = JSON.stringify([first.payload.build_id, rulesKey]);
@@ -95,6 +97,7 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
               used: new Set(),
               finished: false,
               consumed: new Set(),
+              newDrawn: event.payload.drawn.length,
             };
             turns.push(active);
             const previous = pending[event.payload.side];
@@ -105,10 +108,15 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
               active!.available.add(c),
             );
             active.used.add(event.payload.card_id);
+            active.newDrawn += event.payload.effects?.drawn.length ?? 0;
             event.payload.consumed.forEach((m) => {
-              active!.consumed.add(m.id);
-              if (m.old && pending[event.payload.side]?.includes(m.id))
+              if (
+                !active!.consumed.has(m.id) &&
+                m.old &&
+                pending[event.payload.side]?.includes(m.id)
+              )
                 carried[event.payload.side].used++;
+              active!.consumed.add(m.id);
             });
           }
           if (event.event_type === "turn_ended" && active) {
@@ -144,7 +152,9 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
             const first = group.records[0].events[0];
             const cardIds = new Set(
               first.event_type === "battle_started"
-                ? first.payload.cards.map((c) => c.id)
+                ? (first.payload.decks?.[side] ?? first.payload.cards).map(
+                    (c) => c.id,
+                  )
                 : [],
             );
             return [
@@ -162,7 +172,7 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
                 ),
                 carry_rate: rate(
                   ended.reduce((n, t) => n + t.ended!.payload.saved.length, 0),
-                  ended.reduce((n, t) => n + t.start.payload.drawn.length, 0),
+                  ended.reduce((n, t) => n + t.newDrawn, 0),
                 ),
                 unable_rate: rate(
                   own.filter((t) => !t.start.payload.available_card_ids.length)

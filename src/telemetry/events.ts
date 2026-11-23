@@ -1,5 +1,5 @@
 import {
-  CARDS,
+  deckOf,
   COLORS,
   RULES,
   canPlay,
@@ -11,12 +11,15 @@ import {
 
 export const SCHEMA_VERSION = 1;
 export const availableCards = (s: Battle) =>
-  CARDS.filter((_, i) => canPlay(s, i)).map((c) => c.id);
+  deckOf(s)
+    .filter((_, i) => canPlay(s, i))
+    .map((c) => c.id);
 const actorState = (f: Fighter) => ({
   hp: f.hp,
   barrier: f.barrier,
   counter: f.counter,
   amp: f.amp,
+  ...(f.deck ? { ignition: !!f.ignition } : {}),
 });
 const publicBags = (s: Battle) =>
   Object.fromEntries(
@@ -34,7 +37,9 @@ export interface Payloads {
   battle_started: {
     build_id: string;
     rules: typeof RULES;
-    cards: typeof CARDS;
+    cards: readonly import("../battle/rules").Card[];
+    decks?: Record<Side, readonly import("../battle/rules").Card[]>;
+    names?: Record<Side, string | undefined>;
     initial_bags: Record<Side, Record<string, number>>;
     seed: number;
     initial_hp: Record<Side, number>;
@@ -59,6 +64,7 @@ export interface Payloads {
     available_card_ids: string[];
     mana_before: Mana[];
     consumed: Mana[];
+    effects?: Battle["lastAction"];
     changes: Record<
       Side,
       {
@@ -135,8 +141,31 @@ export function initialEvents(
       payload: {
         build_id: build,
         rules: RULES,
-        cards: CARDS,
-        initial_bags: { player: bag, boss: bag },
+        cards: deckOf(s, "player"),
+        ...(s.player.deck || s.boss.deck
+          ? {
+              decks: { player: deckOf(s, "player"), boss: deckOf(s, "boss") },
+              names: { player: s.player.name, boss: s.boss.name },
+            }
+          : {}),
+        initial_bags: {
+          player: s.player.initialBag
+            ? Object.fromEntries(
+                COLORS.map((c) => [
+                  c,
+                  s.player.initialBag!.filter((x) => x === c).length,
+                ]),
+              )
+            : bag,
+          boss: s.boss.initialBag
+            ? Object.fromEntries(
+                COLORS.map((c) => [
+                  c,
+                  s.boss.initialBag!.filter((x) => x === c).length,
+                ]),
+              )
+            : bag,
+        },
         seed,
         initial_hp: { player: RULES.hp, boss: RULES.hp },
         started_at: at,
@@ -164,9 +193,9 @@ export function transitionEvents(
         round: before.round,
         saved: b.pool,
         discarded: a.mana.filter((m) => !b.pool.some((p) => p.id === m.id)),
-        unused_card_ids: CARDS.filter((_, i) => !a.used.includes(i)).map(
-          (c) => c.id,
-        ),
+        unused_card_ids: deckOf(before, side)
+          .filter((_, i) => !a.used.includes(i))
+          .map((c) => c.id),
         available_card_ids: availableCards(before),
       },
     });
@@ -178,10 +207,13 @@ export function transitionEvents(
         payload: {
           side,
           round: before.round,
-          card_id: CARDS[used].id,
+          card_id: deckOf(before, side)[used].id,
           available_card_ids: availableCards(before),
           mana_before: a.mana,
-          consumed: a.mana.filter((m) => !b.mana.some((p) => p.id === m.id)),
+          consumed:
+            after.lastAction?.paid ??
+            a.mana.filter((m) => !b.mana.some((p) => p.id === m.id)),
+          ...(a.deck ? { effects: after.lastAction } : {}),
           changes: {
             player: {
               before: actorState(before.player),
