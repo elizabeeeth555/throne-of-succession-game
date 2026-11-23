@@ -147,8 +147,7 @@ export function play(
   f.mana = f.mana.filter((m) => !ids.includes(m.id));
   f.used.push(index);
   const amplified = f.amp;
-  const bonus =
-    (amplified ? RULES.amplification : 0) + (paid.some((m) => m.tuned) ? 2 : 0);
+  const bonus = amplified ? RULES.amplification : 0;
   let baseDamage: number = c.damage,
     baseBarrier: number = c.barrier;
   const returned: Mana[] = [],
@@ -157,8 +156,8 @@ export function play(
   if (c.id === "shieldStrike") baseDamage += Math.floor(f.barrier / 2);
   if (c.id === "branch") {
     const any = paid.find((m) => m.color !== "yellow")?.color ?? "yellow";
-    baseDamage = any === "red" ? 9 : any === "yellow" ? 3 : 0;
-    baseBarrier = any === "blue" ? 9 : any === "yellow" ? 3 : 0;
+    baseDamage = any === "red" ? 9 : any === "yellow" ? 4 : 0;
+    baseBarrier = any === "blue" ? 9 : any === "yellow" ? 4 : 0;
     if (any === "yellow") {
       added.push(...draw(n, n.turn, 1));
       f.mana.push(...added);
@@ -174,7 +173,11 @@ export function play(
   if (c.id === "tune") {
     const target = f.mana.find((m) => m.id === options.targetId)!;
     target.color = options.color!;
-    target.tuned = true;
+    // 色だけを変え、元の保存資格は維持する。抽選は全選択の検証後に確定する。
+    delete target.tuned;
+    added.push(...draw(n, n.turn, 1));
+    f.mana.push(...added);
+    f.drawn.push(...added);
   }
   if (f.ignition && red.length) {
     const token = {

@@ -70,7 +70,7 @@ describe("M2カードと選択合法性", () => {
     expect(s.player.ignition).toBe(false);
     expect(s.player.mana[0].id).toBe(102);
   });
-  it("調律は支払い以外の別色だけ許可し、増幅と加算、保存後は色だけ残す", () => {
+  it("調律は支払い以外の別色だけ許可し、保存後も色を維持する", () => {
     let s = setup("技");
     s.player.mana = tokens(["yellow", "blue", "yellow"]);
     expect(
@@ -82,7 +82,7 @@ describe("M2カードと選択合法性", () => {
     s = play(s, index("tune", s), [100], { targetId: 101, color: "red" });
     s.player.amp = true;
     const attacked = play(s, index("slash", s), [101]);
-    expect(attacked.boss.hp).toBe(26);
+    expect(attacked.boss.hp).toBe(28);
     const saved = endTurn(s, [101]);
     expect(saved.player.pool[0]).toEqual({ id: 101, color: "red", old: false });
   });
@@ -92,13 +92,12 @@ describe("M2カードと選択合法性", () => {
       let s = setup("技");
       s.player.mana = tokens(["yellow", color]);
       s.player.amp = true;
-      s.player.mana[1].tuned = true;
       s = play(s, index("branch", s), [100, 101]);
       expect(s.boss.hp).toBe(
-        40 - (color === "red" ? 17 : color === "yellow" ? 11 : 0),
+        40 - (color === "red" ? 15 : color === "yellow" ? 10 : 0),
       );
       expect(s.player.barrier).toBe(
-        color === "blue" ? 17 : color === "yellow" ? 11 : 0,
+        color === "blue" ? 15 : color === "yellow" ? 10 : 0,
       );
       expect(s.lastAction!.drawn).toHaveLength(color === "yellow" ? 1 : 0);
       if (color === "yellow")
@@ -132,9 +131,8 @@ describe("M2カードと選択合法性", () => {
     expect(s.player.counter).toBe(8);
     s.player.barrier = 6;
     s.player.amp = true;
-    s.player.mana[0].tuned = true;
     s = play(s, index("shieldStrike", s), [102]);
-    expect(s.boss.hp).toBe(25);
+    expect(s.boss.hp).toBe(27);
     expect(s.player.barrier).toBe(6);
   });
   it("重複ID・不存在ID・使用済み・キャンセル相当の未確定入力は不変", () => {

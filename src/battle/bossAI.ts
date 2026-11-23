@@ -21,9 +21,9 @@ export interface SearchResult {
 
 function fighterKey(f: Fighter) {
   const tokens = (mana: Fighter["mana"]) =>
-    mana.map((m) => `${m.color}:${m.old}:${m.tuned ?? false}`).sort();
+    mana.map((m) => `${m.color}:${m.old}`).sort();
   // 現在のルールでは同色・同期限のIDだけが違うマナは交換可能。
-  // IDをコスト以外で参照する効果を導入する場合、この同値条件も見直す。
+  // 調律の対象も解決後は色と期限だけが影響する。IDを継続参照する効果には要見直し。
   return {
     ...f,
     mana: tokens(f.mana),
@@ -109,11 +109,12 @@ export function searchBossAction(
     // 追加抽選の結果を探索で評価しない。実行まで非公開の乱数を見ない。
     const card = deckOf(frame.state)[action.cardIndex];
     const hiddenDraw =
-      card.id === "branch" &&
-      action.manaIds.every(
-        (id) =>
-          frame.state.boss.mana.find((m) => m.id === id)?.color === "yellow",
-      );
+      card.id === "tune" ||
+      (card.id === "branch" &&
+        action.manaIds.every(
+          (id) =>
+            frame.state.boss.mana.find((m) => m.id === id)?.color === "yellow",
+        ));
     const simulation = hiddenDraw ? { ...frame.state, seed: 0 } : frame.state;
     const candidate = play(
       simulation,
@@ -135,7 +136,7 @@ export function searchBossAction(
       candidate.nextId = frame.state.nextId;
     }
     result.transitions++;
-    if (candidate === frame.state) continue;
+    if (candidate === simulation) continue;
     const first = frame.first ?? action;
     const score = scoreState(state, candidate);
     if (score > result.score) {
@@ -149,7 +150,9 @@ export function searchBossAction(
     }
     seen.add(key);
     result.states++;
-    if (candidate.result || hiddenDraw) continue;
+    // 追加抽選の色は未知のまま、既知の残マナ・変色結果だけで後続を探索する。
+    // 実行後の次の判断では、実際に抽選されたマナも使用できる。
+    if (candidate.result) continue;
     const depth = frame.depth + 1;
     if (depth >= depthLimit) {
       if (!legalCardActions(candidate).next().done) result.cutoff = true;

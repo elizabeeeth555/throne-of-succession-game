@@ -5,6 +5,7 @@ export interface Mana {
   id: number;
   color: Color;
   old: boolean;
+  /** 旧M2ログの読み取り互換用。現在の効果・表示では使用しない。 */
   tuned?: boolean;
 }
 export interface Fighter {
