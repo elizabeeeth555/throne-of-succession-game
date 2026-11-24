@@ -36,7 +36,7 @@ it.each(["player", "boss"] as const)(
 
 describe("D-8の共通カード表示", () => {
   it.each(["player", "boss"] as const)(
-    "%sの護壁解放は赤2・赤枠、迎撃は青＋任意・青枠",
+    "%sの護壁解放は赤＋任意・赤枠、迎撃は青＋任意・青枠",
     (side) => {
       const state = createBattle(7);
       state[side].deck = styleDeck("護");
@@ -53,7 +53,7 @@ describe("D-8の共通カード表示", () => {
         /<button[^>]*class="[^"]*barrierRelease[^>]*>.*?<\/button>/,
       )![0];
       expect(shield).toContain("barrierRelease red");
-      expect(shield).toContain("<span>赤＋赤</span>");
+      expect(shield).toContain("<span>赤＋任意</span>");
       const intercept = html.match(
         /<button[^>]*class="[^"]*intercept[^>]*>.*?<\/button>/,
       )![0];
@@ -85,7 +85,8 @@ describe("D-8の共通カード表示", () => {
         expect(html).toContain("次の自ターン開始時に失効");
         expect(html).toContain("結界展延で持ち越す場合を除き");
       } else if (card.id === "barrierRelease") {
-        expect(html.match(/aria-label="赤マナ1個"/g)).toHaveLength(2);
+        expect(html.match(/aria-label="赤マナ1個"/g)).toHaveLength(1);
+        expect(html.match(/aria-label="任意マナ1個"/g)).toHaveLength(1);
         expect(html).not.toContain('aria-label="青マナ1個"');
         expect(html).toContain("バリア0なら0ダメージ");
         expect(html).toContain("上限なし");
@@ -115,14 +116,14 @@ describe("D-8の共通カード表示", () => {
     expect(m1).toContain("反撃にも相手のバリアが作用し、");
     expect(m1).not.toContain("直接適用");
   });
-  it("青＋黄を選べる迎撃UIと赤2の護壁解放UIは、閲覧で戦闘を変更しない", () => {
+  it("青＋黄を選べる迎撃UIと赤＋青の護壁解放UIは、閲覧で戦闘を変更しない", () => {
     const state = createBattle(7);
     state.player.deck = styleDeck("護");
     state.player.mana = [
       { id: 100, color: "blue", old: false },
       { id: 101, color: "yellow", old: true },
       { id: 102, color: "red", old: false },
-      { id: 103, color: "red", old: false },
+      { id: 103, color: "blue", old: false },
     ];
     const before = structuredClone(state);
     for (const index of [2, 3, 4]) {
