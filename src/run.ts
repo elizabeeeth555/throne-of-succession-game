@@ -48,7 +48,7 @@ export const BAG_CHOICES: readonly BagChoice[] = ["balanced", "specialized"];
 const balanced = { red: 3, blue: 3, yellow: 3 };
 const specialized: Record<Style, Record<Color, number>> = {
   力: { red: 4, blue: 2, yellow: 3 },
-  護: { red: 3, blue: 4, yellow: 2 },
+  護: { red: 2, blue: 4, yellow: 3 },
   技: { red: 2, blue: 3, yellow: 4 },
 };
 export function bagCounts(
