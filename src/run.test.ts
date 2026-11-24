@@ -101,16 +101,16 @@ describe.each(styles)("%sの袋選択と戦闘記録", (style) => {
   );
 });
 
-it("特化袋の試遊値は力4/2/3・護3/4/2・技2/3/4", () => {
+it("特化袋の試遊値は力4/2/3・護2/4/3・技2/3/4", () => {
   expect(counts(initialBag("力", "specialized"))).toEqual({
     red: 4,
     blue: 2,
     yellow: 3,
   });
   expect(counts(initialBag("護", "specialized"))).toEqual({
-    red: 3,
+    red: 2,
     blue: 4,
-    yellow: 2,
+    yellow: 3,
   });
   expect(counts(initialBag("技", "specialized"))).toEqual({
     red: 2,
