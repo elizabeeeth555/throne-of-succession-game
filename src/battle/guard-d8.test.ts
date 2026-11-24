@@ -191,14 +191,14 @@ it("護を継承したボスAIは赤の盾打で合法に勝利し、反撃の�
   });
   expect(r.transitions).toBeLessThanOrEqual(AI_SEARCH_LIMITS.maxTransitions);
   expect(bossStep(s).result).toBe("boss");
-  const risky = mana(setup("boss"), ["red"]);
+  // 反撃の属性は所持デッキでなく、実際の迎撃発動によって設定する。
+  let risky = use(mana(setup(), ["blue", "yellow"]), "intercept");
+  risky = mana(finishDrawing(endTurn(risky, [])), ["red"]);
   risky.boss.used = deckOf(risky)
     .map((_, i) => i)
     .filter((i) => i !== index(risky, "slash"));
   risky.boss.hp = 5;
   risky.boss.barrier = 100;
-  risky.player.barrier = 6;
-  risky.player.counter = 8;
   expect(use(risky, "slash").result).toBe("player");
   expect(searchBossAction(risky).action).toBeUndefined();
   expect(bossStep(risky).turn).toBe("player");

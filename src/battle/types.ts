@@ -16,6 +16,8 @@ export interface Fighter {
   hp: number;
   barrier: number;
   counter: number;
+  /** 発動済みの反撃待機の属性。省略された従来状態は通常反撃として扱う。 */
+  counterIgnoresBarrier?: boolean;
   amp: boolean;
   bag: Color[];
   mana: Mana[];

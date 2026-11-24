@@ -4,12 +4,35 @@ import { describe, expect, it } from "vitest";
 import { createBattle } from "../battle/engine";
 import { CARDS, styleDeck } from "../battle/rules";
 import { CardHand } from "./CardHand";
+import { BattlePanel } from "./BattlePanel";
 import { CardDetail, effectDescription } from "./CardDetail";
 import { EffectDialog } from "./EffectDialog";
 import { StyleDetail } from "./StyleDetail";
 
 const noop = () => {};
 const anchor = { isConnected: false, focus: noop };
+
+it.each(["player", "boss"] as const)(
+  "%sの反撃残量表示は待機属性にかかわらずcounterの値を保つ",
+  (side) => {
+    const state = createBattle(7);
+    state[side].counter = 5;
+    for (const piercing of [false, true]) {
+      state[side].counterIgnoresBarrier = piercing;
+      const html = renderToStaticMarkup(
+        createElement(BattlePanel, {
+          state,
+          side,
+          active: false,
+          dialogOpen: false,
+          onOpenDialog: noop,
+          onInspect: noop,
+        }),
+      );
+      expect(html).toContain("迎撃残量 5");
+    }
+  },
+);
 
 describe("D-8の共通カード表示", () => {
   it.each(["player", "boss"] as const)(

@@ -6,6 +6,7 @@ const fighter = (): Fighter => ({
   hp: RULES.hp,
   barrier: 0,
   counter: 0,
+  counterIgnoresBarrier: false,
   amp: false,
   bag: [],
   mana: [],
@@ -23,6 +24,7 @@ function begin(s: Battle, side: Side) {
   const f = s[side];
   f.barrier = 0;
   f.counter = 0;
+  f.counterIgnoresBarrier = false;
   f.amp = false;
   f.ignition = false;
   f.used = [];
@@ -70,6 +72,14 @@ export function canPlay(s: Battle, index: number) {
   if (!c || s.result || s.phase !== "acting" || f.used.includes(index))
     return false;
   if (c.id === "tune" && f.mana.length < 2) return false;
+  // 異種反撃の同時解決順は未採用。既存待機を混同・上書きする操作は受理しない。
+  // 現行の固定デッキは反撃カードが1枚なので、この保護で操作は変わらない。
+  if (
+    c.counter > 0 &&
+    f.counter > 0 &&
+    !!c.counterIgnoresBarrier !== !!f.counterIgnoresBarrier
+  )
+    return false;
   return payment(f.mana, c.cost) !== undefined;
 }
 function damage(f: Fighter, amount: number) {
@@ -197,18 +207,18 @@ export function play(
   };
   // 元々ある効果だけを強化し、反撃上限やゼロの効果は増やさない。
   if (baseBarrier > 0) f.barrier += baseBarrier + bonus;
-  f.counter += c.counter;
+  if (c.counter > 0) {
+    f.counter += c.counter;
+    f.counterIgnoresBarrier = !!c.counterIgnoresBarrier;
+  }
   if (baseDamage > 0) {
     const absorbed = damage(enemy, baseDamage + bonus);
     const reflected = Math.min(absorbed, enemy.counter);
     enemy.counter -= reflected;
-    // 固定デッキの反撃定義でM1/M2を区別し、攻撃者の流派では判定しない。
-    // 反撃は通常攻撃の解決へ戻さず、どちらの方式でも再反撃を発生させない。
-    const ignoresBarrier = deckOf(n, opponent(n.turn)).some(
-      (card) => card.counter > 0 && card.counterIgnoresBarrier,
-    );
-    if (ignoresBarrier) f.hp = Math.max(0, f.hp - reflected);
+    // 発動時に確定した属性を使う。反撃を通常攻撃の解決へ戻さず、再反撃させない。
+    if (enemy.counterIgnoresBarrier) f.hp = Math.max(0, f.hp - reflected);
     else damage(f, reflected);
+    if (enemy.counter === 0) enemy.counterIgnoresBarrier = false;
     note(n, `吸収 ${absorbed} / 反撃 ${reflected}`);
   }
   f.amp = c.id === "amplify";
