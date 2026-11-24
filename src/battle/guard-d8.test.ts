@@ -119,13 +119,16 @@ describe.each(["player", "boss"] as Side[])("%sのM2迎撃", (side) => {
       counterIgnoresBarrier: true,
     });
   });
-  it("護壁解放は赤2で使用し、0バリアなら0、バリア7なら7ダメージ", () => {
+  it("護壁解放は赤＋任意1で使用し、0バリアなら0、バリア7なら7ダメージ", () => {
     let s = mana(setup(side), ["red", "red"]);
     expect(canPlay(s, index(s, "barrierRelease"))).toBe(true);
     expect(use(s, "barrierRelease")[foe(side)].hp).toBe(40);
     s[side].barrier = 7;
     expect(use(s, "barrierRelease")[foe(side)].hp).toBe(33);
     s = mana(s, ["red", "blue"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(true);
+    expect(use(s, "barrierRelease")[foe(side)].hp).toBe(33);
+    s = mana(s, ["blue", "yellow"]);
     expect(canPlay(s, index(s, "barrierRelease"))).toBe(false);
     expect(use(s, "barrierRelease")).toBe(s);
   });
