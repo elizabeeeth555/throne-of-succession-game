@@ -103,7 +103,7 @@ export const M2_CARDS: readonly Card[] = [
   {
     id: "barrierRelease",
     name: "護壁解放",
-    cost: ["red", "red"],
+    cost: ["red", "any"],
     damage: 0,
     barrier: 0,
     counter: 0,
