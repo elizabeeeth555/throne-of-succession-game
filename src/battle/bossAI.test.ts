@@ -169,6 +169,34 @@ describe("支払いとカード順序を一貫して探索・実行する", () =
     expect(searchBossAction(s).action).toBeUndefined();
     expect(bossStep(s).turn).toBe("player");
   });
+  it("結界展延中の高バリアは迎撃を受けても削り、通常失効・致死反撃なら控える", () => {
+    const s = boss(["red", "red"]);
+    s.player.barrier = 24;
+    s.player.barrierCarry = true;
+    s.player.counter = 8;
+    s.player.counterIgnoresBarrier = true;
+    const snapshot = structuredClone(s);
+    const attack = searchBossAction(s);
+    expect(attack.action?.cardIndex).toBe(index("heavy"));
+    expect(attack.transitions).toBeLessThanOrEqual(AI_SEARCH_LIMITS.maxTransitions);
+    const hit = bossStep(s);
+    expect(hit.player.barrier).toBe(12);
+    expect(hit.boss.hp).toBe(32);
+    expect(s).toEqual(snapshot);
+
+    const expiring = structuredClone(s);
+    expiring.player.barrierCarry = false;
+    expect(searchBossAction(expiring).action).toBeUndefined();
+
+    const noCounter = structuredClone(expiring);
+    noCounter.player.counter = 0;
+    expect(searchBossAction(noCounter).action?.cardIndex).toBe(index("heavy"));
+
+    const lethal = structuredClone(s);
+    lethal.boss.hp = 7;
+    expect(searchBossAction(lethal).action).toBeUndefined();
+    expect(bossStep(lethal).result).not.toBe("player");
+  });
   it("新しいIDのカード定義を模擬追加してもAI専用分岐なしで利用できる", () => {
     const cards = CARDS as unknown as Array<{
       id: string;
