@@ -66,6 +66,7 @@ export interface Card {
   damage: number;
   barrier: number;
   counter: number;
+  counterIgnoresBarrier?: boolean;
   icon: string;
   description?: string;
 }
@@ -74,7 +75,12 @@ export const M2_CARDS: readonly Card[] = [
     c.id === "heavy"
       ? { ...c, damage: 14 }
       : c.id === "intercept"
-        ? { ...c, cost: ["blue", "red"] as const, barrier: 4 }
+        ? {
+            ...c,
+            cost: ["blue", "any"] as const,
+            barrier: 6,
+            counterIgnoresBarrier: true,
+          }
         : c.id === "amplify"
           ? {
               ...c,
@@ -97,7 +103,7 @@ export const M2_CARDS: readonly Card[] = [
   {
     id: "shieldStrike",
     name: "盾打",
-    cost: ["blue"],
+    cost: ["red"],
     damage: 4,
     barrier: 0,
     counter: 0,
