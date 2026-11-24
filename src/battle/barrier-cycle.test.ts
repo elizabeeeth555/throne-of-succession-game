@@ -173,6 +173,40 @@ describe.each(["player", "boss"] as Side[])("%sのバリア蓄積・解放", (si
       expect(use(n, "barrierRelease")).toBe(n);
     },
   );
+  it.each([
+    { color: "red" as Color, label: "赤＋赤" },
+    { color: "blue" as Color, label: "赤＋青" },
+    { color: "yellow" as Color, label: "赤＋黄" },
+  ])("護壁解放は$labelの実マナ2個で全消費できる", ({ color }) => {
+    const s = mana(setup(side), ["red", color]);
+    s[side].barrier = 11;
+    const before = structuredClone(s);
+    const ids = [...s[side].mana].reverse().map((m) => m.id);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(true);
+    const n = play(s, index(s, "barrierRelease"), ids);
+    expect(n).not.toBe(s);
+    expect(s).toEqual(before);
+    expect(n[side].barrier).toBe(0);
+    expect(n[foe(side)].hp).toBe(29);
+    expect(n.lastAction!.paid.map((m) => m.color)).toEqual([color, "red"]);
+    expect(n[side].mana).toHaveLength(0);
+  });
+  it("護壁解放は赤なし・1個・同一物理IDの重複を拒否し、持越マナを任意枠に使える", () => {
+    let s = mana(setup(side), ["blue", "yellow"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(false);
+    expect(play(s, index(s, "barrierRelease"))).toBe(s);
+    s = mana(setup(side), ["red"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(false);
+    s = mana(setup(side), ["red", "blue"]);
+    s[side].barrier = 9;
+    s[side].mana[1].old = true;
+    const ids = s[side].mana.map((m) => m.id);
+    expect(play(s, index(s, "barrierRelease"), [ids[0], ids[0]])).toBe(s);
+    const n = play(s, index(s, "barrierRelease"), ids);
+    expect(n.lastAction!.paid.map((m) => m.old)).toEqual([false, true]);
+    expect(n[foe(side)].hp).toBe(31);
+    expect(n[side].barrier).toBe(0);
+  });
   it("護壁解放の後も迎撃待機は残り、後から防御を使えばその吸収分で反撃できる", () => {
     let s = mana(setup(side), ["blue", "yellow", "red", "red", "blue"]);
     s = use(use(s, "intercept"), "barrierRelease");
@@ -218,7 +252,7 @@ it("新カードは支払い・フェーズ・1自ターン1回を検証し、�
     before = structuredClone(s);
   const release = index(s, "barrierRelease"),
     extension = index(s, "barrierExtension");
-  for (const ids of [[], [100], [100, 100], [100, 999], [100, 102]])
+  for (const ids of [[], [100], [100, 100], [100, 999], [102, 999]])
     expect(play(s, release, ids)).toBe(s);
   expect(play(s, extension, [100])).toBe(s);
   expect(play(s, extension, [999])).toBe(s);
@@ -230,7 +264,7 @@ it("新カードは支払い・フェーズ・1自ターン1回を検証し、�
   expect(play(n, extension, [102])).toBe(n);
 });
 
-it("ボスは0バリアの解放を浪費せず、展延→解放の合法な勝利手順を選ぶ", () => {
+it("ボスは0バリアの解放を浪費せず、合法な順序で勝利を選ぶ", () => {
   let s = mana(setup("boss"), ["red", "red"]);
   s.boss.used = [index(s, "slash")];
   expect(searchBossAction(s).action).toBeUndefined();
@@ -240,12 +274,17 @@ it("ボスは0バリアの解放を浪費せず、展延→解放の合法な勝
   s.player.hp = 10;
   const before = structuredClone(s);
   const r = searchBossAction(s);
-  expect(r.action?.cardIndex).toBe(index(s, "barrierExtension"));
+  expect(r.action).toBeDefined();
   expect(r.score).toBe(Infinity);
   expect(s).toEqual(before);
-  const n = bossStep(s);
-  expect(n.boss).toMatchObject({ barrier: 10, barrierCarry: true });
-  expect(bossStep(n).result).toBe("boss");
+  let n = s;
+  for (let i = 0; i < 3 && !n.result && n.turn === "boss"; i++)
+    n = bossStep(n);
+  expect(n.result).toBe("boss");
+  // 同じマナで「展延→赤2の解放」も有効。AIは別の勝利手順を選んでもよい。
+  const expanded = play(s, index(s, "barrierExtension"), [200]);
+  expect(expanded.boss).toMatchObject({ barrier: 10, barrierCarry: true });
+  expect(play(expanded, index(expanded, "barrierRelease"), [201, 202]).result).toBe("boss");
 });
 
 it("継承した護ボスが新しい5枚を使い、現在ターンで作ったバリアを次ターンへ残す", () => {
