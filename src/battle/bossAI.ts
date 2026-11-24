@@ -52,12 +52,19 @@ function scoreState(initial: Battle, candidate: Battle): number {
   // 未来の抽選や相手行動は予測せず、既知の残バリアの持越権だけを評価する。
   const carriedBefore = initial.boss.barrierCarry ? initial.boss.barrier : 0;
   const carriedAfter = candidate.boss.barrierCarry ? candidate.boss.barrier : 0;
-  // 従来の火力・バリア評価を中心に維持する。相手バリアの吸収も攻撃成果として評価。
-  // 自傷・反撃によるHP損失を無視しない最小限の補正と、残る行動余地を加える。
+  const hpDamage = initial.player.hp - candidate.player.hp;
+  const barrierDamage = initial.player.barrier - candidate.player.barrier;
+  // 展延中のバリアは次ターンの護壁解放につながるため、削る価値が高い。
+  // ただし通常バリアを無条件に追撃せず、確定的な敗北は上の勝敗判定を優先する。
+  const barrierPressure = initial.player.barrierCarry ? 8 : 3;
+  const attackInitiative = hpDamage > 0 || barrierDamage > 0 ? 4 : 0;
+  // 火力・バリア評価を中心に維持し、手応えのある攻撃を小さく後押しする。
+  // 自傷・反撃によるHP損失と残る行動余地も評価する。
   return (
-    (initial.player.hp - candidate.player.hp) * 10 +
+    hpDamage * 10 +
     (candidate.boss.hp - initial.boss.hp) * 10 +
-    (initial.player.barrier - candidate.player.barrier) * 3 +
+    barrierDamage * barrierPressure +
+    attackInitiative +
     (candidate.boss.barrier - initial.boss.barrier) *
       (initial.boss.hp <= RULES.hp / 2 ? 2 : 0.5) +
     (candidate.boss.counter - initial.boss.counter) * 0.25 +
