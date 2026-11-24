@@ -122,18 +122,17 @@ describe("M2カードと選択合法性", () => {
     expect(s.player.barrier).toBe(10);
     expect(s.boss.hp).toBe(28);
   });
-  it("盾打は使用前バリアを参照し、迎撃上限は強化しない", () => {
+  it("増幅迎撃の上限は8のまま、護壁解放は残バリアを全消費する", () => {
     let s = setup("護");
-    s.player.mana = tokens(["blue", "yellow", "red"]);
+    s.player.mana = tokens(["blue", "yellow", "red", "red"]);
     s.player.amp = true;
     s = play(s, index("intercept", s), [100, 101]);
     expect(s.player.barrier).toBe(12);
     expect(s.player.counter).toBe(8);
-    s.player.barrier = 6;
-    s.player.amp = true;
-    s = play(s, index("shieldStrike", s), [102]);
-    expect(s.boss.hp).toBe(27);
-    expect(s.player.barrier).toBe(6);
+    s = play(s, index("barrierRelease", s), [102, 103]);
+    expect(s.boss.hp).toBe(28);
+    expect(s.player.barrier).toBe(0);
+    expect(s.player.counter).toBe(8);
   });
   it("重複ID・不存在ID・使用済み・キャンセル相当の未確定入力は不変", () => {
     const s = setup("技");
@@ -266,7 +265,7 @@ it("各流派の固定seed戦闘が合法操作で決着まで進む", () => {
     }
     expect(s.result).toBeTruthy();
   }
-  expect(M2_CARDS).toHaveLength(10);
+  expect(M2_CARDS).toHaveLength(11);
 });
 
 it("M2増幅待機は相手ターン中保持し、次の自ターン開始で失効する", () => {

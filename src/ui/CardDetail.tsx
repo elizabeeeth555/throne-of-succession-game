@@ -15,7 +15,10 @@ export function effectDescription(card: Card): string {
     const counterEffect = card.counterIgnoresBarrier
       ? "反撃は相手のバリアを消費せずHPへ直接適用し、"
       : "反撃にも相手のバリアが作用し、";
-    return `バリア${card.barrier}を獲得する。自分の全バリアが吸収した通常攻撃ダメージを、累計${card.counter}まで反撃する。${counterEffect}反撃による反撃は発生しない。バリアと反撃待機は次の自ターン開始時に失効する。`;
+    const expiry = card.counterIgnoresBarrier
+      ? "迎撃待機は次の自ターン開始時に失効する。バリアは結界展延で持ち越す場合を除き、同時に失効する。"
+      : "バリアと反撃待機は次の自ターン開始時に失効する。";
+    return `バリア${card.barrier}を獲得する。自分の全バリアが吸収した通常攻撃ダメージを、累計${card.counter}まで反撃する。${counterEffect}反撃による反撃は発生しない。${expiry}`;
   }
   if (card.damage > 0) return `${card.damage}ダメージを与える。`;
   return `バリア${card.barrier}を獲得する。次の自ターン開始時に失効する。`;

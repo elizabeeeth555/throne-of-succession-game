@@ -49,6 +49,9 @@ function scoreState(initial: Battle, candidate: Battle): number {
   const opportunities = deckOf(candidate).filter((_, i) =>
     canPlay(candidate, i),
   ).length;
+  // 未来の抽選や相手行動は予測せず、既知の残バリアの持越権だけを評価する。
+  const carriedBefore = initial.boss.barrierCarry ? initial.boss.barrier : 0;
+  const carriedAfter = candidate.boss.barrierCarry ? candidate.boss.barrier : 0;
   // 従来の火力・バリア評価を中心に維持する。相手バリアの吸収も攻撃成果として評価。
   // 自傷・反撃によるHP損失を無視しない最小限の補正と、残る行動余地を加える。
   return (
@@ -58,6 +61,7 @@ function scoreState(initial: Battle, candidate: Battle): number {
     (candidate.boss.barrier - initial.boss.barrier) *
       (initial.boss.hp <= RULES.hp / 2 ? 2 : 0.5) +
     (candidate.boss.counter - initial.boss.counter) * 0.25 +
+    (carriedAfter - carriedBefore) * 0.5 +
     candidate.boss.mana.length * 0.1 +
     opportunities * 0.05 +
     (initial.player.pool.length - candidate.player.pool.length) * 2

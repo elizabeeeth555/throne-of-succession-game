@@ -25,7 +25,11 @@ export function BattlePanel({
     <section className={"panel " + side}>
       <div className="health">
         <small>
-          {fighter.name ? `${side === "boss" ? "王" : "英雄"} ${fighter.name}` : side === "boss" ? "THE KING / ボス" : "CHALLENGER / 自分"}
+          {fighter.name
+            ? `${side === "boss" ? "王" : "英雄"} ${fighter.name}`
+            : side === "boss"
+              ? "THE KING / ボス"
+              : "CHALLENGER / 自分"}
         </small>
         <h2>
           HP {fighter.hp}
@@ -35,6 +39,12 @@ export function BattlePanel({
         <p>
           バリア {fighter.barrier} · 迎撃残量 {fighter.counter}{" "}
           {fighter.amp ? "· 増幅待機" : ""}
+          {fighter.barrierCarry ? (
+            <span title="次の相手ターン終了時に残ったバリアを1回だけ持ち越す。迎撃待機は延長しない。">
+              {" "}
+              · 展延待機
+            </span>
+          ) : null}
         </p>
       </div>
       <CardHand
