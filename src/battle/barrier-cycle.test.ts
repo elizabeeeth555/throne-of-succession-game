@@ -173,6 +173,40 @@ describe.each(["player", "boss"] as Side[])("%sのバリア蓄積・解放", (si
       expect(use(n, "barrierRelease")).toBe(n);
     },
   );
+  it.each([
+    { color: "red" as Color, label: "赤＋赤" },
+    { color: "blue" as Color, label: "赤＋青" },
+    { color: "yellow" as Color, label: "赤＋黄" },
+  ])("護壁解放は$labelの実マナ2個で全消費できる", ({ color }) => {
+    const s = mana(setup(side), ["red", color]);
+    s[side].barrier = 11;
+    const before = structuredClone(s);
+    const ids = [...s[side].mana].reverse().map((m) => m.id);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(true);
+    const n = play(s, index(s, "barrierRelease"), ids);
+    expect(n).not.toBe(s);
+    expect(s).toEqual(before);
+    expect(n[side].barrier).toBe(0);
+    expect(n[foe(side)].hp).toBe(29);
+    expect(n.lastAction!.paid.map((m) => m.color)).toEqual([color, "red"]);
+    expect(n[side].mana).toHaveLength(0);
+  });
+  it("護壁解放は赤なし・1個・同一物理IDの重複を拒否し、持越マナを任意枠に使える", () => {
+    let s = mana(setup(side), ["blue", "yellow"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(false);
+    expect(play(s, index(s, "barrierRelease"))).toBe(s);
+    s = mana(setup(side), ["red"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(false);
+    s = mana(setup(side), ["red", "blue"]);
+    s[side].barrier = 9;
+    s[side].mana[1].old = true;
+    const ids = s[side].mana.map((m) => m.id);
+    expect(play(s, index(s, "barrierRelease"), [ids[0], ids[0]])).toBe(s);
+    const n = play(s, index(s, "barrierRelease"), ids);
+    expect(n.lastAction!.paid.map((m) => m.old)).toEqual([false, true]);
+    expect(n[foe(side)].hp).toBe(31);
+    expect(n[side].barrier).toBe(0);
+  });
   it("護壁解放の後も迎撃待機は残り、後から防御を使えばその吸収分で反撃できる", () => {
     let s = mana(setup(side), ["blue", "yellow", "red", "red", "blue"]);
     s = use(use(s, "intercept"), "barrierRelease");
