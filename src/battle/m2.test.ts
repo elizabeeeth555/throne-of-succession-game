@@ -37,8 +37,8 @@ describe("M2カードと選択合法性", () => {
     expect(deckOf(s)[2].damage).toBe(14);
     expect(deckOf(s, "boss")[1].damage).toBe(12);
     expect(styleDeck("護")[2]).toMatchObject({
-      cost: ["blue", "red"],
-      barrier: 4,
+      cost: ["blue", "any"],
+      barrier: 6,
       counter: 8,
     });
     expect(Object.values(STYLES).every((d) => d.length === 5)).toBe(true);
@@ -124,10 +124,10 @@ describe("M2カードと選択合法性", () => {
   });
   it("盾打は使用前バリアを参照し、迎撃上限は強化しない", () => {
     let s = setup("護");
-    s.player.mana = tokens(["blue", "red", "blue"]);
+    s.player.mana = tokens(["blue", "yellow", "red"]);
     s.player.amp = true;
     s = play(s, index("intercept", s), [100, 101]);
-    expect(s.player.barrier).toBe(10);
+    expect(s.player.barrier).toBe(12);
     expect(s.player.counter).toBe(8);
     s.player.barrier = 6;
     s.player.amp = true;

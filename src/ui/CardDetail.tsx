@@ -12,7 +12,10 @@ export function effectDescription(card: Card): string {
     return `次に使用するカード1枚が持つ正のダメージ値・バリア値に＋${RULES.amplification}する。反撃上限は強化しない。次のカードに適用すると解除され、未使用ならターン終了時に失効する。`;
   }
   if (card.counter > 0) {
-    return `バリア${card.barrier}を獲得する。自分の全バリアが吸収した通常攻撃ダメージを、累計${card.counter}まで反撃する。反撃にも相手のバリアが作用し、反撃による反撃は発生しない。バリアと反撃待機は次の自ターン開始時に失効する。`;
+    const counterEffect = card.counterIgnoresBarrier
+      ? "反撃は相手のバリアを消費せずHPへ直接適用し、"
+      : "反撃にも相手のバリアが作用し、";
+    return `バリア${card.barrier}を獲得する。自分の全バリアが吸収した通常攻撃ダメージを、累計${card.counter}まで反撃する。${counterEffect}反撃による反撃は発生しない。バリアと反撃待機は次の自ターン開始時に失効する。`;
   }
   if (card.damage > 0) return `${card.damage}ダメージを与える。`;
   return `バリア${card.barrier}を獲得する。次の自ターン開始時に失効する。`;

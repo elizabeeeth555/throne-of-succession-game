@@ -202,7 +202,13 @@ export function play(
     const absorbed = damage(enemy, baseDamage + bonus);
     const reflected = Math.min(absorbed, enemy.counter);
     enemy.counter -= reflected;
-    damage(f, reflected);
+    // 固定デッキの反撃定義でM1/M2を区別し、攻撃者の流派では判定しない。
+    // 反撃は通常攻撃の解決へ戻さず、どちらの方式でも再反撃を発生させない。
+    const ignoresBarrier = deckOf(n, opponent(n.turn)).some(
+      (card) => card.counter > 0 && card.counterIgnoresBarrier,
+    );
+    if (ignoresBarrier) f.hp = Math.max(0, f.hp - reflected);
+    else damage(f, reflected);
     note(n, `吸収 ${absorbed} / 反撃 ${reflected}`);
   }
   f.amp = c.id === "amplify";
