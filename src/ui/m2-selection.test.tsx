@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { Children, createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StyleDetail } from "./StyleDetail";
@@ -6,6 +6,30 @@ import { ManaPanel } from "./ManaPanel";
 import { createBattle } from "../battle";
 import { STYLES, type Style } from "../battle/rules";
 import { bagCounts } from "../run";
+
+it.each(["player", "boss"] as const)(
+  "%sの保存マナID=1と2枠目の空欄はReactキーが重複しない",
+  (side) => {
+    const state = createBattle(1);
+    state[side].pool = [{ id: 1, color: "red", old: false }];
+    function checkKeys(node: ReactNode): number {
+      if (!isValidElement<{ className?: string; children?: ReactNode }>(node))
+        return 0;
+      const children = Children.toArray(node.props.children);
+      if (node.props.className === "slots pool-slots") {
+        const keys = children.filter(isValidElement).map((child) => child.key);
+        expect(keys).toHaveLength(2);
+        expect(new Set(keys).size).toBe(2);
+        return 1;
+      }
+      return children.reduce<number>(
+        (count, child) => count + checkKeys(child),
+        0,
+      );
+    }
+    expect(checkKeys(ManaPanel({ state, side }))).toBe(1);
+  },
+);
 
 describe.each(Object.keys(STYLES) as Style[])("%sの詳細画面", (style) => {
   it("5枚、袋2択と正確な個数、確定・戻るを表示する", () => {

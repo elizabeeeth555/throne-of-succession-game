@@ -30,9 +30,9 @@ export function ManaPanel({ state, side }: Props) {
         <div className="slots current-slots" aria-label={side === "boss" && state.turn === "player" ? "次回抽選予告" : "抽選済み使用可能マナ"}>
           {drawn.map((mana, index) =>
             mana ? (
-              <ManaOrb key={mana.id} mana={mana} />
+              <ManaOrb key={`mana-${mana.id}`} mana={mana} />
             ) : (
-              <span className="empty" key={index} />
+              <span className="empty" key={`empty-${index}`} />
             ),
           )}
         </div>
@@ -67,9 +67,9 @@ export function ManaPanel({ state, side }: Props) {
             {Array.from({ length: RULES.pool }, (_, index) => {
               const mana = pool[index];
               return mana ? (
-                <ManaOrb key={mana.id} mana={mana} />
+                <ManaOrb key={`mana-${mana.id}`} mana={mana} />
               ) : (
-                <span className="empty" key={index} />
+                <span className="empty" key={`empty-${index}`} />
               );
             })}
           </div>

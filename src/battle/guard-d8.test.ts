@@ -89,14 +89,14 @@ describe.each(["player", "boss"] as Side[])("%sのM2迎撃", (side) => {
       s = finishDrawing(endTurn(s, []));
       const attacker = foe(side),
         base = attacker === "player" ? 100 : 200;
-      s = mana(s, ["blue", "blue", "red", "red"]);
+      s = mana(s, ["blue", "blue", "red", "red", "red"]);
       s = use(s, "intercept", [base, base + 1]);
       s = use(s, "slash", [base + 2]);
       expect(s[attacker]).toMatchObject({ hp: 34, barrier: 6, counter: 8 });
       expect(s[side]).toMatchObject({ hp: 40, barrier: 6, counter: 2 });
-      s = use(s, "shieldStrike", [base + 3]); // バリア6なら7ダメージ、残る吸収6のうち反撃は2だけ。
-      expect(s[attacker]).toMatchObject({ hp: 32, barrier: 6, counter: 8 });
-      expect(s[side]).toMatchObject({ hp: 39, barrier: 0, counter: 0 });
+      s = use(s, "barrierRelease", [base + 3, base + 4]); // バリア6を全消費して攻撃。残る反撃は2だけ。
+      expect(s[attacker]).toMatchObject({ hp: 32, barrier: 0, counter: 8 });
+      expect(s[side]).toMatchObject({ hp: 40, barrier: 0, counter: 0 });
     },
   );
   it("攻撃されなければ反撃せず、バリアと待機は次の自ターン開始時に失効する", () => {
@@ -107,32 +107,27 @@ describe.each(["player", "boss"] as Side[])("%sのM2迎撃", (side) => {
     expect(s[side]).toMatchObject({ hp: 40, barrier: 0, counter: 0 });
     expect(s[foe(side)].hp).toBe(40);
   });
-  it("増幅迎撃はバリア12・上限8、盾打はバリア計算後に＋6して消費しない", () => {
-    let s = mana(setup(side), ["yellow", "yellow", "blue", "blue", "red"]);
-    const base = side === "player" ? 100 : 200;
-    s = use(s, "amplify", [base, base + 1]);
-    s = use(s, "intercept", [base + 2, base + 3]);
-    expect(s[side]).toMatchObject({ barrier: 12, counter: 8, amp: false });
-    const plain = use(s, "shieldStrike", [base + 4]);
-    expect(plain[foe(side)].hp).toBe(30); // 4 + 12/2
-    s[side].amp = true;
-    const amplified = use(s, "shieldStrike", [base + 4]);
-    expect(amplified[foe(side)].hp).toBe(24);
-    expect(amplified[side]).toMatchObject({
-      barrier: 12,
+  it("迎撃のバリアを護壁解放で全消費しても反撃待機を解除しない", () => {
+    let s = mana(setup(side), ["blue", "blue", "red", "red"]);
+    s = use(s, "intercept");
+    expect(s[side]).toMatchObject({ barrier: 6, counter: 8 });
+    s = use(s, "barrierRelease");
+    expect(s[foe(side)].hp).toBe(34);
+    expect(s[side]).toMatchObject({
+      barrier: 0,
       counter: 8,
-      amp: false,
+      counterIgnoresBarrier: true,
     });
   });
-  it("盾打は赤1のみで使用でき、端数切り捨て・0バリアの基本4を維持する", () => {
-    let s = mana(setup(side), ["red"]);
-    expect(canPlay(s, index(s, "shieldStrike"))).toBe(true);
-    expect(use(s, "shieldStrike")[foe(side)].hp).toBe(36);
+  it("護壁解放は赤2で使用し、0バリアなら0、バリア7なら7ダメージ", () => {
+    let s = mana(setup(side), ["red", "red"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(true);
+    expect(use(s, "barrierRelease")[foe(side)].hp).toBe(40);
     s[side].barrier = 7;
-    expect(use(s, "shieldStrike")[foe(side)].hp).toBe(33);
-    s = mana(s, ["blue"]);
-    expect(canPlay(s, index(s, "shieldStrike"))).toBe(false);
-    expect(use(s, "shieldStrike")).toBe(s);
+    expect(use(s, "barrierRelease")[foe(side)].hp).toBe(33);
+    s = mana(s, ["red", "blue"]);
+    expect(canPlay(s, index(s, "barrierRelease"))).toBe(false);
+    expect(use(s, "barrierRelease")).toBe(s);
   });
 });
 
@@ -180,14 +175,14 @@ it("吸収が0なら待機があっても反撃は発生しない", () => {
   expect(s.player).toMatchObject({ hp: 34, counter: 8 });
 });
 
-it("護を継承したボスAIは赤の盾打で合法に勝利し、反撃の貫通も共通エンジンで評価する", () => {
-  const s = mana(setup("boss"), ["red"]);
-  s.boss.barrier = 6;
+it("護を継承したボスAIは赤2の護壁解放で合法に勝利し、反撃の貫通も共通エンジンで評価する", () => {
+  const s = mana(setup("boss"), ["red", "red"]);
+  s.boss.barrier = 7;
   s.player.hp = 7;
   const r = searchBossAction(s);
   expect(r.action).toMatchObject({
-    cardIndex: index(s, "shieldStrike"),
-    manaIds: [200],
+    cardIndex: index(s, "barrierRelease"),
+    manaIds: [200, 201],
   });
   expect(r.transitions).toBeLessThanOrEqual(AI_SEARCH_LIMITS.maxTransitions);
   expect(bossStep(s).result).toBe("boss");
@@ -204,7 +199,7 @@ it("護を継承したボスAIは赤の盾打で合法に勝利し、反撃の�
   expect(bossStep(risky).turn).toBe("player");
   expect(
     [...legalCardActions(mana(setup("boss"), ["blue"]))].some(
-      (a) => a.cardIndex === index(s, "shieldStrike"),
+      (a) => a.cardIndex === index(s, "barrierRelease"),
     ),
   ).toBe(false);
 });

@@ -36,7 +36,7 @@ it.each(["player", "boss"] as const)(
 
 describe("D-8の共通カード表示", () => {
   it.each(["player", "boss"] as const)(
-    "%sの盾打は赤1・赤枠、迎撃は青＋任意・青枠",
+    "%sの護壁解放は赤2・赤枠、迎撃は青＋任意・青枠",
     (side) => {
       const state = createBattle(7);
       state[side].deck = styleDeck("護");
@@ -50,10 +50,10 @@ describe("D-8の共通カード表示", () => {
         }),
       );
       const shield = html.match(
-        /<button[^>]*class="[^"]*shieldStrike[^>]*>.*?<\/button>/,
+        /<button[^>]*class="[^"]*barrierRelease[^>]*>.*?<\/button>/,
       )![0];
-      expect(shield).toContain("shieldStrike red");
-      expect(shield).toContain("<span>赤</span>");
+      expect(shield).toContain("barrierRelease red");
+      expect(shield).toContain("<span>赤＋赤</span>");
       const intercept = html.match(
         /<button[^>]*class="[^"]*intercept[^>]*>.*?<\/button>/,
       )![0];
@@ -65,7 +65,7 @@ describe("D-8の共通カード表示", () => {
   it("詳細・流派一覧は貫通反撃と赤コストを表示し、M1の説明は維持する", () => {
     const deck = styleDeck("護");
     for (const card of deck.filter((c) =>
-      ["intercept", "shieldStrike"].includes(c.id),
+      ["intercept", "barrierRelease", "barrierExtension"].includes(c.id),
     )) {
       const html = renderToStaticMarkup(
         createElement(CardDetail, {
@@ -83,9 +83,17 @@ describe("D-8の共通カード表示", () => {
         expect(html).toContain("累計8");
         expect(html).toContain("反撃による反撃は発生しない");
         expect(html).toContain("次の自ターン開始時に失効");
-      } else {
-        expect(html).toContain('aria-label="赤マナ1個"');
+        expect(html).toContain("結界展延で持ち越す場合を除き");
+      } else if (card.id === "barrierRelease") {
+        expect(html.match(/aria-label="赤マナ1個"/g)).toHaveLength(2);
         expect(html).not.toContain('aria-label="青マナ1個"');
+        expect(html).toContain("バリア0なら0ダメージ");
+        expect(html).toContain("上限なし");
+      } else {
+        expect(html).toContain('aria-label="黄マナ1個"');
+        expect(html).toContain("次の相手ターン終了時");
+        expect(html).toContain("迎撃待機は延長しない");
+        expect(html).toContain("次の自ターンで再使用");
       }
     }
     const list = renderToStaticMarkup(
@@ -97,23 +105,27 @@ describe("D-8の共通カード表示", () => {
         onBack: noop,
       }),
     );
-    expect(list).toContain('class="card shieldStrike red"');
+    expect(list).toContain('class="card barrierRelease red"');
+    expect(list).toContain('class="card barrierExtension yellow"');
+    expect(list).not.toContain("盾打");
+    expect(list).not.toContain("<h2>増幅</h2>");
     expect(list).toContain("相手のバリアを消費せずHPへ直接適用");
     const m1 = effectDescription(CARDS.find((c) => c.id === "intercept")!);
     expect(m1).toContain("バリア8");
     expect(m1).toContain("反撃にも相手のバリアが作用し、");
     expect(m1).not.toContain("直接適用");
   });
-  it("青＋黄を選べる迎撃UIと赤1の盾打UIは、閲覧で戦闘を変更しない", () => {
+  it("青＋黄を選べる迎撃UIと赤2の護壁解放UIは、閲覧で戦闘を変更しない", () => {
     const state = createBattle(7);
     state.player.deck = styleDeck("護");
     state.player.mana = [
       { id: 100, color: "blue", old: false },
       { id: 101, color: "yellow", old: true },
       { id: 102, color: "red", old: false },
+      { id: 103, color: "red", old: false },
     ];
     const before = structuredClone(state);
-    for (const index of [2, 3]) {
+    for (const index of [2, 3, 4]) {
       const html = renderToStaticMarkup(
         createElement(EffectDialog, {
           state,
@@ -131,3 +143,33 @@ describe("D-8の共通カード表示", () => {
     expect(state).toEqual(before);
   });
 });
+
+it.each(["player", "boss"] as const)(
+  "%sの展延待機は既存のバリア・迎撃残量と独立して表示し、専用ゲージを増やさない",
+  (side) => {
+    const state = createBattle(7);
+    state[side].deck = styleDeck("護");
+    state[side].barrier = 16;
+    state[side].counter = 8;
+    const view = () =>
+      renderToStaticMarkup(
+        createElement(BattlePanel, {
+          state,
+          side,
+          active: false,
+          dialogOpen: false,
+          onOpenDialog: noop,
+          onInspect: noop,
+        }),
+      );
+    expect(view()).not.toContain("展延待機");
+    state[side].barrierCarry = true;
+    const html = view();
+    expect(html).toContain("バリア 16 · 迎撃残量 8");
+    expect(html).toContain("展延待機");
+    expect(html).toContain("迎撃待機は延長しない");
+    expect(html.match(/<meter/g)).toHaveLength(1);
+    state[side].barrierCarry = false;
+    expect(view()).not.toContain("展延待機");
+  },
+);

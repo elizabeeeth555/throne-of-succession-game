@@ -15,6 +15,8 @@ export interface Fighter {
   ignition?: boolean;
   hp: number;
   barrier: number;
+  /** 次の自ターン開始時だけ残バリアを維持する権利。迎撃待機は延長しない。 */
+  barrierCarry?: boolean;
   counter: number;
   /** 発動済みの反撃待機の属性。省略された従来状態は通常反撃として扱う。 */
   counterIgnoresBarrier?: boolean;

@@ -101,15 +101,26 @@ export const M2_CARDS: readonly Card[] = [
       "3ダメージ。次カードで支払った赤マナ1個を返却。赤なしでも待機を消費。ターン終了で失効。",
   },
   {
-    id: "shieldStrike",
-    name: "盾打",
-    cost: ["red"],
-    damage: 4,
+    id: "barrierRelease",
+    name: "護壁解放",
+    cost: ["red", "red"],
+    damage: 0,
     barrier: 0,
     counter: 0,
-    icon: "⚒",
+    icon: "✹",
     description:
-      "4＋使用直前のバリアの半分（切捨て）のダメージ。バリアは消費しない。",
+      "自分の現在バリアをすべて消費し、その量と同じダメージを与える。上限なし。バリア0なら0ダメージ。敵のバリアは通常どおり適用。迎撃待機は解除しない。",
+  },
+  {
+    id: "barrierExtension",
+    name: "結界展延",
+    cost: ["yellow"],
+    damage: 0,
+    barrier: 4,
+    counter: 0,
+    icon: "◇",
+    description:
+      "バリア4を獲得。次の相手ターン終了時に残った全バリアを次の自ターンへ1回だけ持ち越す。0なら持ち越さない。防御・迎撃のバリアも対象。迎撃待機は延長しない。さらに持ち越すには次の自ターンで再使用する。",
   },
   {
     id: "tune",
@@ -147,7 +158,7 @@ export const M2_CARDS: readonly Card[] = [
 ];
 export const STYLES = {
   力: ["slash", "guard", "heavy", "ignite", "amplify"],
-  護: ["slash", "guard", "intercept", "shieldStrike", "amplify"],
+  護: ["slash", "guard", "intercept", "barrierRelease", "barrierExtension"],
   技: ["slash", "guard", "tune", "deprive", "branch"],
 } as const;
 export type Style = keyof typeof STYLES;

@@ -5,6 +5,7 @@ import type { Battle, Color, Fighter, Mana, Side, EffectChoice } from "./types";
 const fighter = (): Fighter => ({
   hp: RULES.hp,
   barrier: 0,
+  barrierCarry: false,
   counter: 0,
   counterIgnoresBarrier: false,
   amp: false,
@@ -22,7 +23,14 @@ function note(s: Battle, message: string) {
 }
 function begin(s: Battle, side: Side) {
   const f = s[side];
-  f.barrier = 0;
+  // 相手ターン終了と同時に始まる自ターンで1回だけ消費する。0でも権利は残さない。
+  if (!f.barrierCarry) f.barrier = 0;
+  else if (f.barrier > 0)
+    note(
+      s,
+      `${side === "player" ? "自分" : "ボス"}：展延でバリア${f.barrier}を持ち越し`,
+    );
+  f.barrierCarry = false;
   f.counter = 0;
   f.counterIgnoresBarrier = false;
   f.amp = false;
@@ -163,7 +171,15 @@ export function play(
   const returned: Mana[] = [],
     added: Mana[] = [],
     destroyed: Mana[] = [];
-  if (c.id === "shieldStrike") baseDamage += Math.floor(f.barrier / 2);
+  if (c.id === "barrierRelease") {
+    baseDamage = f.barrier;
+    f.barrier = 0;
+    note(
+      n,
+      `${n.turn === "player" ? "自分" : "ボス"}：バリア${baseDamage}を全消費、基礎ダメージ${baseDamage}`,
+    );
+  }
+  if (c.id === "barrierExtension") f.barrierCarry = true;
   if (c.id === "branch") {
     const any = paid.find((m) => m.color !== "yellow")?.color ?? "yellow";
     baseDamage = any === "red" ? 9 : any === "yellow" ? 4 : 0;
@@ -276,7 +292,10 @@ export function finishDrawing(s: Battle): Battle {
 export function bossManaSlots(s: Battle): (Mana | undefined)[] {
   const tokens =
     s.turn === "player" ? s.boss.drawn : s.boss.mana.filter((m) => !m.old);
-  return Array.from({ length: Math.max(RULES.draw, tokens.length) }, (_, i) => tokens[i]);
+  return Array.from(
+    { length: Math.max(RULES.draw, tokens.length) },
+    (_, i) => tokens[i],
+  );
 }
 
 export function deckOf(s: Battle, side: Side = s.turn): readonly Card[] {
