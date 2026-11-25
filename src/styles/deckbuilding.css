@@ -539,3 +539,43 @@
     height: clamp(106px, 29dvh, 138px);
   }
 }
+
+
+/* M2-016: 交換元選択画面は候補を1枚だけ表示するため、効果を省略せず全文見せる。 */
+.deck-exchange--reworked .exchange-featured .exchange-offer-select {
+  padding-right: clamp(12px, 2vw, 22px);
+  padding-bottom: 56px; /* 右下の詳細ボタンと効果本文が重ならない余白 */
+}
+
+.deck-exchange--reworked .exchange-featured .exchange-effect {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+@media (max-height: 680px) and (orientation: portrait) {
+  .deck-exchange--reworked .exchange-featured .exchange-offer-select {
+    padding: 6px 10px 52px;
+  }
+
+  .deck-exchange--reworked .exchange-featured .exchange-effect {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+}
+
+/* 横向きの極端に低い画面はボタンを優先し、全文を詳細モーダルで読めるようにする。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .deck-exchange--reworked .exchange-featured .exchange-offer-select {
+    padding: 6px 92px 6px 10px;
+  }
+
+  .deck-exchange--reworked .exchange-featured .exchange-effect {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
