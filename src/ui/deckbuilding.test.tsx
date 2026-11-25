@@ -8,6 +8,7 @@ import { StyleDetail } from "./StyleDetail";
 import { newRun, chooseStyle, previewStyle } from "../run";
 import { createBattle } from "../battle/engine";
 import { BUILDING_CARDS } from "../battle/buildingRules";
+import { effectDescription } from "./CardDetail";
 const noop = () => {};
 it("交換画面1は候補を先に表示し、デッキは詳細用、独立操作は獲得しないだけになる", () => {
   const run = chooseStyle(previewStyle(newRun(45, true), "護"), "護");
@@ -26,10 +27,38 @@ it("交換画面1は候補を先に表示し、デッキは詳細用、独立操
   expect(html).not.toContain("キャンセル");
   expect(html).not.toMatch(/<button[^>]*>確定<\/button>/);
   expect(html).not.toContain("入れ替える");
-  expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(8);
+  expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(5);
+  expect(html).not.toContain("exchange-offer-detail");
   expect(html).not.toContain("exchange-deck-detail");
   expect(html).not.toContain("所属");
   expect(html).not.toContain("流派属性");
+  expect(onExchange).not.toHaveBeenCalled();
+  expect(onSkip).not.toHaveBeenCalled();
+  expect(run).toEqual(before);
+});
+
+it.each(BUILDING_CARDS)("$nameの獲得候補は本体で選択でき、全文の元データとコストを省略せず保持する", (card) => {
+  const original = chooseStyle(previewStyle(newRun(45, true), "力"), "力");
+  const run = {
+    ...original,
+    offered: [card.id],
+    champion: {
+      ...original.champion!,
+      deck: BUILDING_CARDS.filter((c) => c.id !== card.id).slice(0, 5),
+    },
+  };
+  const before = structuredClone(run);
+  const onExchange = vi.fn(), onSkip = vi.fn();
+  const html = renderToStaticMarkup(
+    createElement(DeckExchange, { run, onExchange, onSkip }),
+  );
+  const offer = html.slice(html.indexOf('<article class="exchange-offer '), html.indexOf('<section class="exchange-deck"'));
+  const effect = renderToStaticMarkup(createElement("span", null, effectDescription(card))).slice(6, -7);
+  expect(offer).toContain(effect);
+  expect(offer).toContain(`${card.name}を獲得候補に選ぶ`);
+  expect(offer.match(/class="cost-orb /g)).toHaveLength(card.cost.length);
+  expect(offer).not.toContain('aria-haspopup="dialog"');
+  expect(offer).not.toContain("exchange-offer-detail");
   expect(onExchange).not.toHaveBeenCalled();
   expect(onSkip).not.toHaveBeenCalled();
   expect(run).toEqual(before);
