@@ -1,7 +1,7 @@
 import { RULES } from "./rules";
 import { canPlay, deckOf, endTurn, finishDrawing, play } from "./engine";
 import { legalCardActions, type CardAction } from "./legalActions";
-import type { Battle, Fighter, Color } from "./types";
+import type { Battle, Fighter, ManaColor } from "./types";
 
 // 現在の5枚・最大5マナの全構成を計測し、この範囲を十分に覆う暫定値とする。
 // 経過時間ではなく仕事量で打ち切るため、同じ入力で結果が再現できる。
@@ -42,6 +42,19 @@ function stateKey(s: Battle) {
   });
 }
 
+// 公開された補充構成と印字コストだけを見る。次回の抽選結果は使わない。
+function refillUtility(f: Fighter) {
+  const bag = f.refillBag ?? f.initialBag ?? [];
+  return (f.deck ?? [])
+    .flatMap((c) => c.cost)
+    .filter((c) => c !== "any")
+    .reduce(
+      (value, color) =>
+        value + Math.sqrt(bag.filter((c) => c === color).length),
+      0,
+    );
+}
+
 function scoreState(initial: Battle, candidate: Battle): number {
   if (candidate.result === "boss") return Infinity;
   if (candidate.result === "player") return -Infinity;
@@ -71,7 +84,32 @@ function scoreState(initial: Battle, candidate: Battle): number {
     (carriedAfter - carriedBefore) * 0.5 +
     candidate.boss.mana.length * 0.1 +
     opportunities * 0.05 +
-    (initial.player.pool.length - candidate.player.pool.length) * 2
+    (initial.player.pool.length - candidate.player.pool.length) * 2 +
+    (initial.boss.building ? buildingScore(initial, candidate) : 0)
+  );
+}
+
+function buildingScore(initial: Battle, candidate: Battle) {
+  return (
+    ((candidate.boss.amp ? 1 : 0) - (initial.boss.amp ? 1 : 0)) * 2 +
+    ((candidate.boss.zanshinBonus ?? 0) - (initial.boss.zanshinBonus ?? 0)) *
+      0.5 +
+    (Number(!!candidate.boss.zanshinPending) -
+      Number(!!initial.boss.zanshinPending)) *
+      candidate.boss.counter *
+      0.25 +
+    (Number(!!candidate.boss.parryPending) -
+      Number(!!initial.boss.parryPending)) *
+      0.5 +
+    (candidate.player.bag.filter((c) => c === "bomb").length -
+      initial.player.bag.filter((c) => c === "bomb").length) *
+      2 +
+    (candidate.boss.bag.filter((c) => c === "white").length -
+      initial.boss.bag.filter((c) => c === "white").length) +
+    (initial.boss.bag.filter((c) => c === "bomb").length -
+      candidate.boss.bag.filter((c) => c === "bomb").length) *
+      2 +
+    (refillUtility(candidate.boss) - refillUtility(initial.boss)) * 0.5
   );
 }
 
@@ -100,9 +138,25 @@ export function searchBossAction(
   const depthLimit = Number.isFinite(limits.maxDepth)
     ? Math.max(1, Math.floor(limits.maxDepth))
     : AI_SEARCH_LIMITS.maxDepth;
-  const seen = new Set([stateKey(state)]);
+  // 実戦の乱数は探索に渡さない。確率効果は公開袋を使う代表結果で近似する。
+  const publicState =
+    state.player.building || state.boss.building
+      ? structuredClone(state)
+      : state;
+  if (publicState !== state) {
+    publicState.seed = 0;
+    for (const side of ["player", "boss"] as const) {
+      const f = publicState[side];
+      const entries = f.bag
+        .map((color, i) => ({ color, slot: f.bagSlots?.[i] ?? i }))
+        .sort((a, b) => a.color.localeCompare(b.color));
+      f.bag = entries.map((e) => e.color);
+      f.bagSlots = entries.map((e) => e.slot);
+    }
+  }
+  const seen = new Set([stateKey(publicState)]);
   const stack: Frame[] = [
-    { state, depth: 0, actions: legalCardActions(state) },
+    { state: publicState, depth: 0, actions: legalCardActions(publicState) },
   ];
   // 反復DFSでカード順序・支払い集合を一緒に辿る。勝利と通常評価に別の経路を作らない。
   while (stack.length) {
@@ -124,9 +178,18 @@ export function searchBossAction(
       (card.id === "branch" &&
         action.manaIds.every(
           (id) =>
-            frame.state.boss.mana.find((m) => m.id === id)?.color === "yellow",
+            (frame.state.boss.mana.find((m) => m.id === id)?.color === "white"
+              ? action.options?.whiteColors?.[id]
+              : frame.state.boss.mana.find((m) => m.id === id)?.color) ===
+            "yellow",
         ));
-    const simulation = hiddenDraw ? { ...frame.state, seed: 0 } : frame.state;
+    const simulation = hiddenDraw
+      ? {
+          ...frame.state,
+          seed: 0,
+          boss: { ...frame.state.boss, bag: ["red" as const], bagSlots: [0] },
+        }
+      : frame.state;
     const candidate = play(
       simulation,
       action.cardIndex,
@@ -143,6 +206,9 @@ export function searchBossAction(
         (m) => !unknownIds.includes(m.id),
       );
       candidate.boss.bag = [...frame.state.boss.bag];
+      candidate.boss.bagSlots = frame.state.boss.bagSlots
+        ? [...frame.state.boss.bagSlots]
+        : undefined;
       candidate.seed = frame.state.seed;
       candidate.nextId = frame.state.nextId;
     }
@@ -176,19 +242,46 @@ export function searchBossAction(
       actions: legalCardActions(candidate),
     });
   }
+  if (
+    result.action &&
+    deckOf(state)[result.action.cardIndex].id === "reorganize"
+  ) {
+    // カードを選んだ後でのみ実際の提示候補を開示し、その中の合法な対象を選ぶ。
+    const candidates = [...legalCardActions(state)].filter(
+      (a) =>
+        a.cardIndex === result.action!.cardIndex &&
+        a.manaIds.join() === result.action!.manaIds.join(),
+    );
+    result.action = candidates.sort(
+      (a, b) => reorganizationValue(state, b) - reorganizationValue(state, a),
+    )[0];
+  }
   return result;
+}
+function reorganizationValue(s: Battle, action: CardAction) {
+  const next = play(s, action.cardIndex, action.manaIds, action.options);
+  if (next === s) return -Infinity;
+  return (
+    refillUtility(next.boss) -
+    next.boss.bag.filter((c) => c === "bomb").length * 2 +
+    next.boss.bag.filter((c) => c === "white").length
+  );
 }
 
 export function bossStep(s: Battle): Battle {
   if (s.turn !== "boss" || s.result) return s;
   if (s.phase === "drawing") return finishDrawing(s);
   const { action } = searchBossAction(s);
-  // 探索時に選んだ物理IDをそのまま共通エンジンへ渡す。再度の自動支払いはしない。
-  if (action) return play(s, action.cardIndex, action.manaIds, action.options);
-  const priority: Color[] =
+  if (action) {
+    // 実戦状態での合法性は共通エンジンに再検証させ、支払いID・対象をそのまま適用する。
+    const next = play(s, action.cardIndex, action.manaIds, action.options);
+    if (next !== s) return next;
+    // 候補の不一致等で拒否されても同じ操作を繰り返さず、通常の保存・終了へ進む。
+  }
+  const priority: ManaColor[] =
     s.boss.hp <= RULES.hp / 2
-      ? ["blue", "red", "yellow"]
-      : ["red", "yellow", "blue"];
+      ? ["white", "blue", "red", "yellow", "bomb"]
+      : ["white", "red", "yellow", "blue", "bomb"];
   const ids = s.boss.mana
     .filter((m) => !m.old)
     .sort((a, b) => priority.indexOf(a.color) - priority.indexOf(b.color))

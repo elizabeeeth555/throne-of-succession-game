@@ -6,6 +6,8 @@ import {
   type Card,
   type Style,
 } from "./battle/rules";
+import { buildingDeck } from "./battle/buildingRules";
+import { offerCards, validDeck } from "./deckbuilding";
 import type { Battle, Color } from "./battle/types";
 export const NAMES = [
   "ヴァーン",
@@ -26,12 +28,16 @@ export const NAMES = [
   "アヴァン",
 ];
 export interface Person {
+  building?: boolean;
   name: string;
   style?: Style;
   deck: readonly Card[];
   initialBag: Color[];
 }
 export interface Run {
+  building?: boolean;
+  offered?: string[];
+  exchangesLeft?: number;
   king: Person;
   hero: string;
   used: string[];
@@ -39,7 +45,7 @@ export interface Run {
   selectedStyle?: Style;
   wins: number;
   seed: number;
-  phase: "select" | "detail" | "battle" | "inherit" | "end";
+  phase: "select" | "detail" | "exchange" | "battle" | "inherit" | "end";
   champion?: Person;
   result?: Battle["result"];
 }
@@ -75,8 +81,9 @@ export function backToStyles(run: Run): Run {
     ? { ...run, phase: "select", selectedStyle: undefined }
     : run;
 }
-export function newRun(seed: number): Run {
+export function newRun(seed: number, building = false): Run {
   return {
+    ...(building ? { building: true } : {}),
     king: {
       name: "バドラー",
       deck: CARDS,
@@ -102,21 +109,30 @@ export function chooseStyle(
     !BAG_CHOICES.includes(choice)
   )
     return run;
-  return {
+  const next: Run = {
     ...run,
-    phase: "battle",
+    phase: run.building ? "exchange" : "battle",
+    ...(run.building ? { exchangesLeft: 2 } : {}),
     selectedStyle: undefined,
     usedStyles: [...run.usedStyles, style],
     champion: {
       name: run.hero,
       style,
-      deck: styleDeck(style),
+      deck: run.building ? buildingDeck(style) : styleDeck(style),
+      ...(run.building ? { building: true } : {}),
       initialBag: initialBag(style, choice),
     },
   };
+  return run.building ? offerCards(next) : next;
 }
 export function settleRun(run: Run, result: Battle["result"]): Run {
-  if (run.phase !== "battle" || !result) return run;
+  if (
+    run.phase !== "battle" ||
+    !result ||
+    !run.champion ||
+    !validDeck(run.champion.deck)
+  )
+    return run;
   if (result !== "player" || run.wins === 2)
     return {
       ...run,
@@ -138,7 +154,9 @@ export function settleRun(run: Run, result: Battle["result"]): Run {
   };
 }
 export function nextHero(run: Run): Run {
-  return run.phase === "inherit"
+  return run.phase === "inherit" &&
+    !!run.champion &&
+    validDeck(run.champion.deck)
     ? { ...run, king: run.champion!, phase: "select", champion: undefined }
     : run;
 }

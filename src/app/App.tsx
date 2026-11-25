@@ -1,3 +1,7 @@
+import { DeckExchange } from "../ui/DeckExchange";
+import { exchangeCard, skipExchange } from "../deckbuilding";
+import { buildingDeck } from "../battle/buildingRules";
+import "../styles/deckbuilding.css";
 import { StyleDetail } from "../ui/StyleDetail";
 import {
   newRun,
@@ -8,7 +12,7 @@ import {
   backToStyles,
   canChooseStyle,
 } from "../run";
-import { STYLES, styleDeck, type Style } from "../battle/rules";
+import { STYLES, type Style } from "../battle/rules";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { collector } from "../telemetry/remote/browser";
 import { REMOTE_PREFIX } from "../telemetry/remote/collector";
@@ -20,9 +24,9 @@ import "../styles/m2.css";
 
 export function App() {
   const [screen, setScreen] = useState<
-    "top" | "select" | "detail" | "battle" | "result"
+    "top" | "select" | "detail" | "exchange" | "battle" | "result"
   >("top");
-  const [run, setRun] = useState(() => newRun(Date.now()));
+  const [run, setRun] = useState(() => newRun(Date.now(), true));
   const [settings, setSettings] = useState(false);
   const [initialAgreement, setInitialAgreement] = useState(false);
   const [ready, setReady] = useState(false);
@@ -58,7 +62,7 @@ export function App() {
           canStart={ready && state.answered}
           onStart={() => {
             if (ready && state.answered) {
-              setRun(newRun(Date.now()));
+              setRun(newRun(Date.now(), true));
               setScreen("select");
             }
           }}
@@ -84,7 +88,7 @@ export function App() {
               }}
             >
               {style}：
-              {styleDeck(style)
+              {buildingDeck(style)
                 .map((c) => c.name)
                 .join("・")}
             </button>
@@ -93,6 +97,7 @@ export function App() {
       ) : screen === "detail" ? (
         <StyleDetail
           style={run.selectedStyle!}
+          building
           hero={run.hero}
           canConfirm={canChooseStyle(run, run.selectedStyle!)}
           onBack={() => {
@@ -103,8 +108,23 @@ export function App() {
             const next = chooseStyle(run, run.selectedStyle!, choice);
             if (next !== run) {
               setRun(next);
-              setScreen("battle");
+              setScreen(next.phase === "exchange" ? "exchange" : "battle");
             }
+          }}
+        />
+      ) : screen === "exchange" ? (
+        <DeckExchange
+          key={`${run.wins}-${run.exchangesLeft}`}
+          run={run}
+          onExchange={(incoming, outgoing) => {
+            const next = exchangeCard(run, incoming, outgoing);
+            setRun(next);
+            if (next.phase === "battle") setScreen("battle");
+          }}
+          onSkip={() => {
+            const next = skipExchange(run);
+            setRun(next);
+            if (next.phase === "battle") setScreen("battle");
           }}
         />
       ) : screen === "result" ? (

@@ -20,13 +20,26 @@ const actorState = (f: Fighter) => ({
   counter: f.counter,
   amp: f.amp,
   ...(f.deck ? { ignition: !!f.ignition } : {}),
+  ...(f.building
+    ? {
+        amp_multiplier: f.ampMultiplier ?? null,
+        amp_turns: f.ampTurns ?? 0,
+        zanshin_pending: !!f.zanshinPending,
+        zanshin_bonus: f.zanshinBonus ?? 0,
+        parry_pending: !!f.parryPending,
+        parry_triggered: !!f.parryTriggered,
+        barrier_carry: !!f.barrierCarry,
+      }
+    : {}),
 });
 const publicBags = (s: Battle) =>
   Object.fromEntries(
     (["player", "boss"] as const).map((side) => [
       side,
       Object.fromEntries(
-        COLORS.map((color) => [
+        (s.player.building || s.boss.building
+          ? [...COLORS, "white", "bomb"]
+          : COLORS).map((color) => [
           color,
           s[side].bag.filter((c) => c === color).length,
         ]),
@@ -56,6 +69,8 @@ export interface Payloads {
     boss_preview: Mana[];
     reserved: Mana[];
     additional: Mana[];
+    bonus_drawn?: Mana[];
+    draw_effects?: Battle["drawEffects"];
   };
   card_played: {
     side: Side;
@@ -88,6 +103,7 @@ export interface Payloads {
     rounds_elapsed: number;
     elapsed_ms: number | null;
     clock_valid: boolean;
+    draw_effects?: Battle["drawEffects"];
   };
 }
 export type EventType = keyof Payloads;
@@ -124,7 +140,9 @@ function turnStarted(s: Battle): DraftEvent {
       actor_state: actorState(f),
       boss_preview: s.turn === "player" ? s.boss.drawn : [],
       reserved: s.turn === "boss" ? f.drawn.slice(0, 1) : [],
-      additional: s.turn === "boss" ? f.drawn.slice(1) : [],
+      additional: s.turn === "boss" ? f.drawn.slice(1, 3) : [],
+      ...(f.bonusDrawCount ? { bonus_drawn: f.drawn.slice(3) } : {}),
+      ...(s.drawEffects?.length ? { draw_effects: s.drawEffects } : {}),
     },
   };
 }
@@ -232,7 +250,10 @@ export function transitionEvents(
       event_type: "battle_finished",
       payload: {
         result: after.result,
-        side,
+        side: after.turn,
+        ...(after.drawEffects?.length
+          ? { draw_effects: after.drawEffects }
+          : {}),
         final_hp: { player: after.player.hp, boss: after.boss.hp },
         rounds_elapsed: after.round,
         elapsed_ms: elapsed,

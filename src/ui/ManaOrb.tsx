@@ -1,7 +1,9 @@
-import type { Color, Mana } from "../battle";
+import type { Mana, ManaColor } from "../battle/types";
 
-export const MANA_NAMES: Record<Color | "any", string> = {
+export const MANA_NAMES: Record<ManaColor | "any", string> = {
   any: "任意",
+  white: "白",
+  bomb: "爆弾",
   red: "赤",
   blue: "青",
   yellow: "黄",
@@ -22,7 +24,7 @@ export function ManaOrb({ mana, selected = false, onClick }: Props) {
       aria-label={MANA_NAMES[mana.color] + "マナ" + (mana.old ? "・持ち越し" : "・新規") + " #" + mana.id}
       title={mana.old ? "持ち越し：このターン終了で失効・再保存不可" : MANA_NAMES[mana.color]}
     >
-      {mana.old ? "↶" : ""}
+      {mana.color === "bomb" ? "✹" : mana.old ? "↶" : ""}
     </button>
   );
 }

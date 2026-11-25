@@ -175,8 +175,11 @@ export function BattleScreen({
         onInspect={(index, anchor) => inspectCard("player", index, anchor)}
       />
       <footer>
-        カード詳細の「使用する」で発動。持ち越しマナを優先消費。保存は「ターン終了」から。増幅は次カードのダメージ・バリア＋
-        {RULES.amplification}/ 迎撃は待機中の累計上限。
+        カード詳細の「使用する」で発動。保存は「ターン終了」から。
+        {s.player.building
+          ? "増幅は次の正の基礎直接ダメージ×1.5（次の自ターン終了まで）。白は支払い色を選択。"
+          : `持ち越しマナを優先消費。増幅は次カードのダメージ・バリア＋${RULES.amplification}。`}
+        迎撃は待機中の累計上限。
       </footer>
       {menuOpen && !dialog && !s.result && (
         <div className="overlay">
