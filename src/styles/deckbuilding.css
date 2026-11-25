@@ -90,3 +90,388 @@
     min-height: 0;
   }
 }
+
+
+/*
+ * M2-016: 二段階のカード交換UI。
+ * React側で deck-exchange--reworked を付けた時だけ適用する。
+ * 既存UI用のスタイルは実装移行が終わるまで維持し、ブランチ上の途中状態を壊さない。
+ *
+ * 想定する子要素:
+ * exchange-header / exchange-main / exchange-offers / exchange-offer
+ * exchange-offer-select / exchange-offer-detail / exchange-featured
+ * exchange-name / exchange-cost / exchange-effect
+ * exchange-deck / exchange-deck-list / exchange-deck-card / exchange-actions
+ */
+.top-screen.deck-exchange.deck-exchange--reworked {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  align-items: stretch;
+  justify-items: stretch;
+  gap: clamp(6px, 1.2dvh, 14px);
+  width: min(1440px, 100%);
+  max-width: 1440px;
+  min-width: 0;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  margin: 0 auto;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  overflow: hidden;
+  text-align: left;
+}
+
+.deck-exchange--reworked .exchange-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.deck-exchange--reworked .exchange-header h1 {
+  margin: 0;
+  font-size: clamp(20px, 2.5vw, 32px);
+  line-height: 1.25;
+}
+
+.deck-exchange--reworked .exchange-header small {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.deck-exchange--reworked .exchange-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.deck-exchange--reworked .exchange-main h2,
+.deck-exchange--reworked .exchange-deck h2 {
+  margin: 0;
+  font-size: clamp(13px, 1.5vw, 18px);
+  line-height: 1.3;
+}
+
+.deck-exchange--reworked .exchange-offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(6px, 1vw, 14px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.deck-exchange--reworked .exchange-offer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #a18a67;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #493741, #241e27);
+}
+
+.deck-exchange--reworked .exchange-offer.red {
+  background: linear-gradient(135deg, #77525b, #35212b);
+  border-color: #c98790;
+}
+
+.deck-exchange--reworked .exchange-offer.blue {
+  background: linear-gradient(135deg, #4f668c, #24344f);
+  border-color: #8298c4;
+}
+
+.deck-exchange--reworked .exchange-offer.yellow {
+  background: linear-gradient(135deg, #a68a49, #44351d);
+  border-color: #d2b474;
+}
+
+.deck-exchange--reworked .exchange-offer-select {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(4px, 1dvh, 12px);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(10px, 2vw, 28px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.deck-exchange--reworked .exchange-offer-select:hover {
+  background: #ffffff12;
+}
+
+.deck-exchange--reworked .exchange-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: clamp(18px, 2vw, 28px);
+  font-weight: bold;
+  line-height: 1.25;
+}
+
+.deck-exchange--reworked .exchange-cost {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.deck-exchange--reworked .exchange-cost .cost-orb {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  font-family: sans-serif;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.deck-exchange--reworked .exchange-cost .cost-orb.any {
+  width: 30px;
+  border-color: #e3ddcc;
+  background: #605d64;
+  color: #fff;
+}
+
+.deck-exchange--reworked .exchange-effect {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 1.1vw, 16px);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.deck-exchange--reworked .exchange-offer-detail {
+  align-self: flex-end;
+  flex: 0 0 auto;
+  min-width: 76px;
+  min-height: 44px;
+  margin: 0 8px 8px;
+  padding: 8px 12px;
+  background: #191a22cc;
+  border-color: #d1b478;
+}
+
+.deck-exchange--reworked .exchange-featured {
+  width: min(680px, 100%);
+  justify-self: center;
+}
+
+.deck-exchange--reworked .exchange-featured .exchange-offer-select {
+  cursor: default;
+}
+
+.deck-exchange--reworked .exchange-deck {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 6px;
+  min-width: 0;
+}
+
+.deck-exchange--reworked .exchange-deck-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, .6vw, 10px);
+  min-width: 0;
+}
+
+.deck-exchange--reworked .exchange-deck-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 62px;
+  max-height: 90px;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid #89785f;
+  border-radius: 6px;
+  background: linear-gradient(140deg, #34303a, #1b1b24);
+  text-align: center;
+}
+
+.deck-exchange--reworked .exchange-deck-card .exchange-name {
+  font-size: clamp(12px, 1.1vw, 18px);
+  line-height: 1.2;
+}
+
+.deck-exchange--reworked .exchange-deck-card .exchange-cost .cost-orb {
+  width: 14px;
+  height: 14px;
+  font-size: 7px;
+}
+
+.deck-exchange--reworked .exchange-deck-card .exchange-cost .cost-orb.any {
+  width: 23px;
+}
+
+.deck-exchange--reworked .exchange-deck-card[aria-pressed="true"] {
+  outline: 3px solid #f0d27c;
+  outline-offset: -3px;
+  background: #5a4b3b;
+}
+
+.deck-exchange--reworked .exchange-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+}
+
+.deck-exchange--reworked .exchange-actions button {
+  min-width: 132px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+@media (max-width: 767px) {
+  .top-screen.deck-exchange.deck-exchange--reworked {
+    gap: 7px;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(9px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(9px, env(safe-area-inset-left));
+  }
+
+  .deck-exchange--reworked .exchange-header h1 {
+    font-size: clamp(17px, 5vw, 23px);
+  }
+
+  .deck-exchange--reworked .exchange-offers {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .deck-exchange--reworked .exchange-offer-select {
+    gap: 4px;
+    padding: 8px 12px;
+  }
+
+  .deck-exchange--reworked .exchange-name {
+    font-size: clamp(16px, 4.3vw, 22px);
+  }
+
+  .deck-exchange--reworked .exchange-cost .cost-orb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .deck-exchange--reworked .exchange-cost .cost-orb.any {
+    width: 28px;
+  }
+
+  .deck-exchange--reworked .exchange-effect {
+    font-size: clamp(11px, 3vw, 13px);
+    line-height: 1.35;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .deck-exchange--reworked .exchange-offer-detail {
+    min-height: 36px;
+    margin: 0 6px 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .deck-exchange--reworked .exchange-deck-list {
+    gap: 4px;
+  }
+
+  .deck-exchange--reworked .exchange-deck-card {
+    min-height: 50px;
+    max-height: 65px;
+    gap: 3px;
+    padding: 4px 1px;
+  }
+
+  .deck-exchange--reworked .exchange-deck-card .exchange-name {
+    font-size: clamp(10px, 2.7vw, 13px);
+  }
+
+  .deck-exchange--reworked .exchange-deck-card .exchange-cost .cost-orb {
+    width: 12px;
+    height: 12px;
+  }
+
+  .deck-exchange--reworked .exchange-deck-card .exchange-cost .cost-orb.any {
+    width: 20px;
+  }
+
+  .deck-exchange--reworked .exchange-actions {
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .deck-exchange--reworked .exchange-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 9px;
+  }
+}
+
+@media (max-height: 680px) {
+  .top-screen.deck-exchange.deck-exchange--reworked {
+    gap: 4px;
+  }
+
+  .deck-exchange--reworked .exchange-main,
+  .deck-exchange--reworked .exchange-deck {
+    gap: 3px;
+  }
+
+  .deck-exchange--reworked .exchange-offer-select {
+    gap: 3px;
+    padding: 6px 10px;
+  }
+
+  .deck-exchange--reworked .exchange-offer-detail {
+    min-height: 32px;
+    margin-bottom: 4px;
+    padding: 4px 9px;
+  }
+
+  .deck-exchange--reworked .exchange-deck-card {
+    min-height: 44px;
+    max-height: 56px;
+  }
+
+  .deck-exchange--reworked .exchange-effect {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
