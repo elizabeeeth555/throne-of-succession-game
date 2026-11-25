@@ -106,11 +106,11 @@
 .top-screen.deck-exchange.deck-exchange--reworked {
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  align-content: stretch;
+  grid-template-rows: auto auto auto auto;
+  align-content: center;
   align-items: stretch;
   justify-items: stretch;
-  gap: clamp(6px, 1.2dvh, 14px);
+  gap: clamp(8px, 1.6dvh, 16px);
   width: min(1440px, 100%);
   max-width: 1440px;
   min-width: 0;
@@ -151,8 +151,8 @@
 
 .deck-exchange--reworked .exchange-main {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 6px;
+  grid-template-rows: auto auto;
+  gap: 8px;
   min-width: 0;
   min-height: 0;
 }
@@ -167,17 +167,21 @@
 .deck-exchange--reworked .exchange-offers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto;
   gap: clamp(6px, 1vw, 14px);
+  width: min(1060px, 100%);
+  justify-self: center;
   min-width: 0;
   min-height: 0;
 }
 
 .deck-exchange--reworked .exchange-offer {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  height: clamp(144px, 24dvh, 210px);
   border: 1px solid #a18a67;
   border-radius: 8px;
   overflow: hidden;
@@ -209,7 +213,8 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: clamp(10px, 2vw, 28px);
+  padding: clamp(10px, 2vw, 22px);
+  padding-right: clamp(86px, 8vw, 110px);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -225,7 +230,7 @@
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: clamp(18px, 2vw, 28px);
+  font-size: clamp(18px, 1.6vw, 24px);
   font-weight: bold;
   line-height: 1.25;
 }
@@ -263,23 +268,26 @@
   font-size: clamp(12px, 1.1vw, 16px);
   line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .deck-exchange--reworked .exchange-offer-detail {
-  align-self: flex-end;
-  flex: 0 0 auto;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1;
   min-width: 76px;
   min-height: 44px;
-  margin: 0 8px 8px;
+  margin: 0;
   padding: 8px 12px;
   background: #191a22cc;
   border-color: #d1b478;
 }
 
 .deck-exchange--reworked .exchange-featured {
-  width: min(680px, 100%);
+  width: min(550px, 100%);
+  height: clamp(180px, 30dvh, 260px);
   justify-self: center;
 }
 
@@ -291,6 +299,8 @@
   display: grid;
   grid-template-rows: auto auto;
   gap: 6px;
+  width: min(1060px, 100%);
+  justify-self: center;
   min-width: 0;
 }
 
@@ -321,8 +331,8 @@
   justify-content: center;
   gap: 5px;
   min-width: 0;
-  min-height: 62px;
-  max-height: 90px;
+  min-height: 54px;
+  max-height: 74px;
   padding: 5px;
   overflow: hidden;
   border: 1px solid #89785f;
@@ -355,6 +365,8 @@
 
 .deck-exchange--reworked .exchange-actions {
   display: flex;
+  width: min(1060px, 100%);
+  justify-self: center;
   justify-content: flex-end;
   align-items: stretch;
   flex-wrap: nowrap;
@@ -386,13 +398,22 @@
 
   .deck-exchange--reworked .exchange-offers {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
     gap: 6px;
+  }
+
+  .deck-exchange--reworked .exchange-offer {
+    height: clamp(112px, 17dvh, 142px);
+  }
+
+  .deck-exchange--reworked .exchange-featured {
+    height: clamp(170px, 32dvh, 230px);
   }
 
   .deck-exchange--reworked .exchange-offer-select {
     gap: 4px;
-    padding: 8px 12px;
+    padding: 7px 10px;
+    padding-right: 92px;
   }
 
   .deck-exchange--reworked .exchange-name {
@@ -416,8 +437,10 @@
   }
 
   .deck-exchange--reworked .exchange-offer-detail {
+    right: 6px;
+    bottom: 6px;
     min-height: 44px;
-    margin: 0 6px 6px;
+    margin: 0;
     padding: 5px 10px;
     font-size: 12px;
   }
@@ -427,8 +450,8 @@
   }
 
   .deck-exchange--reworked .exchange-deck-card {
-    min-height: 50px;
-    max-height: 65px;
+    min-height: 48px;
+    max-height: 58px;
     gap: 3px;
     padding: 4px 1px;
   }
@@ -475,7 +498,7 @@
 
   .deck-exchange--reworked .exchange-offer-detail {
     min-height: 44px;
-    margin-bottom: 4px;
+    bottom: 4px;
     padding: 4px 9px;
   }
 
@@ -505,5 +528,13 @@
 
   .deck-exchange--reworked .exchange-deck-card {
     min-height: 44px;
+  }
+
+  .deck-exchange--reworked .exchange-offer {
+    height: clamp(105px, 29dvh, 130px);
+  }
+
+  .deck-exchange--reworked .exchange-featured {
+    height: clamp(106px, 29dvh, 138px);
   }
 }
