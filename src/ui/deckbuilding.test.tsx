@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { DeckExchange } from "./DeckExchange";
 import { EffectDialog } from "./EffectDialog";
 import { ManaPanel } from "./ManaPanel";
@@ -9,20 +9,63 @@ import { newRun, chooseStyle, previewStyle } from "../run";
 import { createBattle } from "../battle/engine";
 import { BUILDING_CARDS } from "../battle/buildingRules";
 const noop = () => {};
-it("交換画面は現在5枚・候補3枚・残機会・見送り・取消を表示し、流派属性を印字しない", () => {
+it("交換画面1は候補を先に表示し、デッキは詳細用、独立操作は獲得しないだけになる", () => {
   const run = chooseStyle(previewStyle(newRun(45, true), "護"), "護");
+  const before = structuredClone(run);
+  const onExchange = vi.fn(), onSkip = vi.fn();
+  const html = renderToStaticMarkup(
+    createElement(DeckExchange, { run, onExchange, onSkip }),
+  );
+  expect(html.match(/<article/g)).toHaveLength(8);
+  expect(html).toContain("deck-exchange--reworked");
+  expect(html).toContain("残り2回");
+  expect(html.indexOf('class="exchange-offers"')).toBeLessThan(
+    html.indexOf('class="exchange-deck"'),
+  );
+  expect(html).toContain('class="exchange-actions"><button>獲得しない</button>');
+  expect(html).not.toContain("キャンセル");
+  expect(html).not.toMatch(/<button[^>]*>確定<\/button>/);
+  expect(html).not.toContain("入れ替える");
+  expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(8);
+  expect(html).not.toContain("所属");
+  expect(html).not.toContain("流派属性");
+  expect(onExchange).not.toHaveBeenCalled();
+  expect(onSkip).not.toHaveBeenCalled();
+  expect(run).toEqual(before);
+});
+
+it.each([0, 1, 2])("交換候補が%d枚なら全候補だけを表示し、見送りと5枚の閲覧を維持する", (count) => {
+  const original = chooseStyle(previewStyle(newRun(45, true), "力"), "力");
+  const run = { ...original, offered: original.offered!.slice(0, count) };
   const before = structuredClone(run);
   const html = renderToStaticMarkup(
     createElement(DeckExchange, { run, onExchange: noop, onSkip: noop }),
   );
-  expect(html.match(/<article/g)).toHaveLength(8);
-  expect(html).toContain("カード交換・残り2回");
-  expect(html).toContain("選択をキャンセル");
-  expect(html).toContain("見送る");
-  expect(html).toContain('disabled="">交換を確定');
-  expect(html).not.toContain("所属");
-  expect(html).not.toContain("流派属性");
+  expect(html.match(/class="exchange-offer-select"/g) ?? []).toHaveLength(count);
+  expect(html.match(/class="exchange-deck-card"/g)).toHaveLength(5);
+  expect(html).toContain("獲得しない");
+  expect(html.includes("獲得できる候補はありません。")).toBe(count === 0);
   expect(run).toEqual(before);
+});
+
+it("交換カードの名前枠には名前だけを表示し、コストは個別の色丸と灰色任意で分離する", () => {
+  const run = chooseStyle(previewStyle(newRun(45, true), "護"), "護");
+  const html = renderToStaticMarkup(
+    createElement(DeckExchange, {
+      run: { ...run, offered: ["amplify", "bombard", "royalSlash"] },
+      onExchange: noop,
+      onSkip: noop,
+    }),
+  );
+  expect([...html.matchAll(/class="exchange-name">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual([
+    "増幅", "爆撃", "王断", ...run.champion!.deck.map((c) => c.name),
+  ]);
+  expect(html).toContain('class="cost-orb any" role="img" aria-label="任意マナ1個">任意');
+  expect(html).not.toContain('class="cost-orb white"');
+  const royal = html.slice(html.indexOf("exchange-offer red"), html.indexOf('class="exchange-deck"'));
+  expect(royal.match(/aria-label="赤マナ1個"/g)).toHaveLength(3);
+  for (const button of html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [])
+    expect(button.match(/<button\b/g)).toHaveLength(1);
 });
 it("構築の初期護は現行5枚、力の増幅説明だけを1.5倍へ差し替える", () => {
   const view = (style: "護" | "力", building: boolean) =>

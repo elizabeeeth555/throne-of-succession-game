@@ -301,6 +301,19 @@
   min-width: 0;
 }
 
+.deck-exchange--reworked .exchange-deck-item {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.deck-exchange--reworked .exchange-deck-detail {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 12px;
+}
+
 .deck-exchange--reworked .exchange-deck-card {
   display: flex;
   flex-direction: column;
@@ -330,7 +343,8 @@
 }
 
 .deck-exchange--reworked .exchange-deck-card .exchange-cost .cost-orb.any {
-  width: 23px;
+  width: 26px;
+  font-size: 9px;
 }
 
 .deck-exchange--reworked .exchange-deck-card[aria-pressed="true"] {
@@ -429,7 +443,7 @@
   }
 
   .deck-exchange--reworked .exchange-deck-card .exchange-cost .cost-orb.any {
-    width: 20px;
+    width: 24px;
   }
 
   .deck-exchange--reworked .exchange-actions {
@@ -460,7 +474,7 @@
   }
 
   .deck-exchange--reworked .exchange-offer-detail {
-    min-height: 36px;
+    min-height: 44px;
     margin-bottom: 4px;
     padding: 4px 9px;
   }
