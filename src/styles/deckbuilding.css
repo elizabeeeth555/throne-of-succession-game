@@ -402,7 +402,7 @@
   }
 
   .deck-exchange--reworked .exchange-offer-detail {
-    min-height: 36px;
+    min-height: 44px;
     margin: 0 6px 6px;
     padding: 5px 10px;
     font-size: 12px;
@@ -460,7 +460,7 @@
   }
 
   .deck-exchange--reworked .exchange-offer-detail {
-    min-height: 32px;
+    min-height: 36px;
     margin-bottom: 4px;
     padding: 4px 9px;
   }
@@ -473,5 +473,23 @@
   .deck-exchange--reworked .exchange-effect {
     -webkit-line-clamp: 2;
     line-clamp: 2;
+  }
+}
+
+
+/* 横向きの短い画面は横幅で3候補を並べ、操作ボタンを隠さない。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .deck-exchange--reworked .exchange-offers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .deck-exchange--reworked .exchange-effect {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .deck-exchange--reworked .exchange-deck-card {
+    min-height: 44px;
   }
 }
