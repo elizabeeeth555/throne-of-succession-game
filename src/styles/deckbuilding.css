@@ -494,6 +494,7 @@
   .deck-exchange--reworked .exchange-offer-select {
     gap: 3px;
     padding: 6px 10px;
+    padding-right: 92px;
   }
 
   .deck-exchange--reworked .exchange-offer-detail {

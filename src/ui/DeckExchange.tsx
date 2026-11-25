@@ -113,27 +113,17 @@ export function DeckExchange({
             <article className="exchange-deck-item" key={card.id}>
               <button
                 className="exchange-deck-card"
-                aria-label={candidate ? `${card.name}と入れ替える` : `${card.name}の詳細`}
+                aria-label={candidate ? `${card.name}を仮選択して詳細を開く` : `${card.name}の詳細`}
                 aria-pressed={candidate ? outgoing === card.id : undefined}
-                aria-haspopup={candidate ? undefined : "dialog"}
+                aria-haspopup="dialog"
                 onClick={(e) => {
                   if (candidate) setOutgoing(card.id);
-                  else setDetail({ card, anchor: e.currentTarget });
+                  setDetail({ card, anchor: e.currentTarget });
                 }}
               >
                 <span className="exchange-name">{card.name}</span>
                 <ExchangeCost card={card} />
               </button>
-              {candidate && (
-                <button
-                  className="exchange-deck-detail"
-                  aria-label={`現在の${card.name}の詳細`}
-                  aria-haspopup="dialog"
-                  onClick={(e) => setDetail({ card, anchor: e.currentTarget })}
-                >
-                  詳細
-                </button>
-              )}
             </article>
           ))}
         </div>

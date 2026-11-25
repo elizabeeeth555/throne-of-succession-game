@@ -27,6 +27,7 @@ it("交換画面1は候補を先に表示し、デッキは詳細用、独立操
   expect(html).not.toMatch(/<button[^>]*>確定<\/button>/);
   expect(html).not.toContain("入れ替える");
   expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(8);
+  expect(html).not.toContain("exchange-deck-detail");
   expect(html).not.toContain("所属");
   expect(html).not.toContain("流派属性");
   expect(onExchange).not.toHaveBeenCalled();
