@@ -539,3 +539,60 @@
     height: clamp(106px, 29dvh, 138px);
   }
 }
+
+
+/*
+ * カード入れ替え画面の選択済みカードは、候補一覧と違って効果全文を表示する。
+ * 2行省略のクラスを解除し、高さを本文に合わせて伸ばす。
+ * 詳細ボタンは通常フローの末尾へ配置し、本文との重なりを防ぐ。
+ */
+.deck-exchange--reworked .exchange-offer.exchange-featured {
+  height: auto;
+  min-height: clamp(180px, 30dvh, 260px);
+}
+
+.deck-exchange--reworked .exchange-featured .exchange-offer-select {
+  flex: 1 0 auto;
+  padding: 12px 14px 6px;
+}
+
+.deck-exchange--reworked .exchange-featured .exchange-effect {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.deck-exchange--reworked .exchange-featured .exchange-offer-detail {
+  position: static;
+  align-self: flex-end;
+  flex: 0 0 auto;
+  margin: 0 8px 8px;
+}
+
+@media (max-width: 767px) {
+  .deck-exchange--reworked .exchange-featured .exchange-offer-select {
+    padding: 9px 12px 4px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .deck-exchange--reworked .exchange-offer.exchange-featured {
+    min-height: 106px;
+  }
+
+  .deck-exchange--reworked .exchange-featured .exchange-offer-select {
+    gap: 2px;
+    padding: 4px 10px;
+  }
+
+  .deck-exchange--reworked .exchange-featured .exchange-effect {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .deck-exchange--reworked .exchange-featured .exchange-offer-detail {
+    min-height: 36px;
+    margin-bottom: 4px;
+  }
+}
