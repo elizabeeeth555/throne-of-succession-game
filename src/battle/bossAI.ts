@@ -272,8 +272,12 @@ export function bossStep(s: Battle): Battle {
   if (s.turn !== "boss" || s.result) return s;
   if (s.phase === "drawing") return finishDrawing(s);
   const { action } = searchBossAction(s);
-  // 探索時に選んだ物理IDをそのまま共通エンジンへ渡す。再度の自動支払いはしない。
-  if (action) return play(s, action.cardIndex, action.manaIds, action.options);
+  if (action) {
+    // 実戦状態での合法性は共通エンジンに再検証させ、支払いID・対象をそのまま適用する。
+    const next = play(s, action.cardIndex, action.manaIds, action.options);
+    if (next !== s) return next;
+    // 候補の不一致等で拒否されても同じ操作を繰り返さず、通常の保存・終了へ進む。
+  }
   const priority: ManaColor[] =
     s.boss.hp <= RULES.hp / 2
       ? ["white", "blue", "red", "yellow", "bomb"]
