@@ -1,0 +1,108 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { DeckExchange } from "./DeckExchange";
+import { EffectDialog } from "./EffectDialog";
+import { ManaPanel } from "./ManaPanel";
+import { StyleDetail } from "./StyleDetail";
+import { newRun, chooseStyle, previewStyle } from "../run";
+import { createBattle } from "../battle/engine";
+import { BUILDING_CARDS } from "../battle/buildingRules";
+const noop = () => {};
+it("交換画面は現在5枚・候補3枚・残機会・見送り・取消を表示し、流派属性を印字しない", () => {
+  const run = chooseStyle(previewStyle(newRun(45, true), "護"), "護");
+  const before = structuredClone(run);
+  const html = renderToStaticMarkup(
+    createElement(DeckExchange, { run, onExchange: noop, onSkip: noop }),
+  );
+  expect(html.match(/<article/g)).toHaveLength(8);
+  expect(html).toContain("カード交換・残り2回");
+  expect(html).toContain("選択をキャンセル");
+  expect(html).toContain("見送る");
+  expect(html).toContain('disabled="">交換を確定');
+  expect(html).not.toContain("所属");
+  expect(html).not.toContain("流派属性");
+  expect(run).toEqual(before);
+});
+it("構築の初期護は現行5枚、力の増幅説明だけを1.5倍へ差し替える", () => {
+  const view = (style: "護" | "力", building: boolean) =>
+    renderToStaticMarkup(
+      createElement(StyleDetail, {
+        style,
+        building,
+        hero: "英雄",
+        canConfirm: true,
+        onConfirm: noop,
+        onBack: noop,
+      }),
+    );
+  expect(view("護", true)).toContain("護壁解放");
+  expect(view("護", true)).toContain("結界展延");
+  expect(view("護", true)).not.toContain("盾打");
+  expect(view("力", true)).toContain("1.5倍");
+  expect(view("力", false)).toContain("＋6");
+});
+it("再編は候補2個と通常色だけを提示し、閲覧で袋・乱数を変えない", () => {
+  const deck = ["reorganize", "slash", "guard", "heavy", "parry"].map((id) =>
+    BUILDING_CARDS.find((c) => c.id === id)!,
+  );
+  const state = createBattle(7, {
+    player: {
+      deck,
+      initialBag: ["red", "blue", "yellow"],
+      name: "英雄",
+      building: true,
+    },
+  });
+  state.player.mana = [{ id: 100, color: "yellow", old: false }];
+  const before = structuredClone(state);
+  const html = renderToStaticMarkup(
+    createElement(EffectDialog, {
+      state,
+      index: 0,
+      onCancel: noop,
+      onConfirm: noop,
+    }),
+  );
+  expect(html.match(/袋 #/g)).toHaveLength(2);
+  expect(html).toContain("効果対象");
+  expect(html).toContain("キャンセル");
+  expect(html).toContain('disabled="">確定');
+  expect(state).toEqual(before);
+});
+it("白の支払い色は未選択のままでは確定できず、袋の白・爆弾と補充構成を表示する", () => {
+  const deck = ["heavy", "slash", "guard", "reorganize", "parry"].map((id) =>
+    BUILDING_CARDS.find((c) => c.id === id)!,
+  );
+  const state = createBattle(7, {
+    player: {
+      deck,
+      initialBag: ["red", "blue", "yellow"],
+      name: "英雄",
+      building: true,
+    },
+  });
+  state.player.mana = [
+    { id: 100, color: "white", old: true },
+    { id: 101, color: "red", old: false },
+  ];
+  state.player.bag = ["white", "bomb", "blue"];
+  const html = renderToStaticMarkup(
+    createElement(EffectDialog, {
+      state,
+      index: 0,
+      onCancel: noop,
+      onConfirm: noop,
+    }),
+  );
+  expect(html).toContain('aria-label="白 #100 の支払い色"');
+  expect(html).toContain('disabled="">確定');
+  const panel = renderToStaticMarkup(
+    createElement(ManaPanel, { state, side: "player" }),
+  );
+  expect(panel).toContain("白マナ1個");
+  expect(panel).toContain("爆弾マナ1個");
+  expect(panel).toContain("補充構成");
+  expect(panel).toContain("white");
+  expect(panel).toContain("bomb");
+});

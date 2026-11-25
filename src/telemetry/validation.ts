@@ -15,7 +15,7 @@ const mana = (v: unknown) =>
       object(m) &&
       Number.isInteger(m.id) &&
       (m.id as number) > 0 &&
-      ["red", "blue", "yellow"].includes(String(m.color)) &&
+      ["red", "blue", "yellow", "white", "bomb"].includes(String(m.color)) &&
       typeof m.old === "boolean" &&
       (m.tuned === undefined || typeof m.tuned === "boolean"),
   ) &&
@@ -33,10 +33,31 @@ const bags = (v: unknown) =>
       object(v[s]) &&
       ["red", "blue", "yellow"].every((c) =>
         number((v[s] as Record<string, unknown>)[c]),
+      ) &&
+      ["white", "bomb"].every(
+        (c) =>
+          (v[s] as Record<string, unknown>)[c] === undefined ||
+          number((v[s] as Record<string, unknown>)[c]),
       ),
+  );
+// 構築PoCの爆発証跡だけを追加検証する。旧ログに新項目は要求しない。
+const explosions = (v: unknown) =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.every(
+    (e) =>
+      object(e) &&
+      side(e.side) &&
+      mana([e.token]) &&
+      object(e.token) &&
+      e.token.color === "bomb" &&
+      number(e.absorbed) &&
+      number(e.hpDamage) &&
+      (e.absorbed as number) + (e.hpDamage as number) <= 2,
   );
 function validPayload(type: unknown, p: unknown): boolean {
   if (!object(p)) return false;
+  if (p.draw_effects !== undefined && !explosions(p.draw_effects)) return false;
   switch (type) {
     case "battle_started":
       if (
@@ -100,7 +121,8 @@ function validPayload(type: unknown, p: unknown): boolean {
         actor(p.actor_state) &&
         mana(p.boss_preview) &&
         mana(p.reserved) &&
-        mana(p.additional)
+        mana(p.additional) &&
+        (p.bonus_drawn === undefined || mana(p.bonus_drawn))
       );
     case "card_played":
       if (
@@ -112,6 +134,35 @@ function validPayload(type: unknown, p: unknown): boolean {
           !object(p.effects.options))
       )
         return false;
+      if (mana(p.consumed)) {
+        const consumed = p.consumed as { id: number; color: string }[];
+        const options =
+          object(p.effects) && object(p.effects.options)
+            ? p.effects.options
+            : {};
+        const assigned = options.whiteColors;
+        if (consumed.some((m) => m.color === "bomb")) return false;
+        if (
+          consumed.some(
+            (m) =>
+              m.color === "white" &&
+              (!object(assigned) ||
+                !["red", "blue", "yellow"].includes(String(assigned[m.id]))),
+          )
+        )
+          return false;
+        if (
+          assigned !== undefined &&
+          (!object(assigned) ||
+            Object.entries(assigned).some(
+              ([id, color]) =>
+                !consumed.some(
+                  (m) => m.id === Number(id) && m.color === "white",
+                ) || !["red", "blue", "yellow"].includes(String(color)),
+            ))
+        )
+          return false;
+      }
       return (
         side(p.side) &&
         number(p.round) &&
@@ -130,6 +181,7 @@ function validPayload(type: unknown, p: unknown): boolean {
         side(p.side) &&
         number(p.round) &&
         mana(p.saved) &&
+        !(p.saved as { color: string }[]).some((m) => m.color === "bomb") &&
         mana(p.discarded) &&
         strings(p.unused_card_ids) &&
         strings(p.available_card_ids)
@@ -226,6 +278,7 @@ export function validateRecord(value: unknown): string[] {
             JSON.stringify([
               ...(p.reserved as unknown[]),
               ...(p.additional as unknown[]),
+              ...((p.bonus_drawn as unknown[] | undefined) ?? []),
             ]))
       )
         errors.push("ボス抽選境界不整合");
@@ -234,15 +287,24 @@ export function validateRecord(value: unknown): string[] {
       if (active) errors.push("ターン開始重複");
       active = { side: p.side, round: p.round };
     }
+    const drawDeath =
+      e.event_type === "battle_finished" &&
+      events[i - 1]?.event_type === "turn_ended" &&
+      explosions(p.draw_effects) &&
+      (p.draw_effects as { side: unknown; hpDamage: number }[]).some(
+        (b) => b.side === p.side && b.hpDamage > 0,
+      ) &&
+      object(p.final_hp) &&
+      p.final_hp[String(p.side)] === 0;
     if (
       e.event_type === "card_played" ||
       e.event_type === "turn_ended" ||
       e.event_type === "battle_finished"
     ) {
       if (
-        !active ||
-        p.side !== active.side ||
-        (e.event_type !== "battle_finished" && p.round !== active.round)
+        (!active && !drawDeath) ||
+        (!!active && p.side !== active.side) ||
+        (e.event_type !== "battle_finished" && p.round !== active?.round)
       )
         errors.push("ターン境界不正");
       if (e.event_type === "turn_ended") active = undefined;
@@ -267,7 +329,7 @@ export function validateRecord(value: unknown): string[] {
     )
       errors.push("保存マナが不正");
     if (e.event_type === "battle_finished") {
-      if (events[i - 1]?.event_type !== "card_played")
+      if (events[i - 1]?.event_type !== "card_played" && !drawDeath)
         errors.push("決着直前カード欠落");
       const first = events[0];
       if (

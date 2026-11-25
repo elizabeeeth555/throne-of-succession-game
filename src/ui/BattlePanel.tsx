@@ -38,7 +38,14 @@ export function BattlePanel({
         <meter min="0" max={RULES.hp} value={fighter.hp} />
         <p>
           バリア {fighter.barrier} · 迎撃残量 {fighter.counter}{" "}
-          {fighter.amp ? "· 増幅待機" : ""}
+          {fighter.amp
+            ? `· 増幅${fighter.ampMultiplier ? `×1.5（${fighter.ampTurns === 1 && state.turn === side ? "この自ターン終了" : "次の自ターン終了"}まで）` : "＋6待機"}`
+            : ""}
+          {fighter.zanshinPending ? " · 残心待機" : ""}
+          {fighter.zanshinBonus ? ` · 残心＋${fighter.zanshinBonus}` : ""}
+          {fighter.parryPending
+            ? ` · 受け流し${fighter.parryTriggered ? "成立" : "待機"}`
+            : ""}
           {fighter.barrierCarry ? (
             <span title="次の相手ターン終了時に残ったバリアを1回だけ持ち越す。迎撃待機は延長しない。">
               {" "}

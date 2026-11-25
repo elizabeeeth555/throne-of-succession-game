@@ -69,6 +69,7 @@ export interface Card {
   counterIgnoresBarrier?: boolean;
   icon: string;
   description?: string;
+  ampMultiplier?: number;
 }
 export const M2_CARDS: readonly Card[] = [
   ...CARDS.map((c) =>

@@ -97,7 +97,8 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
               used: new Set(),
               finished: false,
               consumed: new Set(),
-              newDrawn: event.payload.drawn.length,
+              newDrawn: event.payload.drawn.filter((m) => m.color !== "bomb")
+                .length,
             };
             turns.push(active);
             const previous = pending[event.payload.side];
@@ -108,7 +109,9 @@ export function analyze(bundle: ExportBundle, completedOnly = false) {
               active!.available.add(c),
             );
             active.used.add(event.payload.card_id);
-            active.newDrawn += event.payload.effects?.drawn.length ?? 0;
+            active.newDrawn +=
+              event.payload.effects?.drawn.filter((m) => m.color !== "bomb")
+                .length ?? 0;
             event.payload.consumed.forEach((m) => {
               if (
                 !active!.consumed.has(m.id) &&

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { play, deckOf } from "../battle/engine";
-import { legalPayments } from "../battle/mana";
+import { legalPayments, reorganizationPreview } from "../battle/mana";
 import { COLORS } from "../battle/rules";
 import type { Battle, EffectChoice } from "../battle/types";
 import { MANA_NAMES } from "./ManaOrb";
@@ -23,11 +23,16 @@ export function EffectDialog({
     () => legalPayments(actor.mana, card.cost).next().value ?? [],
   );
   const [options, setOptions] = useState<EffectChoice>({});
+  const [preview] = useState(() =>
+    card.id === "reorganize" ? reorganizationPreview(state) : undefined,
+  );
   const valid = play(state, index, ids, options) !== state;
   const targets =
     card.id === "deprive"
       ? enemy.pool
-      : actor.mana.filter((m) => !ids.includes(m.id));
+      : preview
+        ? preview.candidates.map((m) => ({ ...m, old: false }))
+        : actor.mana.filter((m) => !ids.includes(m.id));
   return (
     <div className="overlay">
       <section
@@ -63,7 +68,37 @@ export function EffectDialog({
             </button>
           ))}
         </div>
-        {["tune", "deprive"].includes(card.id) && (
+        {actor.mana
+          .filter((m) => ids.includes(m.id) && m.color === "white")
+          .map((m) => (
+            <label key={m.id} className="white-choice">
+              白 #{m.id} の支払い色
+              <select
+                aria-label={`白 #${m.id} の支払い色`}
+                value={options.whiteColors?.[m.id] ?? ""}
+                onChange={(e) =>
+                  setOptions({
+                    ...options,
+                    returnId: undefined,
+                    whiteColors: {
+                      ...options.whiteColors,
+                      [m.id]: e.target.value as import("../battle/types").Color,
+                    },
+                  })
+                }
+              >
+                <option value="" disabled>
+                  色を選択
+                </option>
+                {COLORS.map((color) => (
+                  <option key={color} value={color}>
+                    {MANA_NAMES[color]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        {["tune", "deprive", "reorganize"].includes(card.id) && (
           <>
             <p>効果対象</p>
             <div className="effect-options">
@@ -78,14 +113,16 @@ export function EffectDialog({
                     aria-label={MANA_NAMES[m.color]}
                   />
                   <small>
-                    #{m.id} {m.old ? "持越" : "新規"}
+                    {preview
+                      ? `袋 #${m.id + 1}`
+                      : `#${m.id} ${m.old ? "持越" : "新規"}`}
                   </small>
                 </button>
               ))}
             </div>
           </>
         )}
-        {card.id === "tune" && (
+        {["tune", "reorganize"].includes(card.id) && (
           <div className="effect-options">
             {COLORS.map((color) => (
               <button
@@ -102,12 +139,22 @@ export function EffectDialog({
           </div>
         )}
         {actor.ignition &&
-          actor.mana.filter((m) => ids.includes(m.id) && m.color === "red")
-            .length > 1 && (
+          actor.mana.filter(
+            (m) =>
+              ids.includes(m.id) &&
+              (m.color === "red" ||
+                (m.color === "white" && options.whiteColors?.[m.id] === "red")),
+          ).length > 1 && (
             <>
               <p>返却する赤マナ</p>
               {actor.mana
-                .filter((m) => ids.includes(m.id) && m.color === "red")
+                .filter(
+                  (m) =>
+                    ids.includes(m.id) &&
+                    (m.color === "red" ||
+                      (m.color === "white" &&
+                        options.whiteColors?.[m.id] === "red")),
+                )
                 .map((m) => (
                   <button
                     key={m.id}

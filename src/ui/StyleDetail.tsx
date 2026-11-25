@@ -1,3 +1,4 @@
+import { buildingDeck } from "../battle/buildingRules";
 import { useState } from "react";
 import { styleDeck, type Style } from "../battle/rules";
 import { BAG_CHOICES, bagCounts, type BagChoice } from "../run";
@@ -6,12 +7,14 @@ import { MANA_NAMES } from "./ManaOrb";
 
 export function StyleDetail({
   style,
+  building = false,
   hero,
   canConfirm,
   onConfirm,
   onBack,
 }: {
   style: Style;
+  building?: boolean;
   hero: string;
   canConfirm: boolean;
   onConfirm: (choice: BagChoice) => void;
@@ -24,7 +27,7 @@ export function StyleDetail({
         英雄 {hero} ／ {style}の流派
       </h1>
       <section className="cards style-deck" aria-label="初期カード5枚">
-        {styleDeck(style).map((card) => (
+        {(building ? buildingDeck(style) : styleDeck(style)).map((card) => (
           <article key={card.id} className={`card ${card.id} ${card.cost[0]}`}>
             <h2>{card.name}</h2>
             <div aria-label="マナコスト">

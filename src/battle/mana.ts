@@ -1,21 +1,106 @@
 import { COLORS, RULES } from "./rules";
-import type { Battle, Color, Mana, Side } from "./types";
+import { checkResult, damage } from "./combat";
+import type {
+  Battle,
+  Color,
+  Mana,
+  Side,
+  EffectChoice,
+  BagChange,
+} from "./types";
 
-function random(s: Battle) {
+export function random(s: Battle) {
   s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
   return s.seed / 4294967296;
 }
-// Draws remove physical tokens. An empty bag stays empty until the next draw.
-export function draw(s: Battle, side: Side, n: number) {
+export function ensureBag(s: Battle, side: Side) {
   const f = s[side];
-  const tokens: Mana[] = [];
-  for (let i = 0; i < n; i++) {
-    if (!f.bag.length)
-      f.bag = [...(f.initialBag ?? COLORS.flatMap((c) => Array<Color>(RULES.bag).fill(c)))];
-    const color = f.bag.splice(Math.floor(random(s) * f.bag.length), 1)[0];
-    tokens.push({ id: s.nextId++, color, old: false });
+  if (!f.bag.length) {
+    f.bag = [
+      ...(f.refillBag ??
+        f.initialBag ??
+        COLORS.flatMap((c) => Array<Color>(RULES.bag).fill(c))),
+    ];
+    if (s.player.building || s.boss.building)
+      f.bagSlots = f.bag.map((_, i) => i);
+    if (s.player.building || s.boss.building)
+      s.log = [
+        ...s.log,
+        `${side === "player" ? "自分" : "ボス"}：袋を補充（${COLORS.map((c) => `${c}:${f.bag.filter((x) => x === c).length}`).join("／")}）`,
+      ].slice(-60);
+  }
+  if (
+    (s.player.building || s.boss.building) &&
+    f.bagSlots?.length !== f.bag.length
+  )
+    f.bagSlots = f.bag.map((_, i) => i);
+}
+export function explode(s: Battle, side: Side, token: Mana) {
+  const f = s[side],
+    hp = f.hp;
+  const absorbed = damage(f, 2);
+  (s.drawEffects ??= []).push({ side, token, absorbed, hpDamage: hp - f.hp });
+  s.log = [
+    ...s.log,
+    `${side === "player" ? "自分" : "ボス"}：爆弾 #${token.id} が爆発（吸収${absorbed}・HP被害${hp - f.hp}）、抽選1枠消失`,
+  ].slice(-60);
+  checkResult(s);
+}
+// 予告は物理トークンを取り置くだけ。爆発はボスターン開始まで遅延する。
+export function draw(s: Battle, side: Side, n: number, reserve = false) {
+  const f = s[side],
+    tokens: Mana[] = [];
+  for (let i = 0; i < n && !s.result; i++) {
+    ensureBag(s, side);
+    const position = Math.floor(random(s) * f.bag.length);
+    const color = f.bag.splice(position, 1)[0];
+    const slot = f.bagSlots?.splice(position, 1)[0];
+    const token: Mana = {
+      id: s.nextId++,
+      color,
+      old: false,
+      ...(!f.building && color !== "bomb" && color !== "white" ? {} : { slot }),
+    };
+    tokens.push(token);
+    if (color === "bomb" && !reserve) explode(s, side, token);
   }
   return tokens;
+}
+export function reorganizationPreview(s: Battle) {
+  const n = structuredClone(s),
+    f = n[n.turn];
+  ensureBag(n, n.turn);
+  const indexes = f.bag.map((_, i) => i),
+    candidates: { id: number; color: Mana["color"] }[] = [];
+  for (let i = 0; i < 2 && indexes.length; i++) {
+    const index = indexes.splice(Math.floor(random(n) * indexes.length), 1)[0];
+    candidates.push({ id: f.bagSlots?.[index] ?? index, color: f.bag[index] });
+  }
+  return { state: n, candidates };
+}
+export function changeBag(
+  s: Battle,
+  side: Side,
+  position: number,
+  color: Mana["color"],
+  permanent = false,
+): BagChange {
+  const f = s[side],
+    before = f.bag[position],
+    slot = f.bagSlots?.[position] ?? position;
+  f.bag[position] = color;
+  if (permanent && COLORS.includes(color as Color)) {
+    f.refillBag ??= [
+      ...(f.initialBag ??
+        COLORS.flatMap((c) => Array<Color>(RULES.bag).fill(c))),
+    ];
+    f.refillBag[slot] = color as Color;
+  }
+  s.log = [
+    ...s.log,
+    `${side === "player" ? "自分" : "ボス"}：袋 #${slot + 1} ${before}→${color}${permanent ? "（補充構成にも反映）" : "（今回の袋のみ）"}`,
+  ].slice(-60);
+  return { side, slot, before, after: color, permanent };
 }
 type ManaCost = readonly (Color | "any")[];
 
@@ -25,6 +110,7 @@ export function validPayment(
   mana: readonly Mana[],
   cost: ManaCost,
   ids: readonly number[],
+  whiteColors: EffectChoice["whiteColors"] = {},
 ): boolean {
   if (ids.length !== cost.length || new Set(ids).size !== ids.length)
     return false;
@@ -34,14 +120,50 @@ export function validPayment(
     if (matches.length !== 1) return false;
     selected.push(matches[0]);
   }
+  if (
+    Object.entries(whiteColors).some(
+      ([id, color]) =>
+        !selected.some((m) => m.id === Number(id) && m.color === "white") ||
+        !COLORS.includes(color),
+    )
+  )
+    return false;
+  if (
+    selected.some(
+      (m) => m.color === "bomb" || (m.color === "white" && !whiteColors[m.id]),
+    )
+  )
+    return false;
   for (const color of COLORS) {
     if (
-      selected.filter((m) => m.color === color).length <
-      cost.filter((c) => c === color).length
+      selected.filter(
+        (m) => (m.color === "white" ? whiteColors[m.id] : m.color) === color,
+      ).length < cost.filter((c) => c === color).length
     )
       return false;
   }
   return true;
+}
+
+// 白の色指定は支払いごとの選択。元トークンの色や保存資格は変更しない。
+export function* whitePayments(
+  mana: readonly Mana[],
+  cost: ManaCost,
+  ids: readonly number[],
+): Generator<Record<number, Color>> {
+  const whites = mana.filter((m) => ids.includes(m.id) && m.color === "white");
+  function* assign(
+    i: number,
+    choices: Record<number, Color>,
+  ): Generator<Record<number, Color>> {
+    if (i === whites.length) {
+      if (validPayment(mana, cost, ids, choices)) yield choices;
+      return;
+    }
+    for (const color of COLORS)
+      yield* assign(i + 1, { ...choices, [whites[i].id]: color });
+  }
+  yield* assign(0, {});
 }
 
 // 組合せとして列挙するため、同じ支払い集合の順列は生成しない。
@@ -52,7 +174,12 @@ export function* legalPayments(
 ): Generator<number[]> {
   function* choose(start: number, ids: number[]): Generator<number[]> {
     if (ids.length === cost.length) {
-      if (validPayment(mana, cost, ids)) yield ids;
+      if (
+        mana.some((m) => ids.includes(m.id) && m.color === "white")
+          ? !whitePayments(mana, cost, ids).next().done
+          : validPayment(mana, cost, ids)
+      )
+        yield ids;
       return;
     }
     for (let i = start; i <= mana.length - (cost.length - ids.length); i++) {
