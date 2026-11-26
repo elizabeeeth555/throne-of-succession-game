@@ -157,6 +157,30 @@ it("受け流しのボス追加1枠は予告1＋通常追加2から区別して�
   expect(e.payload.bonus_drawn).toHaveLength(1);
   expect(validateRecord(h.record())).toEqual([]);
 });
+it("爆弾5ダメージの非致死ログを保存・出力でき、旧2ダメージも読み取り可能なままにする", () => {
+  const h = harness();
+  h.pass();
+  h.c.state.player.bag = ["bomb", "red", "blue"];
+  h.c.state.player.bagSlots = [0, 1, 3];
+  h.c.state.seed = 0;
+  h.pass();
+  const record = h.record(), event = record.events.at(-1)!;
+  if (event.event_type !== "turn_started") throw Error("start");
+  expect(event.payload.actor_state.hp).toBe(35);
+  expect(event.payload.draw_effects![0].hpDamage).toBe(5);
+  expect(validateRecord(record)).toEqual([]);
+  expect(h.store.exportBundle().battles[0].errors).toEqual([]);
+  // 旧仕様の2ダメージ相当の証跡でも、同じschema_version=1を受理する。
+  const old = structuredClone(record), oldEvent = old.events.at(-1)!;
+  if (oldEvent.event_type !== "turn_started") throw Error("start");
+  oldEvent.payload.actor_state.hp = 38;
+  oldEvent.payload.draw_effects![0].hpDamage = 2;
+  expect(validateRecord(JSON.parse(JSON.stringify(old)))).toEqual([]);
+  const invalid = structuredClone(record), invalidEvent = invalid.events.at(-1)!;
+  if (invalidEvent.event_type !== "turn_started") throw Error("start");
+  invalidEvent.payload.draw_effects![0].hpDamage = 6;
+  expect(validateRecord(invalid).length).toBeGreaterThan(0);
+});
 it("白の保存・旧新・支払い色を記録し、指定が欠損した白払いは正常ログとして扱わない", () => {
   const h = harness();
   h.mana(["white"]);

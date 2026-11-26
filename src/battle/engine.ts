@@ -8,6 +8,8 @@ import {
   explode,
   random,
   reorganizationPreview,
+  bombRules,
+  unresolvedBombs,
 } from "./mana";
 import { checkResult as result, damage } from "./combat";
 import type { Battle, Color, Fighter, Mana, Side, EffectChoice } from "./types";
@@ -159,8 +161,7 @@ export function canPlay(s: Battle, index: number) {
     const enemy = s[opponent(s.turn)];
     if (
       !enemy.bag.some((color) => color !== "bomb") ||
-      enemy.bag.includes("bomb") ||
-      (s.turn === "player" && s.boss.drawn.some((m) => m.color === "bomb"))
+      unresolvedBombs(s, opponent(s.turn)) >= bombRules(s).limit
     )
       return false;
   }
@@ -261,10 +262,10 @@ export function play(
   const returned: Mana[] = [],
     added: Mana[] = [],
     destroyed: Mana[] = [];
-  if (c.id === "chainSlash" && f.directHit) baseDamage = 8;
-  if (c.id === "finisher") baseDamage = 4 + (f.used.length - 1) * 5;
+  if (c.id === "chainSlash" && f.directHit) baseDamage = 7;
+  if (c.id === "finisher") baseDamage = c.damage + (f.used.length - 1) * 4;
   if (c.id === "shieldStrike") {
-    baseDamage = Math.min(10, Math.floor(f.barrier / 2));
+    baseDamage = Math.min(10, c.damage + Math.floor(f.barrier / 2));
     f.barrier = Math.max(0, f.barrier - 2);
   }
   if (c.id === "zanshin") f.zanshinPending = true;
@@ -288,19 +289,23 @@ export function play(
     bagChanges.push(changeBag(n, opponent(n.turn), position, "bomb"));
   }
   if (c.id === "barrierRelease") {
-    baseDamage = f.barrier;
+    baseDamage = c.damage + f.barrier;
+    const spent = f.barrier;
     f.barrier = 0;
     note(
       n,
-      `${n.turn === "player" ? "自分" : "ボス"}：バリア${baseDamage}を全消費、基礎ダメージ${baseDamage}`,
+      `${n.turn === "player" ? "自分" : "ボス"}：バリア${spent}を全消費、基礎ダメージ${baseDamage}`,
     );
   }
   if (c.id === "barrierExtension") f.barrierCarry = true;
   if (c.id === "branch") {
     const any =
       paid.map(effective).find((color) => color !== "yellow") ?? "yellow";
-    baseDamage = any === "red" ? 9 : any === "yellow" ? 4 : 0;
-    baseBarrier = any === "blue" ? 9 : any === "yellow" ? 4 : 0;
+    const redDamage = f.building ? 8 : 9;
+    const blueBarrier = f.building ? 7 : 9;
+    const yellowBarrier = f.building ? 3 : 4;
+    baseDamage = any === "red" ? redDamage : any === "yellow" ? 4 : 0;
+    baseBarrier = any === "blue" ? blueBarrier : any === "yellow" ? yellowBarrier : 0;
     if (any === "yellow") {
       added.push(...draw(n, n.turn, 1));
       f.mana.push(...added.filter((m) => m.color !== "bomb"));

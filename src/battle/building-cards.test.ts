@@ -64,17 +64,17 @@ const use = (s: Battle, id: string, ids?: number[], options?: EffectChoice) =>
   play(s, index(s, id), ids, options);
 
 describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
-  it("連刃は別カードの有効な直接攻撃だけで4→8になり、次ターンで履歴をリセットする", () => {
+  it("連刃は別カードの有効な直接攻撃だけで4→7になり、次ターンで履歴をリセットする", () => {
     let s = mana(setup(side, ["chainSlash", "slash", "guard"]), ["red", "red"]);
     expect(use(s, "chainSlash")[foe(side)].hp).toBe(36);
     s[foe(side)].barrier = 20;
     s = use(s, "slash");
     s = use(s, "chainSlash");
-    expect(s[foe(side)].barrier).toBe(6);
+    expect(s[foe(side)].barrier).toBe(8);
     s = pass(pass(s));
     expect(s[side].directHit).toBe(false);
   });
-  it("終撃は先に使った防御・補助も数え、王断は赤3で22", () => {
+  it("終撃は先に使った防御・補助も数え、王断は赤3で18", () => {
     let s = mana(setup(side, ["finisher", "royalSlash", "guard", "ignite"]), [
       "blue",
       "yellow",
@@ -84,9 +84,9 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     ]);
     s = use(use(s, "guard"), "ignite");
     s = use(s, "finisher", [102, 103], { returnId: 102 });
-    expect(s[foe(side)].hp).toBe(23); // 点火3 + 終撃14
+    expect(s[foe(side)].hp).toBe(27); // 点火1 + 終撃12
     const royal = mana(setup(side, ["royalSlash"]), ["red", "red", "red"]);
-    expect(use(royal, "royalSlash")[foe(side)].hp).toBe(18);
+    expect(use(royal, "royalSlash")[foe(side)].hp).toBe(22);
     expect(
       canPlay(
         mana(setup(side, ["royalSlash"]), ["red", "red"]),
@@ -103,15 +103,14 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     ]);
     s = use(s, "amplify", [100, 101]);
     expect(canPlay(s, index(s, "amplify"))).toBe(false);
-    s = use(s, "shieldStrike");
     expect(s[foe(side)].hp).toBe(40);
     expect(s[side].amp).toBe(true);
     s = use(s, "guard");
-    expect(s[side]).toMatchObject({ barrier: 6, amp: true });
+    expect(s[side]).toMatchObject({ barrier: 4, amp: true });
     s = pass(pass(s));
     expect(s[side]).toMatchObject({ amp: true, ampTurns: 1 });
     s = use(mana(s, ["red", "red"]), "heavy");
-    expect(s[foe(side)].hp).toBe(19);
+    expect(s[foe(side)].hp).toBe(24);
     expect(s[side].amp).toBe(false);
     let expired = use(
       mana(setup(side, ["amplify"]), ["yellow", "yellow"]),
@@ -128,7 +127,7 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
       s[side].barrier = barrier;
       const n = use(s, "shieldStrike");
       expect(n[side].barrier).toBe(Math.max(0, barrier - 2));
-      expect(n[foe(side)].hp).toBe(40 - Math.min(10, Math.floor(barrier / 2)));
+      expect(n[foe(side)].hp).toBe(40 - Math.min(10, 3 + Math.floor(barrier / 2)));
     }
   });
   it("残心は敵ターン終了時の反撃残量を採り、増幅後に足して1回だけ消費する", () => {
@@ -139,12 +138,12 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     expect(use(s, "zanshin")).toBe(s);
     s = use(use(s, "intercept"), "zanshin");
     s = use(mana(pass(s), ["red"]), "slash");
-    expect(s[side].counter).toBe(2);
+    expect(s[side].counter).toBe(3);
     s = pass(s);
-    expect(s[side]).toMatchObject({ counter: 0, zanshinBonus: 2 });
+    expect(s[side]).toMatchObject({ counter: 0, zanshinBonus: 3 });
     s = use(mana(s, ["yellow", "yellow", "red", "red"]), "amplify", [100, 101]);
     s = use(s, "heavy");
-    expect(s[foe(side)].hp).toBe(11); // 反撃6、その後14×1.5+2
+    expect(s[foe(side)].hp).toBe(16); // 反撃5、その後floor(11×1.5)+3
     expect(s[side]).toMatchObject({ amp: false, zanshinBonus: 0 });
   });
   it("残心は敵が攻撃しなければ8を持ち越し、非攻撃では消費せず未使用ならターン終了で失効", () => {
@@ -181,7 +180,7 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     s = pass(pass(s));
     expect(s[side].drawn).toHaveLength(3);
   });
-  it("三原色は印字コストの赤青黄1を別カードで満たし、10ダメージと一時的な白置換を行う", () => {
+  it("三原色は印字コストの赤青黄1を別カードで満たし、15ダメージと一時的な白置換を行う", () => {
     let s = mana(
       setup(side, ["slash", "guard", "ignite", "tricolor", "parry"]),
       ["red", "white", "yellow", "yellow"],
@@ -193,7 +192,7 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     const before = [...s[side].refillBag!],
       length = s[side].bag.length;
     s = use(s, "tricolor", [103]);
-    expect(s[foe(side)].hp).toBe(21);
+    expect(s[foe(side)].hp).toBe(19);
     expect(s[side].bag).toHaveLength(length);
     expect(s[side].bag.filter((c) => c === "white")).toHaveLength(1);
     expect(s[side].refillBag).toEqual(before);
@@ -206,7 +205,7 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     s[side].bag = ["white", "bomb"];
     s[side].bagSlots = [0, 1];
     const n = use(s, "tricolor");
-    expect(n[foe(side)].hp).toBe(30);
+    expect(n[foe(side)].hp).toBe(25);
     expect(n[side].bag).toEqual(["white", "bomb"]);
   });
 });
@@ -259,7 +258,7 @@ it("空袋の再編は選択確定後だけ補充・乱数を進め、同じ色�
   expect(n.player.bag).toHaveLength(9);
   expect(n.seed).toBe(p.state.seed);
 });
-it("爆撃は1個を一時置換し、空袋・既存爆弾・爆弾予告を拒否する", () => {
+it("爆撃は1個を一時置換し、空袋・袋と予告の合計上限2を拒否する", () => {
   const s = mana(setup("player", ["bombard"]), ["yellow", "red"]);
   s.boss.bag = ["blue"];
   s.boss.bagSlots = [3];
@@ -275,6 +274,8 @@ it("爆撃は1個を一時置換し、空袋・既存爆弾・爆弾予告を拒
   });
   const pending = structuredClone(s);
   pending.boss.drawn = [{ id: 999, color: "bomb", old: false }];
+  pending.boss.bag = ["bomb", "blue"];
+  pending.boss.bagSlots = [0, 3];
   expect(use(pending, "bombard")).toBe(pending);
   s.boss.bag = [];
   expect(use(s, "bombard")).toBe(s);
@@ -312,10 +313,10 @@ it.each(["red", "blue", "yellow"] as Color[])(
     const s = mana(setup("player", ["branch"]), ["yellow", "white"]);
     const n = use(s, "branch", [100, 101], { whiteColors: { 101: color } });
     expect(n[foe(s.turn)].hp).toBe(
-      color === "red" ? 31 : color === "yellow" ? 36 : 40,
+      color === "red" ? 32 : color === "yellow" ? 36 : 40,
     );
     expect(n.player.barrier).toBe(
-      color === "blue" ? 9 : color === "yellow" ? 4 : 0,
+      color === "blue" ? 7 : color === "yellow" ? 3 : 0,
     );
     expect(n.lastAction!.drawn).toHaveLength(color === "yellow" ? 1 : 0);
   },
@@ -338,7 +339,7 @@ it("爆弾は枠を消費して消え、死後は残り抽選を行わず、補�
   living.player.bagSlots = [0];
   living.player.barrier = 2;
   expect(draw(living, "player", 1)[0].color).toBe("bomb");
-  expect(living.player.hp).toBe(40);
+  expect(living.player.hp).toBe(37);
   expect(living.player.barrier).toBe(0);
   expect(draw(living, "player", 9).some((m) => m.color === "bomb")).toBe(false);
 });
@@ -347,7 +348,7 @@ it("ボスの爆弾予告は先行時に爆発せず、開始時に1枠だけ爆
   s.boss.drawn = [{ id: 999, color: "bomb", old: false }];
   const hp = s.boss.hp;
   const n = endTurn(s, []);
-  expect(n.boss.hp).toBe(hp - 2);
+  expect(n.boss.hp).toBe(hp - 5);
   expect(n.phase).toBe("drawing");
   expect(n.boss.drawn).toHaveLength(3);
   expect(n.boss.mana).toHaveLength(2);
@@ -376,29 +377,29 @@ it("白マナも通常どおり保存・翌自ターン使用でき、再保存�
   });
   expect(endTurn(n, [100])).toBe(n);
   expect(use(n, "slash", [100], { whiteColors: { 100: "red" } }).boss.hp).toBe(
-    34,
+    35,
   );
 });
 
-it("0ダメージの盾打は増幅と残心を両方保留し、次の攻撃で倍率→固定加算を適用する", () => {
+it("直接ダメージ0の防御は増幅と残心を両方保留し、次の攻撃で倍率→固定加算を適用する", () => {
   let s = mana(
     setup("player", [
       "intercept",
       "zanshin",
       "amplify",
-      "shieldStrike",
+      "guard",
       "slash",
     ]),
     ["blue", "blue", "blue"],
   );
   s = use(use(s, "intercept"), "zanshin");
   s = pass(pass(s));
-  s = use(mana(s, ["yellow", "yellow", "red", "red"]), "amplify", [100, 101]);
-  s = use(s, "shieldStrike", [102]);
+  s = use(mana(s, ["yellow", "yellow", "blue", "red"]), "amplify", [100, 101]);
+  s = use(s, "guard", [102]);
   expect(s.player).toMatchObject({ amp: true, zanshinBonus: 8 });
   expect(s.boss.hp).toBe(40);
   s = use(s, "slash", [103]);
-  expect(s.boss.hp).toBe(23);
+  expect(s.boss.hp).toBe(25);
   expect(s.player).toMatchObject({ amp: false, zanshinBonus: 0 });
 });
 it("追加抽選は袋をまたいで補充し、通常3枠→受け流し1枠の順を維持する", () => {
