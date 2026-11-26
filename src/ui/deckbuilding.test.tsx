@@ -125,9 +125,12 @@ it("構築の初期護は現行5枚、力の増幅説明だけを1.5倍へ差し
         onBack: noop,
       }),
     );
-  expect(view("護", true)).toContain("護壁解放");
+  expect(view("護", true)).not.toContain("護壁解放");
   expect(view("護", true)).toContain("結界展延");
-  expect(view("護", true)).not.toContain("盾打");
+  expect(view("護", true)).toContain("盾打");
+  expect(view("護", true)).toContain("自分のバリアは消費しない");
+  expect(view("護", false)).toContain("護壁解放");
+  expect(view("護", false)).not.toContain("盾打");
   expect(view("力", true)).toContain("1.5倍");
   expect(view("力", false)).toContain("＋6");
 });

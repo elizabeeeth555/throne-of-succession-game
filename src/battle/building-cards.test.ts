@@ -121,12 +121,12 @@ describe.each(["player", "boss"] as Side[])("%sの追加カード", (side) => {
     expired = pass(expired);
     expect(expired[side].amp).toBe(false);
   });
-  it("盾打は半分・切捨て・上限10を確定後にバリアを最大2だけ消費する", () => {
-    for (const barrier of [0, 1, 2, 7, 100]) {
+  it("盾打は半分・切捨て・上限10で、自分のバリアは消費しない", () => {
+    for (const barrier of [0, 1, 2, 4, 7, 14, 100]) {
       const s = mana(setup(side, ["shieldStrike"]), ["red"]);
       s[side].barrier = barrier;
       const n = use(s, "shieldStrike");
-      expect(n[side].barrier).toBe(Math.max(0, barrier - 2));
+      expect(n[side].barrier).toBe(barrier);
       expect(n[foe(side)].hp).toBe(40 - Math.min(10, 3 + Math.floor(barrier / 2)));
     }
   });

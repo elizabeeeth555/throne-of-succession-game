@@ -60,13 +60,13 @@ describe.each(["player", "boss"] as const)("%sのM2-017構築値", (side) => {
       expect(n.log).toContain(`${side === "player" ? "自分" : "ボス"}：バリア${barrier}を全消費、基礎ダメージ${8 + barrier}`);
     }
   });
-  it("盾打の3＋半分は14バリアで上限10になり、倍率・残心を適用しても消費は最大2", () => {
-    for (const [barrier, base] of [[0, 3], [1, 3], [2, 4], [13, 9], [14, 10], [100, 10]]) {
+  it("盾打の3＋半分は14バリアで上限10になり、倍率・残心を適用してもバリアを消費しない", () => {
+    for (const [barrier, base] of [[0, 3], [1, 3], [2, 4], [4, 5], [13, 9], [14, 10], [100, 10]]) {
       const s = setup(side, "shieldStrike", ["red"]);
       Object.assign(s[side], { barrier, amp: true, ampMultiplier: 1.5, ampTurns: 2, zanshinBonus: 2 });
       const n = play(s, index(s, "shieldStrike"));
       expect(n[opposite(side)].hp).toBe(40 - (Math.floor(base * 1.5) + 2));
-      expect(n[side]).toMatchObject({ barrier: Math.max(0, barrier - 2), amp: false, zanshinBonus: 0 });
+      expect(n[side]).toMatchObject({ barrier, amp: false, zanshinBonus: 0 });
     }
   });
   it.each(["red", "blue", "yellow"] as const)("分岐術の %s 分岐は新数値で1回だけ追加抽選する", (color) => {
