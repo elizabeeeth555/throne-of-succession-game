@@ -6,6 +6,7 @@ import {
   type Side,
 } from "../battle";
 import { ManaOrb, MANA_NAMES } from "./ManaOrb";
+import { bombRules } from "../battle/mana";
 
 type Props = { state: Battle; side: Side };
 
@@ -104,7 +105,7 @@ export function ManaPanel({ state, side }: Props) {
                 `${MANA_NAMES[color]}${(fighter.refillBag ?? fighter.initialBag ?? []).filter((c) => c === color).length}`,
             ).join("・")}
           </p>
-          <p>白は1個分を任意色で支払い。爆弾は抽選枠を消費して2ダメージ。</p>
+          <p>白は1個分を任意色で支払い。爆弾は抽選枠を消費して{bombRules(state).damage}ダメージ（未解決は同時{bombRules(state).limit}個まで）。</p>
         </details>
       )}
       <small>マナ変換（無効） · 持ち越し ↶ は再保存不可</small>

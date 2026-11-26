@@ -216,7 +216,7 @@ it("再編＋爆弾袋で仮探索と実戦の提示対象が異なっても、�
 
 it("白2個を異なる必要色へ割り当て、複色カードの支払い・実行・終了が一致する", () => {
   const s = bossFixture(
-    ["deprive", "bombard", "royalSlash", "barrierRelease", "amplify"],
+    ["deprive", "bombard", "royalSlash", "guard", "amplify"],
     ["white", "white"],
   );
   const { played } = verifyBossTurn(s);
@@ -265,18 +265,18 @@ it.each(["tune", "branch"] as const)(
     expect(played[0].id).toBe(card);
     expect(after.lastAction!.drawn).toHaveLength(1);
     expect(after.lastAction!.drawn[0].color).toBe("bomb");
-    expect(after.lastAction!.bombs![0].hpDamage).toBe(2);
+    expect(after.lastAction!.bombs![0].hpDamage).toBe(5);
     expect(after.boss.mana.every((m) => m.color !== "bomb")).toBe(true);
-    expect(after.boss.hp).toBe(38);
+    expect(after.boss.hp).toBe(35);
     expect(after.boss.bag).toEqual([]);
   },
 );
 
 it.each([
-  { seed: 2, result: "player" },
-  { seed: 1, result: "boss" },
-] as const)("実戦シード$seedの$result決着をランへ渡し、継承または終了する", ({ seed, result }) => {
-  let run = chooseStyle(previewStyle(newRun(seed, true), "力"), "力");
+  { seed: 7, style: "護", result: "player" },
+  { seed: 1, style: "力", result: "boss" },
+] as const)("実戦 seed=$seed / style=$style / result=$result をランへ渡し、継承または終了する", ({ seed, style, result }) => {
+  let run = chooseStyle(previewStyle(newRun(seed, true), style), style);
   const originalDeck = run.champion!.deck;
   run = skipExchange(exchangeCard(run, run.offered![0], originalDeck[0].id));
   expect(run.champion!.deck).not.toEqual(originalDeck);
@@ -302,8 +302,9 @@ it.each([
     expect(settled.phase).toBe("inherit");
     const inherited = nextHero(settled);
     expect(inherited.king).toEqual(champion);
+    const nextStyle = style === "護" ? "力" : "護";
     const nextRun = skipExchange(skipExchange(
-      chooseStyle(previewStyle(inherited, "護"), "護"),
+      chooseStyle(previewStyle(inherited, nextStyle), nextStyle),
     ));
     const next = createBattle(seed, { player: nextRun.champion!, boss: nextRun.king });
     expect(next.boss.deck).toEqual(champion.deck);

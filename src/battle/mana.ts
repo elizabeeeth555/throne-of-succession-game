@@ -1,4 +1,5 @@
 import { COLORS, RULES } from "./rules";
+import { BUILDING_RULES } from "./buildingRules";
 import { checkResult, damage } from "./combat";
 import type {
   Battle,
@@ -12,6 +13,19 @@ import type {
 export function random(s: Battle) {
   s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
   return s.seed / 4294967296;
+}
+export function bombRules(s: Battle) {
+  // 初代王も構築PoCの相手なら同じ爆発を受ける。交換なしの旧試遊値は維持する。
+  return s.player.building || s.boss.building
+    ? { damage: BUILDING_RULES.bombDamage, limit: BUILDING_RULES.bombLimit }
+    : { damage: 2, limit: 1 };
+}
+export function unresolvedBombs(s: Battle, side: Side) {
+  // draw()は抽選と爆発を同期解決する。未解決で残るのはボス予告／開始待ちだけ。
+  // 行動中のdrawnは爆発済みの履歴なので、袋との合算には含めない。
+  const reserved = side === "boss" && s.turn === "player" ? s.boss.drawn : [];
+  return s[side].bag.filter((c) => c === "bomb").length +
+    reserved.filter((m) => m.color === "bomb").length;
 }
 export function ensureBag(s: Battle, side: Side) {
   const f = s[side];
@@ -38,7 +52,7 @@ export function ensureBag(s: Battle, side: Side) {
 export function explode(s: Battle, side: Side, token: Mana) {
   const f = s[side],
     hp = f.hp;
-  const absorbed = damage(f, 2);
+  const absorbed = damage(f, bombRules(s).damage);
   (s.drawEffects ??= []).push({ side, token, absorbed, hpDamage: hp - f.hp });
   s.log = [
     ...s.log,

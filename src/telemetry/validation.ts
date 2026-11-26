@@ -53,7 +53,8 @@ const explosions = (v: unknown) =>
       e.token.color === "bomb" &&
       number(e.absorbed) &&
       number(e.hpDamage) &&
-      (e.absorbed as number) + (e.hpDamage as number) <= 2,
+      // 旧ログの2と構築PoC再調整後の5を同じ保存形式で読み取る。
+      (e.absorbed as number) + (e.hpDamage as number) <= 5,
   );
 function validPayload(type: unknown, p: unknown): boolean {
   if (!object(p)) return false;

@@ -9,7 +9,23 @@ import { newRun, chooseStyle, previewStyle } from "../run";
 import { createBattle } from "../battle/engine";
 import { BUILDING_CARDS } from "../battle/buildingRules";
 import { effectDescription } from "./CardDetail";
+import { CardDetail } from "./CardDetail";
 const noop = () => {};
+it.each([
+  ["slash", "5ダメージ"], ["heavy", "11ダメージ"], ["guard", "バリア4"],
+  ["intercept", "バリア5"], ["ignite", "1ダメージ"],
+  ["barrierRelease", "8＋使用直前"], ["barrierExtension", "バリア3"],
+  ["deprive", "5ダメージ"], ["branch", "赤：8ダメージ／青：バリア7／黄：4ダメージ＋バリア3"],
+  ["chainSlash", "いれば7ダメージ"], ["finisher", "枚数×4"],
+  ["royalSlash", "18ダメージ"], ["shieldStrike", "3＋使用直前"],
+  ["parry", "バリア3"], ["bombard", "本人に5ダメージ"], ["tricolor", "15ダメージ後"],
+])("構築カード%sの詳細に再調整後の効果%sを表示する", (id, text) => {
+  const card = BUILDING_CARDS.find((c) => c.id === id)!;
+  const html = renderToStaticMarkup(createElement(CardDetail, {
+    card, anchor: { isConnected: false, focus: noop }, canUse: false, onClose: noop,
+  }));
+  expect(html).toContain(text);
+});
 it("交換画面1は候補を先に表示し、デッキは詳細用、独立操作は獲得しないだけになる", () => {
   const run = chooseStyle(previewStyle(newRun(45, true), "護"), "護");
   const before = structuredClone(run);
@@ -178,4 +194,6 @@ it("白の支払い色は未選択のままでは確定できず、袋の白・�
   expect(panel).toContain("補充構成");
   expect(panel).toContain("white");
   expect(panel).toContain("bomb");
+  expect(panel).toContain("5ダメージ");
+  expect(panel).toContain("同時2個まで");
 });
