@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILDING_CARDS, CARD_STYLES } from "./battle/buildingRules";
-import { STYLES, type Style } from "./battle/rules";
+import { STYLES, styleDeck, type Style } from "./battle/rules";
 import { exchangeCard, skipExchange } from "./deckbuilding";
 import { newRun, previewStyle, chooseStyle, settleRun, nextHero } from "./run";
 
@@ -12,7 +12,26 @@ it("構築の20枚は一意で、固定試遊のカード定義を変更しな�
   expect(
     newRun(1, true).king.deck.find((c) => c.id === "amplify")!.ampMultiplier,
   ).toBeUndefined();
-  expect(start(1, "護").champion!.deck.map((c) => c.id)).toEqual(STYLES.護);
+  expect(start(1, "護").champion!.deck.map((c) => c.id)).toEqual([
+    "slash", "guard", "intercept", "shieldStrike", "barrierExtension",
+  ]);
+  expect(styleDeck("護").map((c) => c.id)).toEqual([
+    "slash", "guard", "intercept", "barrierRelease", "barrierExtension",
+  ]);
+  for (const style of ["力", "技"] as const) {
+    expect(start(1, style).champion!.deck.map((c) => c.id)).toEqual(STYLES[style]);
+  }
+});
+it("護壁解放は護の交換候補に残り、見送り後の新初期5枚を次の王へ継承する", () => {
+  expect(CARD_STYLES.護).toContain("barrierRelease");
+  expect(Array.from({ length: 60 }, (_, i) => start(i + 1, "護"))
+    .some((run) => run.offered!.includes("barrierRelease"))).toBe(true);
+  let run = start(51, "護");
+  const deck = run.champion!.deck;
+  run = nextHero(settleRun(skipExchange(skipExchange(run)), "player"));
+  expect(run.king.deck).toEqual(deck);
+  expect(run.king.deck.some((c) => c.id === "shieldStrike")).toBe(true);
+  expect(run.king.deck.some((c) => c.id === "barrierRelease")).toBe(false);
 });
 describe.each(Object.keys(STYLES) as Style[])("%sの構築", (style) => {
   it("60シードで未所持3候補・所属候補保証・重複なし・2機会を満たす", () => {

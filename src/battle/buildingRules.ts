@@ -94,7 +94,7 @@ export const BUILDING_CARDS: readonly Card[] = [
     counter: 0,
     icon: "⚒",
     description:
-      "3＋使用直前の自分のバリアの半分（切捨て）、合計上限10ダメージ。値の確定後にバリアを最大2消費。",
+      "3＋使用直前の自分のバリアの半分（切捨て）、合計上限10ダメージ。自分のバリアは消費しない。迎撃待機・結界展延も維持する。",
   },
   {
     id: "parry",
@@ -165,5 +165,8 @@ export const CARD_STYLES: Record<Style, readonly string[]> = {
     "tricolor",
   ],
 };
+// 固定試遊のSTYLESは保持し、構築PoCだけ護壁解放を交換候補へ回す。
+const guardInitialDeck = ["slash", "guard", "intercept", "shieldStrike", "barrierExtension"];
 export const buildingDeck = (style: Style) =>
-  STYLES[style].map((id) => BUILDING_CARDS.find((c) => c.id === id)!);
+  (style === "護" ? guardInitialDeck : STYLES[style])
+    .map((id) => BUILDING_CARDS.find((c) => c.id === id)!);

@@ -266,7 +266,6 @@ export function play(
   if (c.id === "finisher") baseDamage = c.damage + (f.used.length - 1) * 4;
   if (c.id === "shieldStrike") {
     baseDamage = Math.min(10, c.damage + Math.floor(f.barrier / 2));
-    f.barrier = Math.max(0, f.barrier - 2);
   }
   if (c.id === "zanshin") f.zanshinPending = true;
   if (c.id === "parry") {

@@ -67,9 +67,11 @@ function scoreState(initial: Battle, candidate: Battle): number {
   const carriedAfter = candidate.boss.barrierCarry ? candidate.boss.barrier : 0;
   const hpDamage = initial.player.hp - candidate.player.hp;
   const barrierDamage = initial.player.barrier - candidate.player.barrier;
-  // 展延中のバリアは次ターンの護壁解放につながるため、削る価値が高い。
-  // ただし通常バリアを無条件に追撃せず、確定的な敗北は上の勝敗判定を優先する。
-  const barrierPressure = initial.player.barrierCarry ? 8 : 3;
+  const buildingBattle = initial.player.building || initial.boss.building;
+  // 構築PoCではバリア削りを自分のHP損失（係数10）より重く評価し、
+  // 非致死の反撃だけを理由に攻撃を控えない。確定敗北は上の勝敗判定で除外する。
+  // 初代王にも適用するが、交換なし固定試遊の評価係数は維持する。
+  const barrierPressure = buildingBattle ? 12 : initial.player.barrierCarry ? 8 : 3;
   const attackInitiative = hpDamage > 0 || barrierDamage > 0 ? 4 : 0;
   // 火力・バリア評価を中心に維持し、手応えのある攻撃を小さく後押しする。
   // 自傷・反撃によるHP損失と残る行動余地も評価する。

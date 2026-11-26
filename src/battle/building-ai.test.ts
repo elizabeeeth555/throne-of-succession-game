@@ -273,7 +273,7 @@ it.each(["tune", "branch"] as const)(
 );
 
 it.each([
-  { seed: 7, style: "護", result: "player" },
+  { seed: 4, style: "護", result: "player" },
   { seed: 1, style: "力", result: "boss" },
 ] as const)("実戦 seed=$seed / style=$style / result=$result をランへ渡し、継承または終了する", ({ seed, style, result }) => {
   let run = chooseStyle(previewStyle(newRun(seed, true), style), style);
