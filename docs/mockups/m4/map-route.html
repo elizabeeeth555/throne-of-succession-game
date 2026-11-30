@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>継戦の王座｜M4・13マス分岐マップ 検討案 v3</title>
+<style>
+:root{--bg:#0c0e14;--surface:#171b25;--surface2:#202531;--line:#353c49;--text:#e9e8e5;--muted:#a8b0bf;--subtle:#737f91;--fixed:#8bc7d9;--fixed-bg:rgba(77,152,174,.13);--random:#e8b979;--random-bg:rgba(183,127,53,.13);--chosen:#f4d7a0;--elite:#dda5b1;--green:#8bbaa6;--red:#e1a5ad;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-width:320px;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:radial-gradient(ellipse 1000px 500px at 5% -20%,#26323c 0%,transparent 70%),radial-gradient(ellipse 700px 650px at 100% 98%,#231e28 0%,transparent 70%),var(--bg)}
+button{font:inherit}button:focus-visible,.map-scroll:focus-visible{outline:3px solid #e5ce99;outline-offset:3px}
+main{max-width:1540px;margin:auto;padding:38px 30px 56px}
+.eyebrow{color:#d6b880;font-size:11px;letter-spacing:.2em;font-weight:750;margin-bottom:10px}
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:25px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:clamp(24px,3vw,37px);line-height:1.32;margin:0 0 12px;letter-spacing:.025em;font-weight:750}
+.intro{font-size:13px;line-height:1.9;color:var(--muted);max-width:780px;margin:0}
+.status{color:#e7cda9;background:#2a2522;border:1px solid #6c573e;font-size:12px;font-weight:650;white-space:nowrap;border-radius:99px;padding:9px 14px}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:24px 0 25px}
+.metric{border:1px solid #303744;border-radius:12px;background:linear-gradient(125deg,#1c222e,#141922);padding:15px 18px;min-height:102px}
+.metric .name{font-size:12px;color:var(--muted)}.metric .amount{font-size:28px;line-height:1.5;font-weight:760;font-variant-numeric:tabular-nums}.metric .desc{font-size:11px;color:#8893a4}.metric .unit{font-size:12px;color:var(--muted);font-weight:500;margin-left:5px}
+.panel{border:1px solid #343d4d;border-radius:14px;overflow:hidden;background:rgba(22,26,35,.93)}
+.bar{padding:17px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #333b47}
+.bar h2{font-size:17px;letter-spacing:.03em;margin:0 0 5px}.bar p{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.action{background:#252c39;border:1px solid #505f72;color:#e5e9ef;border-radius:8px;cursor:pointer;padding:10px 14px;font-size:12px;font-weight:650;transition:.15s}
+.action:hover{background:#353d4b;border-color:#8897a8}.action.accent{background:#40342c;border-color:#8e7455;color:#f0d8ab}
+.legend{display:flex;flex-wrap:wrap;gap:11px 19px;margin:0;padding:14px 20px 10px;align-items:center;color:var(--muted);font-size:12px}
+.legend .lead{color:#e3e7ec;font-weight:700}.dot{display:inline-block;width:13px;height:13px;border-radius:4px;border:1px solid;vertical-align:-2px;margin-right:6px}.dot.fixed{background:var(--fixed-bg);border-color:var(--fixed)}.dot.random{background:var(--random-bg);border-color:var(--random)}.dot.active{background:var(--chosen);border-color:var(--chosen);border-radius:100%}
+.map-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-color:#716d6a #171c23;scrollbar-width:thin}
+.map{width:2800px;height:754px;position:relative;isolation:isolate;background:radial-gradient(ellipse 570px 410px at 17% 55%,rgba(73,111,121,.06),transparent 75%),radial-gradient(ellipse 600px 480px at 82% 52%,rgba(147,104,55,.06),transparent 75%),linear-gradient(to right,transparent 98%,rgba(193,201,215,.025) 100%);background-size:auto,auto,190px 100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.era{position:absolute;top:16px;font-size:11px;font-weight:760;color:#a1aaba;letter-spacing:.12em;border-bottom:1px solid #313a46;padding-bottom:9px}
+.slot{position:absolute;top:105px;transform:translateX(-50%);font-size:11px;font-variant-numeric:tabular-nums;color:#8490a0;white-space:nowrap}
+.slot.boss{color:var(--red)}
+.branch-name{position:absolute;top:51px;text-align:center;color:#d0b789;font-size:12px;font-weight:760;letter-spacing:.09em;padding:5px 12px;border:1px dashed #66543d;border-radius:99px;background:rgba(90,69,45,.12)}
+.map .guideline{position:absolute;top:165px;bottom:75px;border-left:1px dashed rgba(200,190,174,.10);pointer-events:none}
+.edge{fill:none;stroke:#515866;stroke-width:2;stroke-linecap:round;opacity:.66}
+.edge.active{stroke:#e1bd78;stroke-width:3.6;opacity:1;filter:drop-shadow(0 0 4px rgba(237,195,108,.27))}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:154px;min-height:99px;padding:12px;border:1.5px solid var(--fixed);border-radius:11px;background:linear-gradient(145deg,rgba(49,86,103,.28),rgba(20,33,43,.98));color:var(--text);text-align:left;gap:6px;cursor:default;box-shadow:0 7px 20px rgba(0,0,0,.19);transition:box-shadow .18s,border-color .18s,opacity .18s,transform .18s}
+.node.random{border-color:var(--random);background:linear-gradient(145deg,rgba(102,70,31,.37),rgba(36,29,25,.97))}
+.node.king{border-color:var(--red);background:linear-gradient(145deg,rgba(112,49,66,.47),rgba(41,26,35,.98))}
+.node.selectable{cursor:pointer}.node.selectable:hover{transform:translate(-50%,calc(-50% - 4px));border-color:#f3dca8;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.node.inactive{opacity:.45}.node.active{opacity:1;border-color:#f5d9a2;box-shadow:0 0 0 3px rgba(241,203,135,.15),0 7px 23px rgba(0,0,0,.36)}
+.node .head{width:100%;display:flex;align-items:center;justify-content:space-between}.node .icon{font-size:23px;font-weight:800;line-height:1}.node .tag{font-size:9px;letter-spacing:.055em;border-radius:99px;padding:4px 7px;border:1px solid currentColor;color:var(--fixed);font-weight:750}.node.random .tag{color:var(--random)}.node.king .tag{color:var(--red)}
+.node .title{font-size:13px;font-weight:760;white-space:nowrap;line-height:1.1}.node .sub{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b8bfca}
+.node .lane{position:absolute;left:0;right:0;bottom:-24px;text-align:center;color:#f0d4a0;font-size:10px;font-weight:700;display:none;white-space:nowrap}.node.active.selectable .lane{display:block}
+.map-bottom{position:absolute;left:35px;right:42px;bottom:19px;border-top:1px solid #303846;padding-top:12px;color:#9da6b4;font-size:11px}.map-bottom strong{color:#eddbb8}
+.below{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px}.content{padding:20px 22px}.content h2{font-size:16px;margin:0 0 10px}.content p{font-size:12px;line-height:1.85;color:var(--muted);margin:0 0 13px}
+.branch-controls{display:flex;flex-direction:column;gap:12px;margin-bottom:13px}
+.branch-control{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:10px}
+.branch-control .label{font-size:12px;color:#e3d5bc;font-weight:740}.branch-control .sub{font-size:10px;color:var(--subtle);margin-top:3px}
+.buttons{display:flex;gap:6px;flex-wrap:wrap}
+.choice-btn{padding:8px 10px;border:1px solid #596274;border-radius:8px;background:#222b37;color:#d5dbe2;font-size:11px;cursor:pointer}.choice-btn:hover{border-color:#a0a9b8}.choice-btn[aria-pressed="true"]{background:#55432c;color:#fbe3b5;border-color:#caa86e}
+.path{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{font-size:10px;border:1px solid #435262;background:#232e3a;border-radius:6px;padding:6px 8px;color:#d6e0e6}.chip.random{background:#332c23;border-color:#7c633d;color:#f1ca91}.chip.king{background:#372830;border-color:#815966;color:#f3c3cf}.arrow{color:#687689;font-size:12px}
+.explain{margin-top:15px;font-size:12px;color:#c6c9cd;line-height:1.8;padding:12px 14px;border:1px solid #514a3f;border-radius:9px;background:rgba(156,116,61,.07)}.explain strong{color:#f2dab1}
+ul{margin:8px 0 0;padding-left:20px;color:#bdc5cd;font-size:12px;line-height:2.05}li{padding-left:2px}li b{color:#e4d6b9}
+.check{margin-top:14px;color:#b6d1c3;font-size:11px;border-top:1px solid #334338;padding-top:12px}
+footer{margin-top:18px;color:#8994a3;font-size:12px;line-height:1.85}footer a{color:#accadb}
+@media(max-width:900px){main{padding:23px 14px 35px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:1fr}.metric{padding:13px}.metric .amount{font-size:25px}.map-scroll{scrollbar-width:auto}.status{white-space:normal}}
+@media(max-width:480px){.branch-control{grid-template-columns:1fr;gap:7px}.bar{padding:15px}.content{padding:17px}.legend{padding:12px 14px}}
+@media(prefers-reduced-motion:reduce){.node,.action{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <div><div class="eyebrow">THRONE OF SUCCESSION / M4 MAP STUDY · V3</div><h1>分岐して、数マス進んで、また合流する。</h1><p class="intro">序盤は構築、中盤は強化、終盤は強敵への挑戦。<strong>エリートは10マス目、行商人は9マス目</strong>へ移動し、治癒の泉は<strong>エリート迂回路と王門の支度場だけ</strong>に限定した検討案。実際に通る13マス＋王戦を維持。</p></div>
+  <div class="status">M4第1段階 / 初回試遊用の暫定基準案</div>
+</header>
+<section class="metrics" aria-label="選択中のルートの集計">
+  <div class="metric"><div class="name">実際に通るマス</div><div class="amount" id="count-stops">13<span class="unit">マス</span></div><div class="desc">未選択ノードはカウントしない</div></div>
+  <div class="metric"><div class="name">通常戦</div><div class="amount" id="count-normal">4<span class="unit">戦</span></div><div class="desc">固定4戦＋抽選0〜2戦</div></div>
+  <div class="metric"><div class="name">エリート戦</div><div class="amount" id="count-elite">0<span class="unit">戦</span></div><div class="desc">10マス目の分岐で選択</div></div>
+  <div class="metric"><div class="name">治癒の泉の機会</div><div class="amount" id="count-spring">2<span class="unit">か所</span></div><div class="desc">選択ルート＋王門（最大2）</div></div>
+  <div class="metric"><div class="name">分岐区間</div><div class="amount">3<span class="unit">か所</span></div><div class="desc">3マス → 2マス → 2マス</div></div>
+</section>
+<section class="panel" aria-label="マップの経路図">
+  <div class="bar"><div><h2>マップ全体図</h2><p>同じ色の線をたどって分岐ルートを進み、共通マスで再合流。分岐中のノードをクリックするとルートが切り替わるよ。</p></div>
+    <div class="actions"><button class="action" id="fit" type="button" title="縮小して全14列を一度に表示">全体を縮小表示</button><button class="action" id="reset" type="button">ルートを初期化</button><button class="action accent" id="reroll" type="button">↻ 抽選枠を再生成</button></div>
+  </div>
+  <div class="legend"><b class="lead">凡例</b><span><i class="dot fixed"></i>固定マス（種類が確定）</span><span><i class="dot random"></i>抽選マス（種類をラン開始時に抽選）</span><span><i class="dot active"></i>選択中のルート</span><span>⚔ 固定通常戦は4回</span></div>
+  <div class="map-scroll" tabindex="0" role="region" aria-label="左右にスクロールできる13マスマップ"><div class="map" id="map">
+    <svg id="edges" viewBox="0 0 2800 754" aria-hidden="true"></svg>
+    <div class="map-bottom"><strong>確定の通常戦：01・04・08・12</strong>　｜　<strong>追加戦闘抽選：05・07（各50%）</strong>　｜　各分岐の全ルートが同じ歩数で合流する</div>
+  </div></div>
+</section>
+<section class="below">
+  <div class="panel content">
+    <h2>通る道を選択</h2>
+    <p>青は固定、黄は抽選。マップのノードをクリックするか、下の選択肢でルートを変更できる。</p>
+    <div class="branch-controls" id="branch-controls"></div>
+    <div class="path" id="path" aria-live="polite"></div>
+    <div class="explain" id="outcome" aria-live="polite"></div>
+  </div>
+  <div class="panel content">
+    <h2>配置の考え方</h2>
+    <ul>
+      <li><b>第1分岐（02〜04）</b>：カード／マナ／刻印の3択。各ルートを3マス進み、05で合流。</li>
+      <li><b>第2分岐（06〜07）</b>：マナ工房か刻印工房の2択。2マス進み、08で合流。</li>
+      <li><b>第3分岐（10〜11）</b>：強敵エリートか治癒の泉の2択。2マス進み、12で合流。</li>
+      <li><b>抽選戦闘枠</b>：05と07は通常戦50%／イベント50%。イベントはカード獲得・マナ工房・刻印工房から各1/3。<strong>泉は抽選対象に含めない</strong>。</li>
+      <li><b>共通施設</b>：行商人は09、王門の支度場（商人＋泉）は13。<strong>泉は分岐の回復ルートと王門だけ</strong>。王戦は13マスの外。</li>
+      <li><b>実際のゲーム</b>：現在地から3マス先まで見せ、残りは霧で隠す想定。この画面はルート設計の俯瞰図。</li>
+    </ul>
+    <div class="check" id="validation"></div>
+  </div>
+</section>
+<footer><strong>採用状態：</strong>13マス＋王戦、初戦固定、通常戦4〜6回、序盤の3択、エリート回避に泉を用意する方針、王門の支度場は合意済みのM4設計方針。泉をランダム枠から外し、エリートと行商人を後半へ移すのは今回のユーザー要望。<strong>個々のマス位置・分岐の接続は初回試遊用の暫定基準案として了承済み。製品版の最終配置ではない。</strong> 採用根拠：M4設計MEMO BD・BE・DR。正式SPECへの反映は別工程。<br>参考：<a href="https://github.com/elizabeeeth555/throne-of-succession/blob/memo/m4-single-run-design/docs/MEMO.md" target="_blank" rel="noopener noreferrer">M4設計MEMO（I / BC）</a></footer>
+</main>
+<script>
+(()=>{
+'use strict';
+const meta={battle:{label:'通常戦',icon:'⚔'},card:{label:'カード獲得',icon:'▤'},mana:{label:'マナ工房',icon:'◇'},inscription:{label:'刻印工房',icon:'✧'},merchant:{label:'行商人',icon:'◆'},elite:{label:'エリート戦',icon:'♜'},spring:{label:'治癒の泉',icon:'✦'},gate:{label:'王門の支度場',icon:'♧'},king:{label:'初代王',icon:'♛'}};
+const categories=['card','mana','inscription'];
+const groupNames={a:{title:'第1分岐',subtitle:'02〜04・3マス後に合流',options:[['card','カードの道'],['mana','マナの道'],['inscription','刻印の道']]},c:{title:'第2分岐',subtitle:'06〜07・2マス後に合流',options:[['mana','マナ工房の道'],['inscription','刻印工房の道']]},b:{title:'第3分岐',subtitle:'10〜11・2マス後に合流',options:[['elite','エリートの道'],['spring','泉の道']]}};
+const selections={a:'mana',b:'spring',c:'mana'};
+const node=(step,id,type,opt={})=>({step,id,type,sub:opt.sub||'',group:opt.group||null,lane:opt.lane||null,random:opt.random||null});
+const columns=[
+ [node(1,'p01','battle',{sub:'初戦 / 通常戦①'})],
+ [node(2,'a-card-2','card',{group:'a',lane:'card',sub:'構築の入口'}),node(2,'a-mana-2','mana',{group:'a',lane:'mana',sub:'構築の入口'}),node(2,'a-inscription-2','inscription',{group:'a',lane:'inscription',sub:'構築の入口'})],
+ [node(3,'a-card-3','?',{group:'a',lane:'card',random:'event',sub:'イベント抽選'}),node(3,'a-mana-3','?',{group:'a',lane:'mana',random:'event',sub:'イベント抽選'}),node(3,'a-inscription-3','?',{group:'a',lane:'inscription',random:'event',sub:'イベント抽選'})],
+ [node(4,'a-card-4','battle',{group:'a',lane:'card',sub:'固定通常戦②'}),node(4,'a-mana-4','battle',{group:'a',lane:'mana',sub:'固定通常戦②'}),node(4,'a-inscription-4','battle',{group:'a',lane:'inscription',sub:'固定通常戦②'})],
+ [node(5,'p05','?',{random:'half',sub:'戦闘50% / 施設50%'})],
+ [node(6,'c-mana-6','mana',{group:'c',lane:'mana',sub:'中盤の強化'}),node(6,'c-inscription-6','inscription',{group:'c',lane:'inscription',sub:'中盤の強化'})],
+ [node(7,'c-mana-7','?',{group:'c',lane:'mana',random:'half',sub:'戦闘50% / 施設50%'}),node(7,'c-inscription-7','?',{group:'c',lane:'inscription',random:'half',sub:'戦闘50% / 施設50%'})],
+ [node(8,'p08','battle',{sub:'固定通常戦③'})],
+ [node(9,'p09','merchant',{sub:'後半の買い物・強化'})],
+ [node(10,'b-elite-10','elite',{group:'b',lane:'elite',sub:'強敵への挑戦'}),node(10,'b-spring-10','spring',{group:'b',lane:'spring',sub:'安全な回復ルート'})],
+ [node(11,'b-elite-11','?',{group:'b',lane:'elite',random:'event',sub:'分岐先のイベント'}),node(11,'b-spring-11','?',{group:'b',lane:'spring',random:'event',sub:'分岐先のイベント'})],
+ [node(12,'p12','battle',{sub:'固定通常戦④'})],
+ [node(13,'p13','gate',{sub:'商人＋泉＋編成'})],
+ [node(14,'king','king',{sub:'13マスの外'})]
+];
+const randomResults={};
+const map=document.getElementById('map'),edges=document.getElementById('edges'),namespace='http://www.w3.org/2000/svg';
+const x0=123,stepWidth=190,centerY=411;
+const layoutY=n=>n.group==='a'?({card:247,mana:411,inscription:575}[n.lane]):n.group==='b'?({elite:304,spring:522}[n.lane]):n.group==='c'?({mana:304,inscription:522}[n.lane]):centerY;
+const point=n=>({x:x0+(n.step-1)*stepWidth,y:layoutY(n)});
+const active=n=>!n.group||selections[n.group]===n.lane;
+const getType=n=>n.random?randomResults[n.id]:n.type;
+const isLink=(a,b)=>a.group&&a.group===b.group?a.lane===b.lane:true;
+function reroll(){for(const col of columns)for(const n of col){if(n.random==='event')randomResults[n.id]=categories[Math.floor(Math.random()*categories.length)];if(n.random==='half')randomResults[n.id]=Math.random()<0.5?'battle':categories[Math.floor(Math.random()*categories.length)];}}
+function staticLabels(){
+  function element(cls,txt,x,top,width){const div=document.createElement('div');div.className=cls;div.textContent=txt;div.style.left=x+'px';if(top!==null)div.style.top=top+'px';if(width)div.style.width=width+'px';map.appendChild(div);}
+  element('era','序盤  /  構築の選択',34,16,825);element('era','中盤  /  強化と戦力拡張',940,16,760);element('era','終盤  /  商人とエリート攻略',1760,16,990);
+  element('branch-name','A：序盤3マスの分岐',280,52,610);element('branch-name','B：中盤2マスの分岐',1000,52,370);element('branch-name','C：終盤2マスの分岐',1735,52,420);
+  for(let i=1;i<=14;i++)element('slot'+(i===14?' boss':''),i===14?'王戦 / 13の外':String(i).padStart(2,'0')+' / 13',x0+(i-1)*stepWidth,null,null);
+  for(const after of [1,4,5,7,9,11])element('guideline','',x0+(after-.5)*stepWidth,165,null);
+}
+function drawNodes(){map.querySelectorAll('.node,.era,.branch-name,.slot,.guideline').forEach(e=>e.remove());staticLabels();
+  for(const col of columns)for(const n of col){const type=getType(n),p=point(n),info=meta[type];const b=document.createElement('button');b.type='button';b.className='node'+(n.random?' random':'')+(n.type==='king'?' king':'')+(n.group?' selectable':'')+(active(n)?' active':' inactive');b.style.left=p.x+'px';b.style.top=p.y+'px';b.setAttribute('aria-label',`${n.step===14?'王戦':n.step+'マス目'}：${info.label}${n.random?'、抽選マス':''}${n.group?'、クリックするとルート選択':''}`);
+    if(n.group)b.setAttribute('aria-pressed',String(active(n)));
+    const head=document.createElement('div');head.className='head';const icon=document.createElement('span');icon.className='icon';icon.textContent=info.icon;const tag=document.createElement('span');tag.className='tag';tag.textContent=n.type==='king'?'王戦':n.random?'抽選':'固定';head.append(icon,tag);
+    const title=document.createElement('span');title.className='title';title.textContent=info.label;const sub=document.createElement('span');sub.className='sub';sub.textContent=n.sub;
+    const lane=document.createElement('span');lane.className='lane';lane.textContent=n.group?'● 選択中の道':'';
+    b.append(head,title,sub,lane);
+    if(n.group)b.addEventListener('click',()=>{selections[n.group]=n.lane;render();});
+    map.appendChild(b);
+  }
+}
+function makeCurve(a,b,chosen){const p1=point(a),p2=point(b),from=p1.x+78,to=p2.x-78,dx=Math.max(8,(to-from)/2);const line=document.createElementNS(namespace,'path');line.setAttribute('d',`M ${from} ${p1.y} C ${from+dx} ${p1.y}, ${to-dx} ${p2.y}, ${to} ${p2.y}`);line.setAttribute('class','edge'+(chosen?' active':''));return line;}
+function drawEdges(){edges.replaceChildren();const unchosen=[],chosen=[];
+  for(let i=0;i<columns.length-1;i++)for(const a of columns[i])for(const b of columns[i+1])if(isLink(a,b)){
+    const part=active(a)&&active(b)?chosen:unchosen;part.push(makeCurve(a,b,part===chosen));
+  }
+  [...unchosen,...chosen].forEach(edge=>edges.appendChild(edge));
+}
+function routeNodes(){return columns.map(col=>col.find(n=>active(n)));}
+function countRoute(r){const path=r||routeNodes();return{count:path.filter(n=>n.step<=13).length,normal:path.filter(n=>n.step<=13&&getType(n)==='battle').length,elite:path.filter(n=>n.step<=13&&getType(n)==='elite').length,springs:path.filter(n=>n.step<=13&&(getType(n)==='spring'||getType(n)==='gate')).length};}
+function drawControls(){const wrap=document.getElementById('branch-controls');wrap.replaceChildren();for(const [id,config] of Object.entries(groupNames)){const row=document.createElement('div');row.className='branch-control';const title=document.createElement('div');title.innerHTML=`<div class="label">${config.title}</div><div class="sub">${config.subtitle}</div>`;const buttons=document.createElement('div');buttons.className='buttons';for(const [key,label]of config.options){const button=document.createElement('button');button.type='button';button.className='choice-btn';button.textContent=label;button.setAttribute('aria-pressed',String(selections[id]===key));button.addEventListener('click',()=>{selections[id]=key;render();});buttons.appendChild(button);}row.append(title,buttons);wrap.appendChild(row);}}
+function summarize(){const route=routeNodes(),count=countRoute(route);document.getElementById('count-stops').innerHTML=`${count.count}<span class="unit">マス</span>`;document.getElementById('count-normal').innerHTML=`${count.normal}<span class="unit">戦</span>`;document.getElementById('count-elite').innerHTML=`${count.elite}<span class="unit">戦</span>`;document.getElementById('count-spring').innerHTML=`${count.springs}<span class="unit">か所</span>`;
+  const output=document.getElementById('path');output.replaceChildren();for(const [i,n]of route.entries()){if(i>0){const sep=document.createElement('span');sep.className='arrow';sep.textContent='›';output.appendChild(sep);}const chip=document.createElement('span');chip.className='chip'+(n.random?' random':'')+(n.step===14?' king':'');chip.textContent=`${n.step===14?'王':String(n.step).padStart(2,'0')} ${meta[getType(n)].label}`;output.appendChild(chip);}
+  const out=document.getElementById('outcome');out.innerHTML=`<strong>今選んでいるルート：</strong>通常戦 <strong>${count.normal}回</strong>（固定4＋抽選${count.normal-4}）、エリート <strong>${count.elite}回</strong>、泉の利用機会 <strong>${count.springs}か所</strong>（王門を含む）、通過マス <strong>${count.count}マス</strong>＋王戦。<br>分岐の途中では道を切り替えず、それぞれ2〜3マス進んで共通ルートに戻る想定。`;
+}
+function validate(){let total=0,passed=0;for(const a of groupNames.a.options)for(const b of groupNames.b.options)for(const c of groupNames.c.options){const path=columns.map(col=>col.find(n=>!n.group||({a:a[0],b:b[0],c:c[0]})[n.group]===n.lane));for(const v1 of [false,true])for(const v2 of [false,true]){const selected=path.filter(n=>n.step<=13);const battles=selected.reduce((v,n)=>v+((n.step===5?v1:n.step===7?v2:getType(n)==='battle')?1:0),0);const springs=selected.reduce((v,n)=>v+((n.type==='spring'||n.type==='gate')?1:0),0);total++;if(selected.length===13&&battles>=4&&battles<=6&&springs>=1&&springs<=2&&selected.some(n=>n.step===9&&n.type==='merchant')&&selected.some(n=>n.step===13&&n.type==='gate')&&selected.some(n=>n.step===10&&['spring','elite'].includes(n.type))&&!categories.includes('spring'))passed++;}}
+  document.getElementById('validation').textContent=`✓ 経路検証：${passed} / ${total} パターンで「13マス・通常戦4〜6回・泉1〜2か所・商人09・エリート選択10・王門13」を確認（12ルート × 2抽選枠の4パターン）`;
+}
+function render(){drawEdges();drawNodes();drawControls();summarize();validate();}
+let fitted=false;
+function applyZoom(){
+  const scroll=document.querySelector('.map-scroll');
+  const scale=Math.min(1,(scroll.clientWidth-8)/2800);
+  map.style.zoom=fitted?String(scale):'1';
+  document.getElementById('fit').textContent=fitted?'等倍に戻す':'全体を縮小表示';
+  if(fitted)scroll.scrollLeft=0;
+}
+document.getElementById('fit').addEventListener('click',()=>{fitted=!fitted;applyZoom();});
+window.addEventListener('resize',()=>{if(fitted)applyZoom();});
+document.getElementById('reroll').addEventListener('click',()=>{reroll();render();});
+document.getElementById('reset').addEventListener('click',()=>{selections.a='mana';selections.b='spring';selections.c='mana';render();});
+reroll();render();
+})();
+</script>
+</body>
+</html>

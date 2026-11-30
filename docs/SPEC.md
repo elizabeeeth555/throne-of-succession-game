@@ -160,7 +160,7 @@
 
 - 赤は力、青は守り、**黄は技術**の流派。色変換、複色マナの支払い選択、マナ資源への干渉を特徴とする。
 - **精密調律**は全流派で利用できる道中コンボ候補という方向性が合意済み。ただし具体効果・コスト・使用制限は未決であり、実装指示には使わない。
-- 黄初期5枚の最終構成とカード効果は[MEMO M-018](MEMO.md)の検討事項。具体的な採用後、実装判定できる仕様として追加する。
+- 黄を含む初期3流派の固定試遊仕様は M2-006・M2-007、構築PoCの交換・追加カード・調整値は M2-004・M2-012〜018 を参照する。各対象スコープを区別する。
 
 ### M2-006 初期3流派の固定デッキ試遊
 対象スコープ：M2初期流派バランス試遊（道中交換・獲得なし）  
@@ -338,7 +338,7 @@
 
 ## M4 — 単独1ラン試遊
 
-対象は第1段階の初回試遊のみ。M1・M2の仕様・実装状態は変更しない。採用履歴は[設計MEMO固定版](https://github.com/elizabeeeth555/throne-of-succession/blob/eec4bc57a1ef4f4f105e5d4bd08ff8d72ec2acaa/docs/MEMO.md)、画面配置の参照は[承認済みPCモック固定版](https://github.com/elizabeeeth555/throne-of-succession/tree/6a57d223b1d305a861bd172eee86ffae5c5f33ba/docs/mockups/m4)。モック内の仮値は仕様値ではない。未決事項は[MEMO](MEMO.md)に分離し、該当する実装の着手前に解消する。
+対象は第1段階の初回試遊のみ。M1・M2の仕様・実装状態は変更しない。採用履歴は[設計MEMO固定版](https://github.com/elizabeeeth555/throne-of-succession/blob/eec4bc57a1ef4f4f105e5d4bd08ff8d72ec2acaa/docs/MEMO.md)、画面配置の参照は[承認済みPCモック](mockups/m4/README.md)。モック内の仮値は仕様値ではない。未決事項は[MEMO](MEMO.md)に分離し、該当する実装の着手前に解消する。
 
 ### M4-RUN-001 ランの開始と初期構成
 対象スコープ：M4第1段階  

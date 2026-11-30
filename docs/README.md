@@ -8,6 +8,7 @@
 | [WORKFLOW](WORKFLOW.md) | 人・相談AI・Codexの役割、Issue駆動の8工程、Git保護 | 開発工程の変更時 |
 | [CODING_STANDARDS](CODING_STANDARDS.md) | コード品質・テスト・レビュー基準 | 品質規約変更時 |
 | [SPEC](SPEC.md) | **確定したゲーム仕様・対象スコープ・実装状態**。機能別正本と数値を重複しない | 仕様の採用・変更時、実装完了時 |
+| [承認済みM4 PCモック](mockups/m4/README.md) | 画面配置・状態例。数値・動作の正本はSPEC | 画面案の承認・変更時 |
 | [プレイ計測仕様](features/play-telemetry.md) | **計測イベント・保存・同意の唯一の正本**（TEL-001／002） | 計測仕様の採用・変更、実装完了時 |
 | [MEMO](MEMO.md) | **前の議論の続き：未決・次に判断すること** | 議論の重要な節目 |
 | [ROADMAP](ROADMAP.md) | 長期目標、M0〜M6の順序と完了判断 | 開発方針・段階の変更時 |
@@ -29,5 +30,5 @@
 - SPECには**その対象スコープで採用済みの仕様と、実装済み／未実装の2状態**を置く。M1試遊値はM2へ自動適用しない。設計方針は実装できたかの判定対象にしない。過去数値はGit履歴へ。
 - 採否の異なる案を混ぜない。過去のconfirmedを後のtentativeで勝手に置換しない。仕様承認、ブランチ反映、実装完了、CI成功、mainマージ、公開、実機確認はそれぞれ別。
 - 新しい機能のために文書を増やすのは単一SPECでは責務が分かりにくくなった時だけ。実装のレポートは原則Issue・PRに残す。
-- 新フローでは`docs/status.md`と固定Inbox索引を使用しない。旧status・固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)・[旧MEMOブランチ](https://github.com/elizabeeeth555/throne-of-succession/blob/chore/decision-memo/docs/MEMO.md)は過去の履歴として保護し、運用正本と混同しない。
+- 新フローでは`docs/status.md`と固定Inbox索引を使用しない。旧status・固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)・[旧MEMOブランチ](https://github.com/elizabeeeth555/throne-of-succession/blob/21f4eb88090e7a91be7dee011079f2420235f572/docs/MEMO.md)は過去の履歴として保護し、運用正本と混同しない。
 - 旧版`roguelike-card-game`のルールやコードは無条件に移植しない。新しいPoCの仮バランスを恒久仕様とは扱わない。
