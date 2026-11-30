@@ -52,7 +52,7 @@ npm run check
 | `src/telemetry/` | 戦闘ログ生成・保存・集計・出力 |
 | `docs/` | 採用仕様・未決事項・全体計画・共通運用 |
 
-現行のルール実装は`src/battle/rules.ts`、戦闘処理は`src/battle/engine.ts`。コードの実際の挙動と採用された仕様が一致するかは、対象のcommit／PRで検証する。将来Unityへ移行する場合に備えた責務分離は[PROJECT](docs/PROJECT.md)に置く。
+現行のルール実装は`src/battle/rules.ts`、戦闘処理は`src/battle/engine.ts`。コードの実際の挙動と採用された仕様が一致するかは、対象のcommit／PRで検証する。将来のゲームエンジン移行に備えた責務分離は[PROJECT](docs/PROJECT.md)に置く。
 
 ## 開発資料
 
