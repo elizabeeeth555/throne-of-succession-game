@@ -12,7 +12,8 @@
 - 適性検証の参考案（旧ChatGPT提案・未承認、Claude側で再設計）：カード3枚・マナ・敵立ち絵、簡易ダメージ、斬撃・発光・振動・SE、Inspector調整、独立C#テスト、Claude Codeによる変更と再検証、Windowsビルドの別PC起動。M2/M4正式実装とは分離。エンジン/.NETバージョン、合格基準、JSON/Resource境界などは今後確定する。
 - 未決：移行PoCの範囲と受入条件、コア分離、既存テスト・乱数再現、エディタでのカード／素材調整、Claudeの指示・Skills／CI・独立レビュー方式。Codex Skillsの正式ロードは未実証（旧[#22](https://github.com/elizabeeeth555/throne-of-succession/issues/22)）。実装状態の更新・承認境界を維持する。
 - **引き継ぎ方針（2026-11-30・ユーザー合意）**：ChatGPTで運用しているAI駆動開発フロー、新規プロジェクトの入口、資料・仕様管理、権限・制約、再開・レビュー手順をClaude側で再現する。GitHubの共通テンプレートと王座固有資料を正本として、Claude／Claude Codeでの具体的な運用・入口・Skills・権限設定・不足機能の代替手順はClaude自身に設計させる。ChatGPT側ではGodot適性検証PoC等の詳細設計は進めない。先のPoC案は参考情報であり実装指示ではない。
-- 次：Claude側で現行運用との互換性・不足機能を調べ、再現計画と必要な設定・資料差分を提案し、ユーザー承認後に導入する。エンジン適性検証・移行計画の具体化はClaude側で行う。正式採用、コード実装、新しい環境・公開・課金・秘密情報変更は別承認。
+- **運用移行の完了（2026-12-01）**：上記の運用再現は、共通テンプレート（ai-dev-template `2a23a13`）の導入として[#57](https://github.com/elizabeeeth555/throne-of-succession/issues/57)／[PR #58](https://github.com/elizabeeeth555/throne-of-succession/pull/58)でmainへ反映済み（BOOTSTRAPは後続でテンプレート`b837c45`に同期）。運用の正本はmainのWORKFLOW・PROJECT・AGENTS。本メモでは運用移行を検討対象から外す。
+- 次：エンジン適性検証（Godot＋C#）と移行計画をClaude側で具体化する（範囲・合格基準・エンジン／.NETバージョン・C#コア分離から）。正式採用、コード実装、新しい環境・公開・課金・秘密情報変更は別承認。
 
 ### M-036 M4第1段階の残る仕様境界
 - 採用済み仕様は[SPECのM4節](SPEC.md)、承認・過去案の詳細は[設計MEMO固定版](https://github.com/elizabeeeth555/throne-of-succession/blob/eec4bc57a1ef4f4f105e5d4bd08ff8d72ec2acaa/docs/MEMO.md)を参照。旧案を自動採用しない。過去のメモ・モック制作履歴はGitのコミット履歴から参照する。
