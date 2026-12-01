@@ -8,15 +8,15 @@
 | [WORKFLOW](WORKFLOW.md) | **完全共通**の権限（承認の正本）・再開とMEMO運用・記録の書式・Issue駆動8工程・Git保護 | 共通フロー改訂時 |
 | [BOOTSTRAP](BOOTSTRAP.md) | **完全共通**の新規立ち上げ・既存repoへの導入の手順（その場面だけ読む） | 共通フロー改訂時 |
 | [CODING_STANDARDS](CODING_STANDARDS.md) | **完全共通**のコード品質規約 | 共通規約改訂時 |
-| [PROJECT](PROJECT.md) | **アプリ固有**の目的・環境・作業権限の値・MEMO基準ref・検証コマンド／共通ルールからの例外（既存Vercel連携の承認済み例外、エンジン移行を見据えた実装方針、相談の進め方を含む） | 設定や権限が変わった時 |
+| [PROJECT](PROJECT.md) | **アプリ固有**の目的・環境・作業権限の値・MEMO基準ref・検証コマンド／共通ルールからの例外（エンジン移行を見据えた実装方針、相談の進め方を含む） | 設定や権限が変わった時 |
 | [SPEC](SPEC.md) | **アプリ固有**の採用済みゲーム仕様・対象スコープ・実装状態 | 仕様変更／実装完了時 |
 | `docs/features/*.md` | 独立した機能の仕様（必要時だけ追加） | 機能仕様の変更時 |
-| [プレイ計測仕様](features/play-telemetry.md) | **計測イベント・保存・同意の唯一の正本**（TEL-001／002） | 計測仕様の採用・変更、実装完了時 |
+| [プレイ計測仕様（旧Web版repo）](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md) | 旧Web版の計測イベント・保存・同意の正本（TEL-001／002）。本repoには置かない | 旧repoで管理（本repoでは更新しない） |
 | [承認済みM4 PCモック](mockups/m4/README.md) | 画面配置・状態例。数値・動作の正本はSPEC | 画面案の承認・変更時 |
 | [MEMO](MEMO.md) | **アプリ固有**の直前の議論・未決事項・暫定決定・次に判断すること（議事録・実装進捗ではない） | 重要な議論の節目 |
 | [ROADMAP](ROADMAP.md) | **アプリ固有**の全体目標・段階（M0〜M6）・完了判断 | 全体方針変更時 |
-| [GitHub Issue](https://github.com/elizabeeeth555/throne-of-succession/issues)（[テンプレート](../.github/ISSUE_TEMPLATE/work-item.md)） | **1作業1Issue**：目的・作業範囲・担当・完了条件・依存・対象外・結果 | 必要な作業が発生した時 |
-| [GitHub PR](https://github.com/elizabeeeth555/throne-of-succession/pulls)・CI・commit（[PRテンプレート](../.github/PULL_REQUEST_TEMPLATE.md)） | 実際の差分・レビュー・テスト・main反映の証拠 | PR時 |
+| [GitHub Issue](https://github.com/elizabeeeth555/throne-of-succession-game/issues)（[テンプレート](../.github/ISSUE_TEMPLATE/work-item.md)） | **1作業1Issue**：目的・作業範囲・担当・完了条件・依存・対象外・結果 | 必要な作業が発生した時 |
+| [GitHub PR](https://github.com/elizabeeeth555/throne-of-succession-game/pulls)・CI・commit（[PRテンプレート](../.github/PULL_REQUEST_TEMPLATE.md)） | 実際の差分・レビュー・テスト・main反映の証拠 | PR時 |
 | [共通Skills](../.agents/skills/) | 定型作業の補助（Issue起案・実装・レビュー・整合確認） | 共通フロー改訂時 |
 | [CLAUDE.md](../CLAUDE.md)・`.claude/` | Claude Code用の入口とガード（hook） | 共通設定の改訂時 |
 

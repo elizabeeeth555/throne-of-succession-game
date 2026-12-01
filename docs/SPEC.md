@@ -1,5 +1,7 @@
 # SPEC — 継戦の王座の確定仕様
 
+> **注記：** 本文の「実装：実装済み／未実装」などの実装状態は旧Web版（[旧repo](https://github.com/elizabeeeth555/throne-of-succession)）に対するもの。Godot版では未着手。計測仕様（TEL-001／002）は[旧repoの該当ファイル](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)を参照。
+
 > **確定仕様の正本**。M1試遊で採用した数値はM1にのみ適用する。実装対象の仕様には不変ID・対象スコープ・実装状態（実装済み／未実装）を付ける。実装対象でない合意済み設計原則は別節に置く。過去版はGit履歴、未決案は[MEMO](MEMO.md)、全体計画は[ROADMAP](ROADMAP.md)、実装・レビュー・公開の事実はコード／PRを参照。
 
 ## M1 — 戦闘PoC
@@ -642,7 +644,7 @@
 
 ## 計測機能（機能別仕様への入口）
 
-- **TEL-001／TEL-002**の仕様本文・対象スコープ・実装状態は、[計測の機能別正本](features/play-telemetry.md)に集約する。このSPECでは定義を重複記載しない。
+- **TEL-001／TEL-002**の仕様本文・対象スコープ・実装状態は、[計測の機能別正本](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)に集約する。このSPECでは定義を重複記載しない。
 
 ## 更新規則
 
