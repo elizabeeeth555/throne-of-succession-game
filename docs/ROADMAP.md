@@ -1,6 +1,6 @@
 # ROADMAP — 継戦の王座の全体計画
 
-> 作品化までの**目標・段階・完了判断**をまとめる。個別の確定仕様は[SPEC](SPEC.md)、検討中の案は[MEMO](MEMO.md)、日々の作業と進捗は[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession/issues)・PR・CIを参照。ここに仕様の数値やIssue一覧を複製しない。
+> 作品化までの**目標・段階・完了判断**をまとめる。個別の確定仕様は[SPEC](SPEC.md)、検討中の案は[MEMO](MEMO.md)、日々の作業と進捗は[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession-game/issues)・PR・CIを参照。ここに仕様の数値やIssue一覧を複製しない。
 
 ## 全体目標
 

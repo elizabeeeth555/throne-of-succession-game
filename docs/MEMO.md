@@ -1,6 +1,6 @@
 # MEMO — 未確定事項と次の壁打ち
 
-> 未決事項だけを扱う。確定仕様は[SPEC](SPEC.md)、全体計画は[ROADMAP](ROADMAP.md)、具体作業は[Issue](https://github.com/elizabeeeth555/throne-of-succession/issues)、結果はPR・CI。作業中のメモは[PROJECT](PROJECT.md)と[WORKFLOW](WORKFLOW.md)に従う。過去の案は現行仕様ではない。
+> 未決事項だけを扱う。確定仕様は[SPEC](SPEC.md)、全体計画は[ROADMAP](ROADMAP.md)、具体作業は[Issue](https://github.com/elizabeeeth555/throne-of-succession-game/issues)、結果はPR・CI。作業中のメモは[PROJECT](PROJECT.md)と[WORKFLOW](WORKFLOW.md)に従う。過去の案は現行仕様ではない。
 
 ### M-037 ゲームエンジン・Claude Codeへの移行検討
 
@@ -23,7 +23,7 @@
 ### M-012 試遊配信・自動ログ収集
 
 - **合意済み配布要件（2026-11-30）**：検証段階で知人への配布が容易であれば、Webビルド・URL試遊は必須ではない。Web配信も候補として残す。PCネイティブビルドのZIP限定共有は候補（未採用）。対応OS・配布方法・署名／警告・更新手順・ログ送信の検証は未決。既存Web版・計測契約は保護し、新規公開や設定変更は別承認。GitHub Pages一般公開（旧M-009）は未承認。
-- 現行の正本は[計測仕様](features/play-telemetry.md)。TEL-002 v0.6の設計は[#20](https://github.com/elizabeeeth555/throne-of-succession/issues/20)、コードは[PR #28](https://github.com/elizabeeeth555/throne-of-succession/pull/28)でmain反映済みだが、仕様上の実装状態は未実装のまま。Supabase実環境・競合・停止／削除後の再送防止・Cron・iPhone Safari等の全受入達成は未確認。収集実績のみで合格にしない。
+- 現行の正本は[計測仕様](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)。TEL-002 v0.6の設計は[#20](https://github.com/elizabeeeth555/throne-of-succession/issues/20)、コードは[PR #28](https://github.com/elizabeeeth555/throne-of-succession/pull/28)でmain反映済みだが、仕様上の実装状態は未実装のまま。Supabase実環境・競合・停止／削除後の再送防止・Cron・iPhone Safari等の全受入達成は未確認。収集実績のみで合格にしない。
 - 次：移行PoCで選定した試遊配布方式、ログ収集と既存同意／権限／保存契約を検証する計画を立てる。M4ログの追加項目、旧ログとの互換性、配信方式は未決。既存環境・履歴・データを保護し、変更／公開は別承認。
 
 ### M-035 世代継承・将来のゲーム拡張

@@ -9,9 +9,11 @@
 - 最初に確認するMVP／PoC：マナ抽選・公開マナ袋・マナプールの判断が面白いかをバトルPoCで検証。継承・ラン全体・作品化は後工程（具体的な動作はSPEC、段階は[ROADMAP](ROADMAP.md)）。
 - 対象GitHub（owner/repo）：`elizabeeeth555/throne-of-succession-game`（private）。Godot開発版。旧Web版は[`elizabeeeth555/throne-of-succession`](https://github.com/elizabeeeth555/throne-of-succession)（凍結扱い。本repoでは変更しない）
 - 対応環境・技術・ローカル開発環境：ゲームエンジンは**Godot＋C#を暫定候補として適性検証中（未正式採用）**。エンジン・.NETのバージョン、C#コアの分離方法、適性検証PoCの範囲は[#1](https://github.com/elizabeeeth555/throne-of-succession-game/issues/1)で決める。本repoにはまだゲームコード・エンジン・.NETを導入していない（導入は適性検証PoCのIssueで行う）。実装方針は下の「[将来のゲームエンジン移行を見据えた実装方針](#将来のゲームエンジン移行を見据えた実装方針2026-11-18confirmed2026-11-30表記整理)」。
-- 費用上限・外部サービス：費用上限は**未設定**（課金は下の「作業権限」のとおり別途明示承認）。本repoで使う外部サービスはGitHub（Issues・PR・Actions）だけ。旧Web版で使っていたVercel連携・Supabase（TEL-002の外部送信先）は旧repoのもので、本repoには設定していない。
+- 費用上限・外部サービス：費用上限は**未設定**（課金は下の「作業権限」のとおり別途明示承認）。外部サービスについては次の2点を分けて扱う。
+  - 承認状態：本repoで承認済みの外部サービス連携・自動デプロイ例外はない（GitHubのIssues・PR・Actions以外）。旧Web版のVercel連携・Supabase（TEL-002の外部送信先）とその例外は旧repoに関するもので、本repoには適用しない。
+  - 実際の接続：Vercel等が本repoに接続されているかは**未確認**。2026-12-01時点でPR #3のコミット（`ede94ba`）にVercelのコミットステータスはなかった（GitHub Actionsのチェックのみ）が、これは接続がないことの確認ではない。
 - 一括検証コマンド（`check`相当）：`python3 .claude/hooks/test_guard.py`（現時点ではClaude Code用ガードのテストだけ。CIの品質チェックでも実行）。.NETのビルド・テストは適性検証PoCのIssueで追加し、そのときここを更新する（[CODING_STANDARDS 7.4](CODING_STANDARDS.md)）。
-- 公開／自動デプロイの影響・承認済み例外：リポジトリはPrivate。本repoには自動デプロイ・公開連動の承認済み例外はない（Vercel等の外部連携の有無はGitHub接続からは未確認）。公開・デプロイ設定の追加・手動デプロイは別承認。旧Web版repoの既存Vercel連携による自動デプロイ例外（2026-11-19ユーザー承認）は旧repoに関するもので、本repoの現行手順ではない。
+- 公開／自動デプロイの影響・承認済み例外：リポジトリはPrivate。本repoには自動デプロイ・公開連動の承認済み例外はない（実際の接続の有無は上の「外部サービス」のとおり未確認）。公開・デプロイ設定の追加・手動デプロイは別承認。旧Web版repoの既存Vercel連携による自動デプロイ例外（2026-11-19ユーザー承認）は旧repoに関するもので、本repoの現行手順ではない。
 - 導入状態：共通テンプレート（[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)）main `2a23a13`の共通ファイルを[Issue #57](https://github.com/elizabeeeth555/throne-of-succession/issues/57)の作業ブランチで導入。main反映の有無はmainの履歴・PRで確認する。共通規約の更新時は双方の差分を確認し、アプリ固有の例外はこのPROJECTに記す。
 
 ## 資料の設定

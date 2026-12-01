@@ -644,7 +644,7 @@
 
 ## 計測機能（機能別仕様への入口）
 
-- **TEL-001／TEL-002**の仕様本文・対象スコープ・実装状態は、[計測の機能別正本](features/play-telemetry.md)に集約する。このSPECでは定義を重複記載しない。
+- **TEL-001／TEL-002**の仕様本文・対象スコープ・実装状態は、[計測の機能別正本](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)に集約する。このSPECでは定義を重複記載しない。
 
 ## 更新規則
 
