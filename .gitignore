@@ -1,7 +1,17 @@
-node_modules/
-dist/
-*.log
+# Godot：エディタのキャッシュ・インポート結果・C#のビルド出力（game/.godot/mono/temp）
+.godot/
+/android/
 
-# Viteの公開用設定も端末ごとに管理し、認証情報を誤って追跡しない。
-.env.local
-.env.*.local
+# .NET（core・core.Tests のビルド出力、テスト結果、IDEの個人設定）
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+*.suo
+.idea/
+
+# ログ・ローカルの秘密情報
+*.log
+.env
+.env.*
