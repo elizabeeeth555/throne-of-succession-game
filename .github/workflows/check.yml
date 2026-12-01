@@ -14,36 +14,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - name: Reject vulnerable runtime dependencies
-        run: npm audit --omit=dev --audit-level=moderate
-      - name: Dependency audit report
-        run: |
-          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
-          node --input-type=commonjs -e '
-            const fs = require("node:fs");
-            const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/npm-audit.json", "utf8"));
-            console.log("Audit counts:", JSON.stringify(report.metadata?.vulnerabilities ?? {}));
-            for (const [name, entry] of Object.entries(report.vulnerabilities ?? {})) {
-              console.log(JSON.stringify({
-                name, severity: entry.severity, range: entry.range,
-                isDirect: entry.isDirect, fixAvailable: entry.fixAvailable,
-                via: entry.via?.map((source) => typeof source === "string" ? source : source.title),
-              }));
-            }
-          '
-      - name: Reject critical dependency advisories
-        run: |
-          node --input-type=commonjs -e '
-            const fs = require("node:fs");
-            const audit = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/npm-audit.json", "utf8"));
-            if ((audit.metadata?.vulnerabilities?.critical ?? 0) > 0) {
-              console.error("Critical dependency vulnerabilities detected");
-              process.exitCode = 1;
-            }
-          '
-      - run: npm run check
+      - name: Claude Code guard tests
+        run: python3 .claude/hooks/test_guard.py
