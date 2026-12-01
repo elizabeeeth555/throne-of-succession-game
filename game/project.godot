@@ -1,0 +1,14 @@
+; Engine configuration file.
+; Godotエディタを使わずテキストで作成（Issue #4）。エディタで開いて保存すると項目が追記されることがある。
+
+config_version=5
+
+[application]
+
+config/name="継戦の王座（適性検証PoC）"
+run/main_scene="res://AptitudePoc/AptitudeScreen.tscn"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="ThroneOfSuccession"
