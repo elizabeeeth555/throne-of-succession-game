@@ -18,7 +18,8 @@
 - **分離の詳細（2026-12-01・ユーザー合意・暫定）**：新repo名は`throne-of-succession-game`（エンジン名を含めない）。旧repoは改名しない。新repoに残す：AGENTS／CLAUDE・`.agents`・`.claude`・Issue／PRテンプレート、WORKFLOW・CODING_STANDARDS・BOOTSTRAP・README、SPEC・ROADMAP・MEMO、PROJECT（技術構成・Vercel例外・`npm run check`をGodot版向けに書き直す）、`docs/mockups/m4`。新repoから外す（旧repoと履歴に残る）：`src/`・`index.html`・`package*`・vite／ts／eslint設定・`supabase/`・`check.yml`（.NET用CIへ置換）・`docs/features/play-telemetry.md`（旧repoへのリンクのみ残す）。M2戦闘コアの移植元TSは旧repoを参照する。旧repoは凍結し、セキュリティ修正と致命的バグ修正のみ行う。
 - **適性検証PoCの範囲（2026-12-01・ユーザー合意・暫定）**：確かめるのは「Godotでこれまで通りのAI駆動開発が回るか」だけ。作るもの：戦闘ルールのごく一部（マナを引く・カード1枚でダメージ程度）とそのテスト、画面1枚（引いたマナとHP表示、カード1枚使用）。合格基準：(1)Claude CodeがGodotエディタを触らずにコード変更とテストを完結できる、(2)PRでCIが自動実行される、(3)レビュー担当がPR差分とCIだけで判断できる、(4)ユーザーのWindowsでGodotエディタから開いて動く。通れば正式採用をユーザーが判断し、つまずけば原因を見て修正か他候補（Unity＋C#等）との比較に戻る。対象外：演出・SE・手触り、M2移植、M4実装、配布、計測。
 - 技術詳細の推奨案（Claude提案・未承認、PoC Issue作成時に確定）：Godotは着手時点の最新安定版（現時点は4.7系、4.8安定版が出ていれば4.8）をIssueで固定。.NETは10（LTS）で統一（4.7との組み合わせは未検証で、PoCの最初に確認）。構成は`core/`（Godot非依存の純C#）・`core.Tests/`（xUnit）・`game/`（Godotプロジェクト、coreを参照し画面と入力のみ）。CIは最初は`dotnet build`／`dotnet test`のみでGodot本体を入れない。
-- 次：エンジン適性検証（Godot＋C#）と移行計画をClaude側で具体化する（範囲・合格基準・エンジン／.NETバージョン・C#コア分離から）。正式採用、コード実装、新しい環境・公開・課金・秘密情報変更は別承認。
+- **適性検証の結果とエンジン正式採用（2026-12-01・ユーザー決定）**：[#4](https://github.com/elizabeeeth555/throne-of-succession-game/issues/4)／[PR #5](https://github.com/elizabeeeth555/throne-of-succession-game/pull/5)で合格基準4項目をすべて達成（結果は#4のコメント）。これを受けて**Godot＋C#を正式採用**する（Godot 4.7.2 .NET版・.NET 10、構成は`core/`・`core.Tests/`・`game/`）。見つかった課題：WindowsのGodotエディタで開くとC#のインデントがタブ化・改行コード差分が出る（対策は別Issue）。
+- 次：正式採用をPROJECT（技術構成・実装方針。旧React/DOM前提の記述＝PR #3レビューR-004を含む）とROADMAPへ反映するIssueを起こす。その後M4への進め方（M2戦闘コアの部分移植の範囲など）を#1で詰める。
 
 ### M-036 M4第1段階の残る仕様境界
 - 採用済み仕様は[SPECのM4節](SPEC.md)、承認・過去案の詳細は[設計MEMO固定版](https://github.com/elizabeeeth555/throne-of-succession/blob/eec4bc57a1ef4f4f105e5d4bd08ff8d72ec2acaa/docs/MEMO.md)を参照。旧案を自動採用しない。過去のメモ・モック制作履歴はGitのコミット履歴から参照する。
