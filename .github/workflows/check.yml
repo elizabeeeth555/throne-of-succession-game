@@ -16,3 +16,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Claude Code guard tests
         run: python3 .claude/hooks/test_guard.py
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Core tests
+        run: dotnet test core.Tests/ThroneOfSuccession.Core.Tests.csproj
+      # Godot本体なしで game のC#がビルドできるか（Godot.NET.SdkはNuGetから取得）
+      - name: Game build (without Godot editor)
+        run: dotnet build game/ThroneOfSuccession.sln
