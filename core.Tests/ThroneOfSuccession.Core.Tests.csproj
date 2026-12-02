@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\core\ThroneOfSuccession.Core.csproj" />
+    <ProjectReference Include="..\content\ThroneOfSuccession.Content.csproj" />
   </ItemGroup>
 
 </Project>

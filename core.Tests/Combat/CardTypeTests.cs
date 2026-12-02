@@ -9,7 +9,8 @@ public class CardTypeTests
     [InlineData("slash")]
     [InlineData("heavy_blow")]
     [InlineData("a1")]
-    public void 種類IDは英小文字で始まる英小文字と数字と下線の並び(string value)
+    [InlineData("tier2_card3")]
+    public void 種類IDは英小文字で始まり英小文字と数字の語を下線1個でつないだ形(string value)
     {
         Assert.Equal(value, new CardId(value).Value);
         Assert.Equal(value, new CardId(value).ToString());
@@ -23,6 +24,11 @@ public class CardTypeTests
     [InlineData("_slash")]
     [InlineData("斬撃")]
     [InlineData("slash ")]
+    [InlineData("slash\n")]
+    [InlineData("slash\r\n")]
+    [InlineData("heavy__blow")]
+    [InlineData("heavy_blow_")]
+    [InlineData("heavy_Blow")]
     public void 種類IDの書式に合わない文字列は例外(string value)
     {
         Assert.Throws<ArgumentException>(() => new CardId(value));

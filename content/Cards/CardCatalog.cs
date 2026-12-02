@@ -1,9 +1,9 @@
 using ThroneOfSuccession.Core.Combat;
 
-namespace ThroneOfSuccession.Core.Cards;
+namespace ThroneOfSuccession.Content.Cards;
 
 /// <summary>
-/// カードの定義の一覧（M4-CARD-001）。今は直接ダメージ・バリアの数値と任意枠だけで済むカードを持つ。
+/// ゲームで使うカードの定義の一覧と、種類IDからの取得。
 /// </summary>
 public static class CardCatalog
 {

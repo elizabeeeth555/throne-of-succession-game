@@ -1,4 +1,4 @@
-using ThroneOfSuccession.Core.Cards;
+using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Core.Combat;
 
 namespace ThroneOfSuccession.Core.Tests.Cards;
