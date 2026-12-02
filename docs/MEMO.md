@@ -24,7 +24,9 @@
 - **M2部分移植の完了（2026-12-02）**：[#10](https://github.com/elizabeeeth555/throne-of-succession-game/issues/10)／[PR #11](https://github.com/elizabeeeth555/throne-of-succession-game/pull/11)で5ルールを`core/Combat/`に実装しマージ（テスト64件）。持ち越し事項（敵ごとの数値、敵の予約袋に合わせた袋の作り、キャンセル時の不変性テスト、SPEC実装状態の判定）は#10の結果コメントに記録。
 - **M4第1段階の分け方（2026-12-02・ユーザー合意・暫定）**：相談AIの叩き台（https://claude.ai/artifact/3XDTq8jYMtbwbbvXhN37DY）どおり5区間・約20 Issueで進める。A戦闘ルールの残り（core）→B最初の画面（英雄と煤刃の衛兵の1戦闘をWindowsで遊べる）→Cランの骨組みと王戦（王のAIはここ）→D道中の中身（報酬・工房・刻印・施設・エリート・残りのカード）→E保存と仕上げ・試遊準備。画面は早めに入れる（区間B）。PC確認は画面のIssueに寄せる。M-036の未決は関係するIssueの直前に決める。試遊の時期と配布方法の検討開始時期は未決。
 - 区間Aの組み替え（2026-12-02・ユーザー合意）：A1＝カードの種類と単純なカード6種（旧A1とA3を統合）、A2＝陣営ごとの数値と敵の予約袋、A3＝待機・追加効果のカード（基本補助・受け流し・分岐術）、A4＝煤刃の衛兵の固定行動と1戦闘を通すテスト。相打ちは同時にHP0になり得る効果（迎撃・爆弾など）を入れる区間D5で扱う。素材は仮置き（M4）で、品質向上はM5。周回（世代継承）はM4第2段階でM5より前。
-- 次：A1のIssue（#12）を実装。
+- **コードの方針（2026-12-02・ユーザー決定）**：可読性・保守性・拡張性を常に担保して進める。大きめの実装の前には構造を確かめる設計ステップをはさむ。ソースは常に本番で動く想定で書き、フォルダ・名前空間・クラス名・変数名やコード本文にマイルストーン名（M2・M4など）や「検証用・試遊用・PoC」の前提を書かない。SPECの項目ID（例：M4-BAT-004）をコメントで参照するのはよい。既存の`core/M4/`・`M4Card*`・`AptitudePoc`・テスト側の「検証用M2カード」の表記は直す対象。PROJECTの実装方針へ次の資料更新で反映する。
+- A1は[#12](https://github.com/elizabeeeth555/throne-of-succession-game/issues/12)／[PR #13](https://github.com/elizabeeeth555/throne-of-succession-game/pull/13)でマージ済み。
+- 次：区間A3の前に、カード定義と効果の構造を決める設計Issue（コードは書かない）を作る。名前の直しとAptitudePocの撤去の計画も含める。
 
 ### M-036 M4第1段階の残る仕様境界
 - 採用済み仕様は[SPECのM4節](SPEC.md)、承認・過去案の詳細は[設計MEMO固定版](https://github.com/elizabeeeth555/throne-of-succession/blob/eec4bc57a1ef4f4f105e5d4bd08ff8d72ec2acaa/docs/MEMO.md)を参照。旧案を自動採用しない。過去のメモ・モック制作履歴はGitのコミット履歴から参照する。
