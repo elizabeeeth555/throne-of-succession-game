@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
+      # C#の空白・インデントのずれ（タブ混入など）を検出。.editorconfigに従い、ビルド不要・Godot本体不要
+      - name: C# whitespace check
+        run: dotnet format whitespace --folder --verify-no-changes --include core/ core.Tests/ game/ --exclude core/obj/ core.Tests/obj/ game/.godot/
       - name: Core tests
         run: dotnet test core.Tests/ThroneOfSuccession.Core.Tests.csproj
       # Godot本体なしで game のC#がビルドできるか（Godot.NET.SdkはNuGetから取得）
