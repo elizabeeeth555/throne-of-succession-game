@@ -9,7 +9,7 @@ public enum Side
 
 /// <summary>
 /// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・バリアとHP）。
-/// M1・M2・M4で共通するルールだけを持ち、試遊段階ごとのカード効果や敵マナの見せ方は含めない。
+/// 具体的なカード・敵は持たず、呼び出し側から渡されたものを解決する。
 /// 英雄・敵どちらの操作も、手番の陣営に対する同じ操作として呼び出す。
 /// </summary>
 public sealed class Battle
@@ -61,14 +61,14 @@ public sealed class Battle
     /// 手番の陣営がこのカードをこの支払いで使えるか。
     /// <paramref name="manaIds"/> は印字コストの左から右の各枠に割り当てる実マナのIDで、枠と同じ順に並べる。
     /// </summary>
-    public bool CanPlayCard(int cardIndex, IReadOnlyList<int> manaIds) => FindPlayError(cardIndex, manaIds) is null;
+    public bool CanPlayCard(int cardIndex, IReadOnlyList<ManaId> manaIds) => FindPlayError(cardIndex, manaIds) is null;
 
     /// <summary>
     /// 手番の陣営がカードを使う。支払い・効果を確定してから状態を変えるので、不正な指定では何も変わらない。
     /// </summary>
     /// <returns>支払った実マナ（印字コストの左から右の順）。</returns>
     /// <exception cref="InvalidOperationException">決着後、使用済み、支払いが不正など、使えない場合。</exception>
-    public IReadOnlyList<Mana> PlayCard(int cardIndex, IReadOnlyList<int> manaIds)
+    public IReadOnlyList<Mana> PlayCard(int cardIndex, IReadOnlyList<ManaId> manaIds)
     {
         var error = FindPlayError(cardIndex, manaIds);
         if (error is not null)
@@ -106,7 +106,7 @@ public sealed class Battle
     /// </summary>
     /// <param name="poolManaIds">マナプールへ保存する、未使用の当ターン抽選分のID（0〜<see cref="MaxPoolSize"/>個）。</param>
     /// <exception cref="InvalidOperationException">決着後、または保存の指定が不正な場合。</exception>
-    public void EndTurn(IReadOnlyList<int> poolManaIds)
+    public void EndTurn(IReadOnlyList<ManaId> poolManaIds)
     {
         ArgumentNullException.ThrowIfNull(poolManaIds);
         if (IsOver)
@@ -148,13 +148,13 @@ public sealed class Battle
         var drawn = new List<Mana>(DrawPerTurn);
         for (var i = 0; i < DrawPerTurn; i++)
         {
-            drawn.Add(new Mana(_nextManaId++, combatant.Bag.Draw(_random), IsCarried: false));
+            drawn.Add(new Mana(new ManaId(_nextManaId++), combatant.Bag.Draw(_random), IsCarried: false));
         }
 
         combatant.StartTurn(drawn);
     }
 
-    private string? FindPlayError(int cardIndex, IReadOnlyList<int> manaIds)
+    private string? FindPlayError(int cardIndex, IReadOnlyList<ManaId> manaIds)
     {
         ArgumentNullException.ThrowIfNull(manaIds);
         if (IsOver)

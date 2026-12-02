@@ -7,20 +7,18 @@ namespace ThroneOfSuccession.Core.Tests.Combat;
 // 支払い（M4-BAT-001）
 public class PaymentTests
 {
-    // 旧：「requires colored costs and limits cards to once」の色コスト部分
     [Fact]
     public void 色枠は同じ色の実マナでしか満たせない()
     {
         var battle = Create(heroBag: [ManaColor.Blue, ManaColor.Yellow, ManaColor.Red]);
 
-        Assert.False(battle.CanPlayCard(SlashIndex, Ids(battle, ManaColor.Blue)));
-        Assert.False(battle.CanPlayCard(SlashIndex, Ids(battle, ManaColor.Yellow)));
-        Assert.True(battle.CanPlayCard(SlashIndex, Ids(battle, ManaColor.Red)));
+        Assert.False(battle.CanPlayCard(Red1Damage6Index, Ids(battle, ManaColor.Blue)));
+        Assert.False(battle.CanPlayCard(Red1Damage6Index, Ids(battle, ManaColor.Yellow)));
+        Assert.True(battle.CanPlayCard(Red1Damage6Index, Ids(battle, ManaColor.Red)));
         // 赤1個では赤2枠を満たせない。
-        Assert.False(battle.CanPlayCard(HeavyBlowIndex, [.. Ids(battle, ManaColor.Red), .. Ids(battle, ManaColor.Blue)]));
+        Assert.False(battle.CanPlayCard(Red2Damage14Index, [.. Ids(battle, ManaColor.Red), .. Ids(battle, ManaColor.Blue)]));
     }
 
-    // 旧：「wildcard consumes distinct tokens and prefers carried mana globally」の任意枠部分
     [Theory]
     [InlineData(ManaColor.Red)]
     [InlineData(ManaColor.Blue)]
@@ -31,9 +29,9 @@ public class PaymentTests
         var yellow = battle.Hero.AvailableMana[0].Id;
         var other = battle.Hero.AvailableMana[1].Id;
 
-        battle.PlayCard(YellowAnyIndex, [yellow, other]);
+        battle.PlayCard(YellowAnyNoEffectIndex, [yellow, other]);
 
-        Assert.True(battle.Hero.IsCardUsed(YellowAnyIndex));
+        Assert.True(battle.Hero.IsCardUsed(YellowAnyNoEffectIndex));
         Assert.Equal([ManaColor.Red], battle.Hero.AvailableMana.Select(m => m.Color));
     }
 
@@ -43,9 +41,9 @@ public class PaymentTests
         var battle = Create(heroBag: [ManaColor.Yellow, ManaColor.Red, ManaColor.Blue]);
         var yellow = Ids(battle, ManaColor.Yellow)[0];
 
-        Assert.False(battle.CanPlayCard(YellowAnyIndex, [yellow]));
-        Assert.False(battle.CanPlayCard(YellowAnyIndex, [yellow, yellow]));
-        Assert.False(battle.CanPlayCard(YellowAnyIndex, Ids(battle, ManaColor.Red, ManaColor.Blue)));
+        Assert.False(battle.CanPlayCard(YellowAnyNoEffectIndex, [yellow]));
+        Assert.False(battle.CanPlayCard(YellowAnyNoEffectIndex, [yellow, yellow]));
+        Assert.False(battle.CanPlayCard(YellowAnyNoEffectIndex, Ids(battle, ManaColor.Red, ManaColor.Blue)));
     }
 
     [Fact]
@@ -56,39 +54,38 @@ public class PaymentTests
         var yellow = Ids(battle, ManaColor.Yellow)[0];
 
         // 1枠目は黄枠なので、赤を先に並べた指定は不正。
-        Assert.False(battle.CanPlayCard(YellowAnyIndex, [red, yellow]));
+        Assert.False(battle.CanPlayCard(YellowAnyNoEffectIndex, [red, yellow]));
 
-        var paid = battle.PlayCard(YellowAnyIndex, [yellow, red]);
+        var paid = battle.PlayCard(YellowAnyNoEffectIndex, [yellow, red]);
 
         Assert.Equal([yellow, red], paid.Select(m => m.Id));
     }
 
-    // 旧：「player amplification requires valid distinct explicit IDs and preserves chosen fresh tokens」
-    //     ／M2「重複ID・不存在ID・使用済み・キャンセル相当の未確定入力は不変」
-    //     ／「新カードは支払い・フェーズ・1自ターン1回を検証し、不正操作では袋・乱数・権利を変えない」
+    // 枠数の不一致・重複ID・存在しないID・色の不一致・使用済みの再使用など、確定できない指定では袋・乱数・状態を変えない。
     [Fact]
     public void 不正な支払い指定では例外になり状態も袋も乱数も変わらない()
     {
         var random = new ScriptedRandom();
         var battle = Create(heroBag: [ManaColor.Yellow, ManaColor.Red, ManaColor.Blue], random: random);
         var mana = battle.Hero.AvailableMana;
-        int yellow = mana[0].Id, red = mana[1].Id, blue = mana[2].Id;
+        ManaId yellow = mana[0].Id, red = mana[1].Id, blue = mana[2].Id;
         var before = Snapshot(battle);
         var calls = random.Calls;
 
-        int[][] invalid =
+        var missing = new ManaId(999);
+        ManaId[][] invalid =
         [
             [],
             [yellow],
             [yellow, yellow],
-            [yellow, 999],
+            [yellow, missing],
             [red, blue],
             [yellow, red, blue],
         ];
         foreach (var ids in invalid)
         {
-            Assert.False(battle.CanPlayCard(YellowAnyIndex, ids));
-            Assert.Throws<InvalidOperationException>(() => battle.PlayCard(YellowAnyIndex, ids));
+            Assert.False(battle.CanPlayCard(YellowAnyNoEffectIndex, ids));
+            Assert.Throws<InvalidOperationException>(() => battle.PlayCard(YellowAnyNoEffectIndex, ids));
         }
 
         Assert.Throws<InvalidOperationException>(() => battle.PlayCard(-1, [red]));
@@ -98,9 +95,9 @@ public class PaymentTests
         Assert.Equal(calls, random.Calls);
 
         // 不正な指定の後でも、正しい指定なら使える。使用後の再使用指定も状態を変えない。
-        battle.PlayCard(YellowAnyIndex, [yellow, red]);
+        battle.PlayCard(YellowAnyNoEffectIndex, [yellow, red]);
         var afterPlay = Snapshot(battle);
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(YellowAnyIndex, [blue, blue]));
+        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(YellowAnyNoEffectIndex, [blue, blue]));
         Assert.Equal(afterPlay, Snapshot(battle));
     }
 
@@ -111,22 +108,23 @@ public class PaymentTests
         var random = new ScriptedRandom();
         var battle = Create(heroBag: [ManaColor.Red, ManaColor.Yellow, ManaColor.Blue], random: random);
         var mana = battle.Hero.AvailableMana;
-        int red = mana[0].Id, yellow = mana[1].Id, blue = mana[2].Id;
-        battle.PlayCard(GuardIndex, [blue]);
+        ManaId red = mana[0].Id, yellow = mana[1].Id, blue = mana[2].Id;
+        battle.PlayCard(Blue1Barrier6Index, [blue]);
         var before = Snapshot(battle);
         var calls = random.Calls;
 
-        (int CardIndex, int[] ManaIds, bool Expected)[] cases =
+        var missing = new ManaId(999);
+        (int CardIndex, ManaId[] ManaIds, bool Expected)[] cases =
         [
-            (SlashIndex, [red], true),
-            (YellowAnyIndex, [yellow, red], true),
-            (SlashIndex, [yellow], false),
-            (SlashIndex, [red, yellow], false),
-            (HeavyBlowIndex, [red, red], false),
-            (YellowAnyIndex, [red, yellow], false),
-            (GuardIndex, [blue], false),
-            (SecondGuardIndex, [red], false),
-            (SlashIndex, [999], false),
+            (Red1Damage6Index, [red], true),
+            (YellowAnyNoEffectIndex, [yellow, red], true),
+            (Red1Damage6Index, [yellow], false),
+            (Red1Damage6Index, [red, yellow], false),
+            (Red2Damage14Index, [red, red], false),
+            (YellowAnyNoEffectIndex, [red, yellow], false),
+            (Blue1Barrier6Index, [blue], false),
+            (SecondBlue1Barrier6Index, [red], false),
+            (Red1Damage6Index, [missing], false),
             (-1, [red], false),
             (Battle.HandSize, [red], false),
         ];
@@ -141,7 +139,7 @@ public class PaymentTests
         Assert.Equal(before, Snapshot(battle));
         Assert.Equal(calls, random.Calls);
         // 判定しただけで使用済みにならないので、そのまま使える。
-        battle.PlayCard(SlashIndex, [red]);
+        battle.PlayCard(Red1Damage6Index, [red]);
     }
 
     [Fact]
@@ -149,9 +147,9 @@ public class PaymentTests
     {
         var battle = Create();
         var red = Ids(battle, ManaColor.Red)[0];
-        battle.PlayCard(SlashIndex, [red]);
+        battle.PlayCard(Red1Damage6Index, [red]);
 
-        Assert.False(battle.CanPlayCard(HeavyBlowIndex, [red, Ids(battle, ManaColor.Red)[0]]));
+        Assert.False(battle.CanPlayCard(Red2Damage14Index, [red, Ids(battle, ManaColor.Red)[0]]));
     }
 
     [Fact]
@@ -161,7 +159,7 @@ public class PaymentTests
         var heroRed = Ids(battle, ManaColor.Red)[0];
         battle.EndTurn([]);
 
-        Assert.False(battle.CanPlayCard(SlashIndex, [heroRed]));
+        Assert.False(battle.CanPlayCard(Red1Damage6Index, [heroRed]));
     }
 
     [Fact]
@@ -169,7 +167,7 @@ public class PaymentTests
     {
         var battle = Create();
 
-        Assert.Throws<ArgumentNullException>(() => battle.CanPlayCard(SlashIndex, null!));
-        Assert.Throws<ArgumentNullException>(() => battle.PlayCard(SlashIndex, null!));
+        Assert.Throws<ArgumentNullException>(() => battle.CanPlayCard(Red1Damage6Index, null!));
+        Assert.Throws<ArgumentNullException>(() => battle.PlayCard(Red1Damage6Index, null!));
     }
 }

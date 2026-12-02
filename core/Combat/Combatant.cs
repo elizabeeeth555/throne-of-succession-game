@@ -1,10 +1,10 @@
 namespace ThroneOfSuccession.Core.Combat;
 
-/// <summary>戦闘開始時の陣営の条件。HP・カード・袋の構成は試遊段階ごとに呼び出し側が決める。</summary>
+/// <summary>戦闘開始時の陣営の条件。HP・カード・袋の構成は呼び出し側（カタログ・敵の定義・テスト）が決める。</summary>
 /// <param name="Hp">初期HP。</param>
 /// <param name="Cards">常時保持する手札（<see cref="Battle.HandSize"/> 枚）。</param>
 /// <param name="BagComposition">マナ袋の初期構成兼補充用構成。</param>
-public sealed record CombatantSetup(int Hp, IReadOnlyList<Card> Cards, IReadOnlyList<ManaColor> BagComposition);
+public sealed record CombatantSetup(int Hp, IReadOnlyList<CardInstance> Cards, IReadOnlyList<ManaColor> BagComposition);
 
 /// <summary>
 /// 戦闘中の陣営1つの状態。外部からは読み取りだけで、更新は <see cref="Battle"/> の操作を通して行う。
@@ -25,6 +25,11 @@ public sealed class Combatant
             throw new ArgumentException($"手札はちょうど{Battle.HandSize}枚必要です。", nameof(setup));
         }
 
+        if (setup.Cards.Select(c => c.Id).Distinct().Count() != setup.Cards.Count)
+        {
+            throw new ArgumentException("手札に同じ個体IDのカードがあります。", nameof(setup));
+        }
+
         Hp = setup.Hp;
         // 公開コレクションはキャストで書き換えられないよう、読み取り専用のビューで公開する。
         Cards = Array.AsReadOnly(setup.Cards.ToArray());
@@ -40,7 +45,7 @@ public sealed class Combatant
     public int Barrier { get; private set; }
 
     /// <summary>常時保持する手札。ドローはなく、戦闘中は変わらない。</summary>
-    public IReadOnlyList<Card> Cards { get; }
+    public IReadOnlyList<CardInstance> Cards { get; }
 
     public ManaBag Bag { get; }
 

@@ -6,7 +6,6 @@ namespace ThroneOfSuccession.Core.Tests.Combat;
 // マナと袋（BAT-003、M4-BAT-002の英雄側）
 public class ManaBagTests
 {
-    // 旧：「draws without replacement, leaves empty bag, refills before next draw」
     [Fact]
     public void 非復元で引き空になった袋は次の抽選で補充される()
     {
@@ -47,7 +46,7 @@ public class ManaBagTests
         }
     }
 
-    // 旧：「残数%d個を使い切り、3個になるまで補充袋から引く」
+    // 袋の残りを使い切ってから、足りない分を補充した袋から引く。
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -69,7 +68,6 @@ public class ManaBagTests
         Assert.Equal(Battle.DrawPerTurn, drawn.Select(m => m.Id).Distinct().Count());
     }
 
-    // 旧：「継承袋の初期構成で通常・追加抽選を補充し…」のうち通常抽選の補充（追加抽選は対象外）
     [Fact]
     public void 補充は陣営ごとの構成で行う()
     {
