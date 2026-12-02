@@ -24,6 +24,8 @@ React／Vite／TypeScriptで作ったWeb版の戦闘PoC・M2試遊・プレイ�
 3. このrepoをクローンし、Godotを起動して、プロジェクトマネージャーの「インポート」で`game/project.godot`を選ぶ。
 4. 開いたらF5（または右上の再生ボタン）で実行する。初回はC#のビルドが走る。敵HPと引いたマナが表示され、「カードを1枚使う」で敵HPが減れば動作している。
 
+**C#の編集はVS Code等の外部エディタで行い、Godotの内蔵スクリプトエディタでは編集しない。** 内蔵エディタで保存するとインデントがタブに変わることがある（[#4](https://github.com/elizabeeeth555/throne-of-succession-game/issues/4)で確認）。インデント・改行コードは`.editorconfig`（C#はスペース4つ）と`.gitattributes`（LF）で揃えており、C#のずれはCIで検出される。手元で確かめるならrepoの直下で`dotnet format whitespace --folder --verify-no-changes --include core/ core.Tests/ game/ --exclude core/obj/ core.Tests/obj/ game/.godot/`を実行する（ずれを直すなら`--verify-no-changes`を外す）。
+
 コアのテストだけなら、repoの直下で`dotnet test core.Tests\ThroneOfSuccession.Core.Tests.csproj`を実行する（Godotは不要）。
 
 ## 開発資料
