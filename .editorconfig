@@ -1,0 +1,18 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# .slnはdotnet/Visual Studioがタブで書き出す形式
+[*.sln]
+indent_style = tab
+
+# 承認済みモックのHTMLは承認時の内容を保つため、末尾改行を強制しない
+[docs/mockups/**.html]
+insert_final_newline = unset
