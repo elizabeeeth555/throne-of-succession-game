@@ -8,7 +8,7 @@
 | [WORKFLOW](WORKFLOW.md) | **完全共通**の権限（承認の正本）・再開とMEMO運用・記録の書式・Issue駆動8工程・Git保護 | 共通フロー改訂時 |
 | [BOOTSTRAP](BOOTSTRAP.md) | **完全共通**の新規立ち上げ・既存repoへの導入の手順（その場面だけ読む） | 共通フロー改訂時 |
 | [CODING_STANDARDS](CODING_STANDARDS.md) | **完全共通**のコード品質規約 | 共通規約改訂時 |
-| [PROJECT](PROJECT.md) | **アプリ固有**の目的・環境・作業権限の値・MEMO基準ref・検証コマンド／共通ルールからの例外（エンジン移行を見据えた実装方針、相談の進め方を含む） | 設定や権限が変わった時 |
+| [PROJECT](PROJECT.md) | **アプリ固有**の目的・環境・作業権限の値・MEMO基準ref・検証コマンド／共通ルールからの例外（Godot＋C#版の実装方針、相談の進め方を含む） | 設定や権限が変わった時 |
 | [SPEC](SPEC.md) | **アプリ固有**の採用済みゲーム仕様・対象スコープ・実装状態 | 仕様変更／実装完了時 |
 | `docs/features/*.md` | 独立した機能の仕様（必要時だけ追加） | 機能仕様の変更時 |
 | [プレイ計測仕様（旧Web版repo）](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md) | 旧Web版の計測イベント・保存・同意の正本（TEL-001／002）。本repoには置かない | 旧repoで管理（本repoでは更新しない） |
