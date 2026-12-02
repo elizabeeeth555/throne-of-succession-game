@@ -104,6 +104,46 @@ public class PaymentTests
         Assert.Equal(afterPlay, Snapshot(battle));
     }
 
+    // Issue #10 の修正承認 2：CanPlayCard は判定だけで状態を変えない
+    [Fact]
+    public void CanPlayCardは有効な指定でも不正な指定でも何度呼んでも状態と乱数を変えない()
+    {
+        var random = new ScriptedRandom();
+        var battle = Create(heroBag: [ManaColor.Red, ManaColor.Yellow, ManaColor.Blue], random: random);
+        var mana = battle.Hero.AvailableMana;
+        int red = mana[0].Id, yellow = mana[1].Id, blue = mana[2].Id;
+        battle.PlayCard(GuardIndex, [blue]);
+        var before = Snapshot(battle);
+        var calls = random.Calls;
+
+        (int CardIndex, int[] ManaIds, bool Expected)[] cases =
+        [
+            (SlashIndex, [red], true),
+            (YellowAnyIndex, [yellow, red], true),
+            (SlashIndex, [yellow], false),
+            (SlashIndex, [red, yellow], false),
+            (HeavyBlowIndex, [red, red], false),
+            (YellowAnyIndex, [red, yellow], false),
+            (GuardIndex, [blue], false),
+            (SecondGuardIndex, [red], false),
+            (SlashIndex, [999], false),
+            (-1, [red], false),
+            (Battle.HandSize, [red], false),
+        ];
+        for (var round = 0; round < 3; round++)
+        {
+            foreach (var (cardIndex, manaIds, expected) in cases)
+            {
+                Assert.Equal(expected, battle.CanPlayCard(cardIndex, manaIds));
+            }
+        }
+
+        Assert.Equal(before, Snapshot(battle));
+        Assert.Equal(calls, random.Calls);
+        // 判定しただけで使用済みにならないので、そのまま使える。
+        battle.PlayCard(SlashIndex, [red]);
+    }
+
     [Fact]
     public void 支払いに使ったマナは別のカードに使えない()
     {

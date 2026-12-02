@@ -21,13 +21,15 @@ public sealed class ManaBag
         }
 
         _contents = [.. _refillComposition];
+        // 内部の配列をキャストで書き換えられないよう、読み取り専用のビューで公開する。
+        RefillComposition = Array.AsReadOnly(_refillComposition);
     }
 
     /// <summary>袋に残っているマナの個数。</summary>
     public int RemainingCount => _contents.Count;
 
     /// <summary>補充用構成。</summary>
-    public IReadOnlyList<ManaColor> RefillComposition => _refillComposition;
+    public IReadOnlyList<ManaColor> RefillComposition { get; }
 
     /// <summary>袋に残っている指定色の個数。</summary>
     public int CountOf(ManaColor color) => _contents.Count(c => c == color);

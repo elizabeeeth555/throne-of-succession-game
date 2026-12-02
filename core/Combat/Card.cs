@@ -17,7 +17,8 @@ public sealed class Card
         ArgumentOutOfRangeException.ThrowIfNegative(barrier);
 
         Name = name;
-        Cost = [.. cost];
+        // 内部の配列をキャストで書き換えられないよう、読み取り専用のビューで公開する。
+        Cost = Array.AsReadOnly(cost.ToArray());
         Damage = damage;
         Barrier = barrier;
     }

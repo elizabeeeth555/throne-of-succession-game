@@ -26,9 +26,12 @@ public sealed class Combatant
         }
 
         Hp = setup.Hp;
-        Cards = [.. setup.Cards];
+        // 公開コレクションはキャストで書き換えられないよう、読み取り専用のビューで公開する。
+        Cards = Array.AsReadOnly(setup.Cards.ToArray());
         Bag = new ManaBag(setup.BagComposition);
         _usedCards = new bool[Cards.Count];
+        AvailableMana = _availableMana.AsReadOnly();
+        Pool = _pool.AsReadOnly();
     }
 
     /// <summary>残りHP。0未満にはならない。</summary>
@@ -42,10 +45,10 @@ public sealed class Combatant
     public ManaBag Bag { get; }
 
     /// <summary>今の自ターンに支払いへ使えるマナ（持ち越し分＋当ターン抽選分）。相手ターン中は空。</summary>
-    public IReadOnlyList<Mana> AvailableMana => _availableMana;
+    public IReadOnlyList<Mana> AvailableMana { get; }
 
     /// <summary>自ターン終了時に保存し、次の自ターン開始を待っているマナ。</summary>
-    public IReadOnlyList<Mana> Pool => _pool;
+    public IReadOnlyList<Mana> Pool { get; }
 
     /// <summary>このカードを今の自ターンで既に使ったか。</summary>
     public bool IsCardUsed(int cardIndex) => _usedCards[cardIndex];
