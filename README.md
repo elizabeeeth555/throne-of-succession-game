@@ -13,7 +13,7 @@ React／Vite／TypeScriptで作ったWeb版の戦闘PoC・M2試遊・プレイ�
 
 ## 現在の状態
 
-- Godot＋C#の適性検証PoC（[#4](https://github.com/elizabeeeth555/throne-of-succession-game/issues/4)）として、最小構成だけを置いている。`core/`（Godotに依存しない純C#）・`core.Tests/`（xUnit）・`game/`（Godotプロジェクト）。中の「マナを引く」「カードで敵HPを減らす」は開発フロー確認用の仮ルールで、ゲーム仕様ではない（`AptitudePoc`フォルダごと削除する前提）。
+- 構成は`core/`（Godotに依存しない純C#のルール）・`core.Tests/`（xUnit）・`game/`（Godotプロジェクト）。`core`には戦闘の共通ルールと一部のカード定義がある。`game`の起動シーン（`game/Main.tscn`）はタイトルを表示するだけで、戦闘画面はまだない。
 - 使う版はGodot 4.7.2（.NET版）と.NET 10 SDK。版と一括検証コマンドの正本は[PROJECT](docs/PROJECT.md)。
 - 仕様の数値・例外・未採用の将来案はREADMEに再定義しない。[SPEC](docs/SPEC.md)の実装状態は旧Web版に対するもの。
 
@@ -22,7 +22,7 @@ React／Vite／TypeScriptで作ったWeb版の戦闘PoC・M2試遊・プレイ�
 1. [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）をインストールし、コマンドプロンプトで`dotnet --list-sdks`に`10.0.`で始まる版が出ることを確認する。
 2. [Godotのダウンロードアーカイブ](https://godotengine.org/download/archive/)から**4.7.2-stable**の**.NET版**（Windows x86_64）を取得してzipを展開する。標準版（.NETなし）ではC#が動かない。
 3. このrepoをクローンし、Godotを起動して、プロジェクトマネージャーの「インポート」で`game/project.godot`を選ぶ。
-4. 開いたらF5（または右上の再生ボタン）で実行する。初回はC#のビルドが走る。敵HPと引いたマナが表示され、「カードを1枚使う」で敵HPが減れば動作している。
+4. 開いたらF5（または右上の再生ボタン）で実行する。初回はC#のビルドが走る。画面の中央に「継戦の王座」と表示されれば動作している。
 
 **C#の編集はVS Code等の外部エディタで行い、Godotの内蔵スクリプトエディタでは編集しない。** 内蔵エディタで保存するとインデントがタブに変わることがある（[#4](https://github.com/elizabeeeth555/throne-of-succession-game/issues/4)で確認）。インデント・改行コードは`.editorconfig`（C#はスペース4つ）と`.gitattributes`（LF）で揃えており、C#のずれはCIで検出される。手元で確かめるならrepoの直下で`dotnet format whitespace --folder --verify-no-changes --include core/ core.Tests/ game/ --exclude core/obj/ core.Tests/obj/ game/.godot/`を実行する（ずれを直すなら`--verify-no-changes`を外す）。
 

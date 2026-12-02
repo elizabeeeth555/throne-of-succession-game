@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="継戦の王座（適性検証PoC）"
-run/main_scene="res://AptitudePoc/AptitudeScreen.tscn"
+config/name="継戦の王座"
+run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 
 [dotnet]
