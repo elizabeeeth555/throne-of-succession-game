@@ -5,7 +5,6 @@ using static ThroneOfSuccession.Core.Tests.Combat.TestCards;
 namespace ThroneOfSuccession.Core.Tests.Combat;
 
 // マナプール（BAT-004、M4-BAT-002）
-// 旧：「saves at most two fresh tokens and expires carry, including converted carry」（マナ変換は対象外）
 public class ManaPoolTests
 {
     // 英雄は 赤・青・黄 → 赤・赤・青 → … の順に引く。
@@ -58,13 +57,13 @@ public class ManaPoolTests
         var battle = Create(heroBag: HeroBag);
         var red = Ids(battle, ManaColor.Red)[0];
         var blue = Ids(battle, ManaColor.Blue)[0];
-        battle.PlayCard(SlashIndex, [red]);
+        battle.PlayCard(Red1Damage6Index, [red]);
         var before = Snapshot(battle);
 
         Assert.Throws<InvalidOperationException>(() => battle.EndTurn([blue, blue]));
         // 支払いに使ったマナ、存在しないIDは保存できない。
         Assert.Throws<InvalidOperationException>(() => battle.EndTurn([red]));
-        Assert.Throws<InvalidOperationException>(() => battle.EndTurn([999]));
+        Assert.Throws<InvalidOperationException>(() => battle.EndTurn([new ManaId(999)]));
         Assert.Throws<ArgumentNullException>(() => battle.EndTurn(null!));
 
         Assert.Equal(before, Snapshot(battle));
@@ -80,7 +79,7 @@ public class ManaPoolTests
 
         // 次の自ターンの抽選分は 赤・赤・青。持ち越しの赤と抽選の赤で重撃を払う。
         var freshRed = battle.Hero.AvailableMana.First(m => m.Color == ManaColor.Red && !m.IsCarried).Id;
-        battle.PlayCard(HeavyBlowIndex, [carriedRed, freshRed]);
+        battle.PlayCard(Red2Damage14Index, [carriedRed, freshRed]);
 
         Assert.Equal(Hp - 14, battle.Enemy.Hp);
     }

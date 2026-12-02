@@ -21,4 +21,4 @@ public enum CostSlot
 /// 袋から引いた実マナ1個。<see cref="Id"/> は戦闘内で一意で、同じ色でも個体を区別する。
 /// </summary>
 /// <param name="IsCarried">前の自ターンにマナプールへ保存して持ち越した個体なら true。持ち越し分は再保存できない。</param>
-public sealed record Mana(int Id, ManaColor Color, bool IsCarried);
+public sealed record Mana(ManaId Id, ManaColor Color, bool IsCarried);

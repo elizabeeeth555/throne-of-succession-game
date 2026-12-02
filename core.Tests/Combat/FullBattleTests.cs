@@ -3,8 +3,7 @@ using static ThroneOfSuccession.Core.Tests.Combat.CombatTestSupport;
 
 namespace ThroneOfSuccession.Core.Tests.Combat;
 
-// 5ルールを通しで動かす確認。
-// 旧：「seeded full battles preserve counts and terminate」（マナ変換・ボスAIは対象外。双方を同じ単純な手順で操作する）
+// 5ルールを通しで動かす確認。双方を同じ単純な手順で操作し、決着まで進むことを確かめる。
 public class FullBattleTests
 {
     [Fact]
@@ -58,10 +57,10 @@ public class FullBattleTests
         return false;
     }
 
-    private static int[]? FindPayment(IReadOnlyList<Mana> available, IReadOnlyList<CostSlot> cost)
+    private static ManaId[]? FindPayment(IReadOnlyList<Mana> available, IReadOnlyList<CostSlot> cost)
     {
         var remaining = available.ToList();
-        var ids = new int[cost.Count];
+        var ids = new ManaId[cost.Count];
         var order = Enumerable.Range(0, cost.Count).OrderBy(i => cost[i] == CostSlot.Any);
         foreach (var i in order)
         {

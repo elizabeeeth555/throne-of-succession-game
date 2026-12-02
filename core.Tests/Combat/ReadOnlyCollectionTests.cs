@@ -32,9 +32,9 @@ public class ReadOnlyCollectionTests
     {
         var battle = Create();
 
-        AssertCannotModify(HeavyBlow.Cost);
+        AssertCannotModify(Red2Damage14.Cost);
         AssertCannotModify(battle.Hero.Cards);
-        Assert.Equal([CostSlot.Red, CostSlot.Red], HeavyBlow.Cost);
+        Assert.Equal([CostSlot.Red, CostSlot.Red], Red2Damage14.Cost);
         Assert.Equal(TestCards.Hand(), battle.Hero.Cards);
     }
 

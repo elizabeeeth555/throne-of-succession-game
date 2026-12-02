@@ -3,28 +3,46 @@ using ThroneOfSuccession.Core.Combat;
 namespace ThroneOfSuccession.Core.Tests.Combat;
 
 /// <summary>
-/// 検証用カード。M2-007（SPEC 24bf82d）の斬撃・重撃・防御の値をテストのためだけに使う。
-/// 種類・流派は戦闘の共通土台のテストでは結果に影響しないため、M2での分類に合わせて仮に付けている。
-/// コア本体にはM2のカード名・数値を置かない（Issue #10）。
+/// 戦闘の共通土台（支払い・合法性・ターン・バリアとHP・プール）を確かめるための最小限のテスト用カード。
+/// カタログの数値の調整に引きずられないよう、名前は性質（コストと効果）で付け、値はテストの中だけで決める。
+/// 種類・流派は共通土台の結果に影響しない。
 /// </summary>
 internal static class TestCards
 {
-    public static Card Slash { get; } = new("斬撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red], directDamage: 6, barrier: 0);
+    public static CardDefinition Red1Damage6Definition { get; } =
+        Define("test_red1_damage6", "赤1・6ダメージ", CardKind.Attack, [CostSlot.Red], damage: 6, barrier: 0);
 
-    public static Card HeavyBlow { get; } = new("重撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red, CostSlot.Red], directDamage: 14, barrier: 0);
+    public static CardDefinition Red2Damage14Definition { get; } =
+        Define("test_red2_damage14", "赤2・14ダメージ", CardKind.Attack, [CostSlot.Red, CostSlot.Red], damage: 14, barrier: 0);
 
-    public static Card Guard { get; } = new("防御", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue], directDamage: 0, barrier: 6);
+    public static CardDefinition Blue1Barrier6Definition { get; } =
+        Define("test_blue1_barrier6", "青1・バリア6", CardKind.Defense, [CostSlot.Blue], damage: 0, barrier: 6);
 
-    /// <summary>任意枠の支払いを確かめるためだけの効果なしカード（M2-007のカードではない）。</summary>
-    public static Card YellowAny { get; } = new("支払い検証（黄・任意）", CardKind.Support, CardStyle.Common, [CostSlot.Yellow, CostSlot.Any], directDamage: 0, barrier: 0);
+    /// <summary>黄枠と任意枠の支払いを確かめるための効果なしカード。</summary>
+    public static CardDefinition YellowAnyNoEffectDefinition { get; } =
+        Define("test_yellow_any_no_effect", "黄＋任意・効果なし", CardKind.Support, [CostSlot.Yellow, CostSlot.Any], damage: 0, barrier: 0);
 
-    public const int SlashIndex = 0;
-    public const int HeavyBlowIndex = 1;
-    public const int GuardIndex = 2;
-    public const int YellowAnyIndex = 3;
-    public const int SecondGuardIndex = 4;
+    public static CardInstance Red1Damage6 { get; } = new(new(1), Red1Damage6Definition, isUpgraded: false);
 
-    public static IReadOnlyList<Card> Hand() => [Slash, HeavyBlow, Guard, YellowAny, Guard];
+    public static CardInstance Red2Damage14 { get; } = new(new(2), Red2Damage14Definition, isUpgraded: false);
+
+    public static CardInstance Blue1Barrier6 { get; } = new(new(3), Blue1Barrier6Definition, isUpgraded: false);
+
+    public static CardInstance YellowAnyNoEffect { get; } = new(new(4), YellowAnyNoEffectDefinition, isUpgraded: false);
+
+    /// <summary>同じ定義の2枚目（別の個体）。</summary>
+    public static CardInstance SecondBlue1Barrier6 { get; } = new(new(5), Blue1Barrier6Definition, isUpgraded: false);
+
+    public const int Red1Damage6Index = 0;
+    public const int Red2Damage14Index = 1;
+    public const int Blue1Barrier6Index = 2;
+    public const int YellowAnyNoEffectIndex = 3;
+    public const int SecondBlue1Barrier6Index = 4;
+
+    public static IReadOnlyList<CardInstance> Hand() => [Red1Damage6, Red2Damage14, Blue1Barrier6, YellowAnyNoEffect, SecondBlue1Barrier6];
+
+    private static CardDefinition Define(string id, string name, CardKind kind, CostSlot[] cost, int damage, int barrier) =>
+        new(new CardId(id), name, kind, CardStyle.Common, cost, directDamage: (damage, damage), barrier: (barrier, barrier));
 }
 
 /// <summary>決めた順に値を返す乱数。用意した値を使い切った後は常に0（袋の残りの先頭）を返す。</summary>
@@ -72,10 +90,10 @@ internal static class CombatTestSupport
         new(Setup(heroBag, heroHp), Setup(enemyBag, enemyHp), random ?? new ScriptedRandom());
 
     /// <summary>手番の陣営の使えるマナから、指定色の未使用個体を前から順に選ぶ。</summary>
-    public static int[] Ids(Battle battle, params ManaColor[] colors)
+    public static ManaId[] Ids(Battle battle, params ManaColor[] colors)
     {
         var remaining = battle.Active.AvailableMana.ToList();
-        var ids = new int[colors.Length];
+        var ids = new ManaId[colors.Length];
         for (var i = 0; i < colors.Length; i++)
         {
             var mana = remaining.First(m => m.Color == colors[i]);
