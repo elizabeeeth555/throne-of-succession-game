@@ -80,10 +80,11 @@ public sealed class Battle
         var card = active.Cards[cardIndex];
         var paid = manaIds.Select(id => active.AvailableMana.Single(m => m.Id == id)).ToArray();
 
+        // 解決順：支払い確定 → カード本体 → 勝敗判定（M4-BAT-004のうち、強化マナ・誘発・刻印より前の段）。
         active.Pay(cardIndex, paid);
-        if (card.Damage > 0)
+        if (card.DirectDamage > 0)
         {
-            Opponent.TakeDamage(card.Damage);
+            Opponent.TakeDamage(card.DirectDamage);
         }
 
         if (card.Barrier > 0)

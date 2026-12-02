@@ -4,18 +4,19 @@ namespace ThroneOfSuccession.Core.Tests.Combat;
 
 /// <summary>
 /// 検証用カード。M2-007（SPEC 24bf82d）の斬撃・重撃・防御の値をテストのためだけに使う。
+/// 種類・流派は戦闘の共通土台のテストでは結果に影響しないため、M2での分類に合わせて仮に付けている。
 /// コア本体にはM2のカード名・数値を置かない（Issue #10）。
 /// </summary>
 internal static class TestCards
 {
-    public static Card Slash { get; } = new("斬撃", [CostSlot.Red], damage: 6, barrier: 0);
+    public static Card Slash { get; } = new("斬撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red], directDamage: 6, barrier: 0);
 
-    public static Card HeavyBlow { get; } = new("重撃", [CostSlot.Red, CostSlot.Red], damage: 14, barrier: 0);
+    public static Card HeavyBlow { get; } = new("重撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red, CostSlot.Red], directDamage: 14, barrier: 0);
 
-    public static Card Guard { get; } = new("防御", [CostSlot.Blue], damage: 0, barrier: 6);
+    public static Card Guard { get; } = new("防御", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue], directDamage: 0, barrier: 6);
 
     /// <summary>任意枠の支払いを確かめるためだけの効果なしカード（M2-007のカードではない）。</summary>
-    public static Card YellowAny { get; } = new("支払い検証（黄・任意）", [CostSlot.Yellow, CostSlot.Any], damage: 0, barrier: 0);
+    public static Card YellowAny { get; } = new("支払い検証（黄・任意）", CardKind.Support, CardStyle.Common, [CostSlot.Yellow, CostSlot.Any], directDamage: 0, barrier: 0);
 
     public const int SlashIndex = 0;
     public const int HeavyBlowIndex = 1;
