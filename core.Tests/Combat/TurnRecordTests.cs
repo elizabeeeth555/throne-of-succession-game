@@ -71,6 +71,69 @@ public class TurnRecordTests
         Assert.Equal([new DamageResult(4, 1, 0), new DamageResult(0, 3, 0)], play.BodyDamage);
     }
 
+    // M4-INS-001「連斬」は直接ダメージだけを数えるので、独立のダメージは本体のダメージに記録しない。
+    [Fact]
+    public void 本体のダメージは直接ダメージだけを記録する()
+    {
+        var (battle, card) = CreateWithEffect(new ActionEffect(context =>
+        {
+            context.DealDamage(4, DamageOrigin.Direct, DamageMitigation.Normal);
+            context.DealDamage(3, DamageOrigin.Independent, DamageMitigation.Normal);
+        }));
+
+        PlayScripted(battle, card);
+
+        Assert.Equal(Hp - 7, battle.Enemy.Hp);
+        Assert.Equal([new DamageResult(0, 4, 0)], Assert.Single(battle.Hero.TurnRecord.Plays).BodyDamage);
+    }
+
+    [Fact]
+    public void 受けたダメージの通知が例外で抜けても適用したダメージは記録に残る()
+    {
+        var (battle, card) = CreateWithEffect(new ActionEffect(context => context.DealDamage(5, DamageOrigin.Direct, DamageMitigation.Normal)));
+        battle.DamageTaken += (_, _, _) => throw new InvalidOperationException("受け手の失敗");
+
+        Assert.Throws<InvalidOperationException>(() => PlayScripted(battle, card));
+
+        Assert.Equal(Hp - 5, battle.Enemy.Hp);
+        Assert.Equal([new DamageResult(0, 5, 0)], Assert.Single(battle.Hero.TurnRecord.Plays).BodyDamage);
+    }
+
+    [Fact]
+    public void バリアを得た量は得るたびに合計に足す()
+    {
+        var (battle, card) = CreateWithEffect(new ActionEffect(context =>
+        {
+            context.GainBarrier(3);
+            context.GainBarrier(5);
+        }));
+
+        PlayScripted(battle, card);
+
+        Assert.Equal(8, battle.Hero.TurnRecord.BarrierGained);
+        Assert.Equal(8, battle.Hero.Barrier);
+        Assert.Equal(0, battle.Enemy.TurnRecord.BarrierGained);
+    }
+
+    // M4-INS-001「鉄壁」は自ターン中に得た合計で判定するので、今のバリア残量とは別に持つ。
+    [Fact]
+    public void バリアを得た合計は削られても減らず持ち主の次の自ターン開始で0に戻る()
+    {
+        // 乱数が常に0なので、敵は標準の袋の先頭から赤を引く。
+        var battle = new BattleStateBuilder { Hero = new() { Available = [ManaColor.Blue] } }.Build();
+        battle.PlayCard(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
+        battle.EndTurn([]);
+
+        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+
+        Assert.Equal(0, battle.Hero.Barrier);
+        Assert.Equal(6, battle.Hero.TurnRecord.BarrierGained);
+
+        battle.EndTurn([]);
+
+        Assert.Equal(0, battle.Hero.TurnRecord.BarrierGained);
+    }
+
     [Fact]
     public void 決着したダメージは記録し決着後に適用しなかったダメージは記録しない()
     {

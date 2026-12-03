@@ -31,7 +31,7 @@ public interface ICardEffect
 /// <summary>
 /// ランダムな候補を提示してから選ばせるカードの効果（M4-BAT-004「ランダム候補はモーダル開閉だけで引き直せない」）。
 /// 候補は、合法性の判定・提示では戦闘の乱数の状態を写した別の乱数で作り、戦闘の乱数を進めない。
-/// 使用を確定したときは、カード本体の解決の直前に戦闘の乱数で作り直す。同じ状態から同じ順に消費するので、提示と同じ候補になる。
+/// 使用を確定したときは、支払いの確定の直前に戦闘の乱数で作り直す。同じ状態から同じ順に消費するので、提示と同じ候補になる。
 /// </summary>
 public interface ICandidateEffect : ICardEffect
 {
@@ -79,7 +79,7 @@ public sealed class EffectContext
     /// このカードを使う陣営から相手にダメージを与える。勝敗はダメージを適用するたびに判定される。
     /// 発生源の軸（直接か独立か）と軽減の軸（通常かバリア無視か）は別々に指定する。
     /// カード本体のダメージは直接で、普通は通常ダメージとしてバリアが先に吸収する（M4-BAT-001/003/004）。
-    /// 適用した結果は、使う陣営のターン内の履歴（<see cref="CardPlayRecord.BodyDamage"/>）に記録する。
+    /// 直接ダメージの結果は、使う陣営のターン内の履歴（<see cref="CardPlayRecord.BodyDamage"/>）に記録する。独立のダメージは記録しない。
     /// </summary>
     /// <param name="amount">カード固有の基礎値。</param>
     /// <param name="origin">直接か独立か。</param>
@@ -97,12 +97,10 @@ public sealed class EffectContext
             return default;
         }
 
-        var result = _battle.ApplyDamage(Battle.Other(_userSide), amount, context);
-        _play.User.TurnRecord.AddBodyDamage(result);
-        return result;
+        return _battle.ApplyDamage(Battle.Other(_userSide), amount, context, recordAsBodyDamage: origin == DamageOrigin.Direct);
     }
 
-    /// <summary>カードを使う陣営がバリアを得る。既に勝敗が決まっていれば何もしない。</summary>
+    /// <summary>カードを使う陣営がバリアを得る。得た量はターン内の履歴の合計にも足す。既に勝敗が決まっていれば何もしない。</summary>
     /// <exception cref="InvalidOperationException">解決が終わった後に呼んだ場合。</exception>
     public void GainBarrier(int amount)
     {
@@ -114,6 +112,7 @@ public sealed class EffectContext
         }
 
         _play.User.GainBarrier(amount);
+        _play.User.TurnRecord.AddBarrierGained(amount);
     }
 
     /// <summary>解決の終了時に呼び、以後の操作を拒否する。</summary>

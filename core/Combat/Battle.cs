@@ -44,7 +44,8 @@ public sealed class Battle
 
     // 乱数は外から渡し、テストで引く順番を固定できるようにする。消費する順番は次のとおりに固定する。
     // ・自ターン開始の抽選：手番が移った陣営の袋から、抽選数ぶん1個ずつ
-    // ・カードの使用：カード本体の解決の段で、候補（ICandidateEffect）→効果の中の抽選などを解決の順に
+    // ・カードの使用：候補（ICandidateEffect。支払いの確定の直前）→カード本体の解決の段で、効果の中の抽選などを解決の順に
+    //   （支払いは乱数を消費しないので、候補を支払いの前に作っても消費の順番は変わらない）
     // 合法性の判定・候補の提示では進めない（候補は状態を写した別の乱数で作る）。
     private readonly Random _random;
     private int _nextManaId = 1;
@@ -181,6 +182,8 @@ public sealed class Battle
             throw new InvalidOperationException(error);
         }
 
+        ConfirmCandidates(play);
+
         // 解決順の段（M4-BAT-004）。どの段でも、勝敗が決まった時点で以降の段に進まない。
         // 勝敗はダメージを適用するたびに判定するので、効果が例外で抜けた場合も、それまでに適用したダメージで決まっている。
         // 決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
@@ -253,8 +256,9 @@ public sealed class Battle
     /// <param name="target">受ける陣営。</param>
     /// <param name="amount">基礎値。</param>
     /// <param name="context">ダメージの文脈。</param>
+    /// <param name="recordAsBodyDamage">カード本体の直接ダメージとして、与えた陣営のターン内の履歴に記録するか。</param>
     /// <exception cref="InvalidOperationException">決着後に呼んだ場合。</exception>
-    internal DamageResult ApplyDamage(Side target, int amount, DamageContext context)
+    internal DamageResult ApplyDamage(Side target, int amount, DamageContext context, bool recordAsBodyDamage = false)
     {
         if (IsOver)
         {
@@ -263,6 +267,12 @@ public sealed class Battle
 
         var result = DamageResolver.Apply(Get(target), amount, context);
         Winner = DecideWinner(Hero.Hp, Enemy.Hp);
+
+        // 履歴には決着した場合も記録する。通知の受け手が例外で抜けても、適用したダメージが履歴から漏れないよう、通知より先に記録する。
+        if (recordAsBodyDamage)
+        {
+            Get(context.Source).TurnRecord.AddBodyDamage(result);
+        }
 
         // 勝敗が確定したら以降の処理をしない（M4-BAT-004）ので、反応する効果には決着しなかったダメージだけを通知する。
         // 判定の前に反応させると、とどめのダメージへの反撃で相打ちになり、勝者が変わってしまう。
@@ -319,19 +329,39 @@ public sealed class Battle
         return Array.AsReadOnly(effect.CreateCandidates(play, new DeterministicRandom(deterministic.GetState())).ToArray());
     }
 
-    private void ResolveCardBody(CardPlay play)
+    /// <summary>
+    /// 候補を出すカードなら、支払いの確定の前に、提示と同じ状態から同じ順に戦闘の乱数で候補を作り直す（乱数はここで進む）。
+    /// すべて合法と確定してから消費する（M4-BAT-001）ので、作り直しが例外で抜けたり提示と一致しなかったりしたら、乱数を戻してから例外にする。
+    /// 合法性の判定からここまでに乱数を消費する処理はないので、一致しないのは効果の実装の誤り。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">作り直した候補が提示と一致しない場合。</exception>
+    private void ConfirmCandidates(CardPlay play)
     {
-        if (play.Card.Definition.Effect is ICandidateEffect candidateEffect)
+        if (play.Card.Definition.Effect is not ICandidateEffect candidateEffect)
         {
-            // 確定：提示と同じ状態から同じ順に、今度は戦闘の乱数で作り直す（乱数はここで進む）。
-            // 合法性の判定からここまでに乱数を消費する処理はないので、一致しなければ効果の実装の誤り。
-            var confirmed = candidateEffect.CreateCandidates(play, _random);
+            return;
+        }
+
+        // 合法性の判定で候補を作れているので、乱数は状態を取り出せる型。
+        var random = (DeterministicRandom)_random;
+        var saved = random.GetState();
+        try
+        {
+            var confirmed = candidateEffect.CreateCandidates(play, random);
             if (!confirmed.SequenceEqual(play.Candidates))
             {
                 throw new InvalidOperationException("確定のときに作り直した候補が、提示した候補と一致しません。");
             }
         }
+        catch
+        {
+            random.Restore(saved);
+            throw;
+        }
+    }
 
+    private void ResolveCardBody(CardPlay play)
+    {
         var context = new EffectContext(this, play);
         try
         {

@@ -12,6 +12,7 @@ public readonly record struct RandomState(ulong S0, ulong S1, ulong S2, ulong S3
 /// <summary>
 /// 状態を取り出し・戻せる乱数（xoshiro256**）。<see cref="Random"/> の派生なので、<see cref="Battle"/> の受け口はそのまま使える。
 /// 同じ種（または同じ状態）からは、どの環境・どの版の.NETでも同じ並びを返す。<see cref="Random"/> の既定の実装は版によって並びが変わりうるので使わない。
+/// 戦闘で使うのは、この型で上書きしたメソッドだけにする（上書きしていない基底の機能が返す並びは、.NETの版で変わりうる）。
 /// </summary>
 /// <remarks>
 /// 基底クラスの乱数の状態は取り出せないので、公開されている仮想メンバーはすべて上書きし、どの呼び方でもこの型の状態だけを進める。

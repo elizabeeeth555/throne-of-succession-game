@@ -40,13 +40,39 @@ public class CandidateTests
         }
     }
 
-    /// <summary>作るたびに違う候補を返す（同じ乱数の状態から同じ候補を返さない）、誤った実装の効果。</summary>
+    /// <summary>作るたびに違う候補を返す（同じ乱数の状態から同じ候補を返さない）、誤った実装の効果。乱数は進める。</summary>
     private sealed class UnstableCandidateEffect : ICandidateEffect
     {
         private int _calls;
 
-        public IReadOnlyList<CardCandidate> CreateCandidates(CardPlay play, Random random) =>
-            [new ColorCandidate((ManaColor)(_calls++ % 3))];
+        public IReadOnlyList<CardCandidate> CreateCandidates(CardPlay play, Random random)
+        {
+            random.Next(3);
+            return [new ColorCandidate((ManaColor)(_calls++ % 3))];
+        }
+
+        public string? FindError(CardPlay play) => null;
+
+        public void Resolve(CardPlay play, EffectContext context)
+        {
+        }
+    }
+
+    /// <summary>乱数を進めてから例外で抜ける効果。<paramref name="throwFromCall"/> 回目以降の呼び出しで抜ける（1なら提示から、2なら確定で）。</summary>
+    private sealed class ThrowingCandidateEffect(int throwFromCall) : ICandidateEffect
+    {
+        private int _calls;
+
+        public IReadOnlyList<CardCandidate> CreateCandidates(CardPlay play, Random random)
+        {
+            random.Next(3);
+            if (++_calls >= throwFromCall)
+            {
+                throw new InvalidOperationException("候補を作る途中の失敗");
+            }
+
+            return [new ColorCandidate(ManaColor.Red)];
+        }
 
         public string? FindError(CardPlay play) => null;
 
@@ -132,7 +158,8 @@ public class CandidateTests
         Assert.Equal(randomBefore, random.GetState());
     }
 
-    // 提示の後に別の操作で乱数を消費したら候補が変わるのは「同一状態で固定」の範囲内（構造案 第2版 ①）。
+    // M4-BAT-004「ランダム候補はモーダル開閉だけで引き直せない」は、同じ状態で候補を固定するという意味。
+    // 提示の後に別の操作で乱数を消費したら、候補が変わるのはその範囲内。
     [Fact]
     public void 乱数の状態が変われば候補も変わりうる()
     {
@@ -191,16 +218,48 @@ public class CandidateTests
         Assert.Equal(0, random.Calls);
     }
 
+    // すべて合法と確定してから消費する（M4-BAT-001）。候補の作り直しは支払いの前に行い、失敗したら乱数も戻す。
     [Fact]
-    public void 確定のときに作り直した候補が提示と違えば本体を解決しない()
+    public void 確定のときに作り直した候補が提示と違えば何も消費せず乱数も進まない()
     {
-        var (battle, card, _) = Create(new UnstableCandidateEffect());
+        var (battle, card, random) = Create(new UnstableCandidateEffect());
         var stages = new List<ResolutionStage>();
         battle.StageStarting += stages.Add;
+        var before = Snapshot(battle);
+        var randomBefore = random.GetState();
 
         Assert.Throws<InvalidOperationException>(() => battle.PlayCard(Request(battle, card)));
 
-        Assert.Equal([ResolutionStage.Payment, ResolutionStage.CardBody], stages);
-        Assert.False(battle.IsOver);
+        Assert.Empty(stages);
+        Assert.Equal(before, Snapshot(battle));
+        Assert.Equal(randomBefore, random.GetState());
+    }
+
+    [Fact]
+    public void 確定のときに候補の作り直しが例外で抜けたら何も消費せず乱数も進まない()
+    {
+        var (battle, card, random) = Create(new ThrowingCandidateEffect(throwFromCall: 2));
+        var before = Snapshot(battle);
+        var randomBefore = random.GetState();
+
+        var thrown = Assert.Throws<InvalidOperationException>(() => battle.PlayCard(Request(battle, card)));
+
+        Assert.Equal("候補を作る途中の失敗", thrown.Message);
+        Assert.Equal(before, Snapshot(battle));
+        Assert.Empty(battle.Hero.TurnRecord.Plays);
+        Assert.Equal(randomBefore, random.GetState());
+    }
+
+    [Fact]
+    public void 提示の途中で候補を作る処理が例外で抜けても戦闘の乱数は進まない()
+    {
+        var (battle, card, random) = Create(new ThrowingCandidateEffect(throwFromCall: 1));
+        var before = Snapshot(battle);
+        var randomBefore = random.GetState();
+
+        Assert.Throws<InvalidOperationException>(() => battle.PreviewCandidates(Request(battle, card)));
+
+        Assert.Equal(before, Snapshot(battle));
+        Assert.Equal(randomBefore, random.GetState());
     }
 }

@@ -3,7 +3,7 @@ using ThroneOfSuccession.Core.Combat;
 namespace ThroneOfSuccession.Content.Cards;
 
 /// <summary>
-/// 数値だけのカードの共通効果：相手に直接・通常のダメージを与え、自分がバリアを得る。固有の選択も、固有の合法性の条件も持たない。
+/// 数値だけのカードの共通効果：相手に直接・通常のダメージを与え、自分がバリアを得る（0の値は適用しない）。固有の選択も、固有の合法性の条件も持たない。
 /// </summary>
 public sealed class FixedEffect : ICardEffect
 {
@@ -28,9 +28,19 @@ public sealed class FixedEffect : ICardEffect
 
     public void Resolve(CardPlay play, EffectContext context)
     {
+        // 0の値は適用しない。バリアだけのカードが0のダメージを与えた扱い（履歴・受けたダメージの通知）にならないようにする。
         var upgraded = play.Card.IsUpgraded;
-        context.DealDamage(Damage.Get(upgraded), DamageOrigin.Direct, DamageMitigation.Normal);
-        context.GainBarrier(Barrier.Get(upgraded));
+        var damage = Damage.Get(upgraded);
+        if (damage > 0)
+        {
+            context.DealDamage(damage, DamageOrigin.Direct, DamageMitigation.Normal);
+        }
+
+        var barrier = Barrier.Get(upgraded);
+        if (barrier > 0)
+        {
+            context.GainBarrier(barrier);
+        }
     }
 
     private static void ThrowIfNegative(Upgradable<int> value, string paramName)

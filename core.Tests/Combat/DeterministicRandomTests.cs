@@ -32,6 +32,22 @@ public class DeterministicRandomTests
         Assert.Equal([1546998764402558742UL, 6990951692964543102UL, 12544586762248559009UL], [NextRaw(random), NextRaw(random), NextRaw(random)]);
     }
 
+    // 戦闘で使う範囲つきの値（Lemire の写像など）も固定する。写像が変わると、保存した乱数状態から出る列が変わる（M4-RUN-004）。
+    // 値は写像まで含めてアルゴリズムを独立に実装して求めた。
+    [Fact]
+    public void 範囲つきの値は決まった種から決まった値を返す()
+    {
+        var random = new DeterministicRandom(2026);
+
+        Assert.Equal([1, 0, 2], [random.Next(3), random.Next(3), random.Next(3)]);
+        Assert.Equal([3, 3], [random.Next(-5, 5), random.Next(-5, 5)]);
+        Assert.Equal([788783176L, 833712840L], [random.NextInt64(1000000007), random.NextInt64(1000000007)]);
+        Assert.Equal([0.8288895023929451, 0.8610126326787921], [random.NextDouble(), random.NextDouble()]);
+        Assert.Equal(3990821f / (1 << 24), random.NextSingle());
+        Assert.Equal(2074388887, random.Next());
+        Assert.Equal(-396566059529L, random.NextInt64(-(1L << 40), 1L << 40));
+    }
+
     [Fact]
     public void 同じ種からは同じ並びになり違う種からは違う並びになる()
     {
