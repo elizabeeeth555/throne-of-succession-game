@@ -36,7 +36,7 @@ public class PlayLegalityTests
                 : "指定した色のマナが残っていません。";
         }
 
-        public void Resolve(CardPlay play, EffectContext context) => context.DealDamage(1);
+        public void Resolve(CardPlay play, EffectContext context) => context.DealDamage(1, DamageOrigin.Direct, DamageMitigation.Normal);
     }
 
     private static (Battle Battle, CardInstance Card, ColorChoiceEffect Effect, ScriptedRandom Random) Create()
@@ -141,7 +141,7 @@ public class PlayLegalityTests
     {
         public string? FindError(CardPlay play) => null;
 
-        public void Resolve(CardPlay play, EffectContext context) => context.DealDamage(-1);
+        public void Resolve(CardPlay play, EffectContext context) => context.DealDamage(-1, DamageOrigin.Direct, DamageMitigation.Normal);
     }
 
     private sealed class NegativeBarrierEffect : ICardEffect

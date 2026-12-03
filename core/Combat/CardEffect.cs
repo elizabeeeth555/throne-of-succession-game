@@ -33,38 +33,58 @@ public sealed record CardPlay(Combatant User, Combatant Opponent, CardInstance C
 /// <summary>
 /// カード効果の解決で状態を変えるための操作。<see cref="Battle"/> が解決のたびに用意し、効果はこれを通してだけ状態を変える。
 /// 有効なのは <see cref="ICardEffect.Resolve"/> の間だけ。効果が保持して後で使うと、勝敗の判定を通らずに状態が変わってしまうため、解決が終わったら無効にする。
+/// 解決の途中で勝敗が決まったら、以降の操作は状態を変えない（M4-BAT-004「勝敗が確定した時点で以降の処理をしない」）。
 /// </summary>
 public sealed class EffectContext
 {
-    private readonly Combatant _user;
-    private readonly Combatant _opponent;
+    private readonly Battle _battle;
+    private readonly CardPlay _play;
+    private readonly Side _userSide;
     private bool _isClosed;
 
-    internal EffectContext(Combatant user, Combatant opponent)
+    internal EffectContext(Battle battle, CardPlay play)
     {
-        _user = user;
-        _opponent = opponent;
+        _battle = battle;
+        _play = play;
+        _userSide = battle.ActiveSide;
     }
 
     /// <summary>
-    /// 相手にカード本体の直接ダメージを与える。強化マナ・刻印など、カードとは独立した発生源のダメージは直接ダメージではない。
-    /// 直接か独立かと、バリアで軽減される通常ダメージかバリアを無視するかは別の軸で、このダメージは通常ダメージとしてバリアが先に吸収する（M4-BAT-001/003/004）。
+    /// このカードを使う陣営から相手にダメージを与える。勝敗はダメージを適用するたびに判定される。
+    /// 発生源の軸（直接か独立か）と軽減の軸（通常かバリア無視か）は別々に指定する。
+    /// カード本体のダメージは直接で、普通は通常ダメージとしてバリアが先に吸収する（M4-BAT-001/003/004）。
     /// </summary>
+    /// <param name="amount">カード固有の基礎値。</param>
+    /// <param name="origin">直接か独立か。</param>
+    /// <param name="mitigation">軽減の種類。</param>
+    /// <param name="piercing">通常ダメージのうち、バリアに吸収されずにHPへ通す最大量（<see cref="DamageContext.Piercing"/>）。</param>
+    /// <returns>適用した結果。既に勝敗が決まっていて適用しなかった場合は、すべて0。</returns>
     /// <exception cref="InvalidOperationException">解決が終わった後に呼んだ場合。</exception>
-    public void DealDamage(int amount)
+    public DamageResult DealDamage(int amount, DamageOrigin origin, DamageMitigation mitigation, int piercing = 0)
     {
         ThrowIfClosed();
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        _opponent.TakeDamage(amount);
+        var context = new DamageContext(_userSide, _play.Card, origin, mitigation, piercing);
+        if (_battle.IsOver)
+        {
+            return default;
+        }
+
+        return _battle.ApplyDamage(Battle.Other(_userSide), amount, context);
     }
 
-    /// <summary>カードを使う陣営がバリアを得る。</summary>
+    /// <summary>カードを使う陣営がバリアを得る。既に勝敗が決まっていれば何もしない。</summary>
     /// <exception cref="InvalidOperationException">解決が終わった後に呼んだ場合。</exception>
     public void GainBarrier(int amount)
     {
         ThrowIfClosed();
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        _user.GainBarrier(amount);
+        if (_battle.IsOver)
+        {
+            return;
+        }
+
+        _play.User.GainBarrier(amount);
     }
 
     /// <summary>解決の終了時に呼び、以後の操作を拒否する。</summary>

@@ -17,7 +17,7 @@ public class EffectContextTests
         public void Resolve(CardPlay play, EffectContext context)
         {
             Kept = context;
-            context.DealDamage(1);
+            context.DealDamage(1, DamageOrigin.Direct, DamageMitigation.Normal);
             if (throwOnResolve)
             {
                 throw new InvalidOperationException("解決中の失敗");
@@ -44,7 +44,7 @@ public class EffectContextTests
         var kept = Assert.IsType<EffectContext>(effect.Kept);
         var before = Snapshot(battle);
 
-        Assert.Throws<InvalidOperationException>(() => kept.DealDamage(Hp));
+        Assert.Throws<InvalidOperationException>(() => kept.DealDamage(Hp, DamageOrigin.Direct, DamageMitigation.Normal));
         Assert.Throws<InvalidOperationException>(() => kept.GainBarrier(5));
 
         Assert.Equal(before, Snapshot(battle));
@@ -60,7 +60,7 @@ public class EffectContextTests
         var kept = Assert.IsType<EffectContext>(effect.Kept);
         var before = Snapshot(battle);
 
-        Assert.Throws<InvalidOperationException>(() => kept.DealDamage(Hp));
+        Assert.Throws<InvalidOperationException>(() => kept.DealDamage(Hp, DamageOrigin.Direct, DamageMitigation.Normal));
         Assert.Throws<InvalidOperationException>(() => kept.GainBarrier(5));
 
         Assert.Equal(before, Snapshot(battle));

@@ -139,12 +139,16 @@ public sealed class Combatant
         _usedCards.Add(cardId);
     }
 
-    /// <summary>バリアで先に吸収し、残りをHPから引く。</summary>
-    internal void TakeDamage(int amount)
+    /// <summary>計算済みのダメージの結果（<see cref="DamageResolver"/>）を反映する。</summary>
+    internal void ApplyDamage(DamageResult result)
     {
-        var absorbed = Math.Min(Barrier, amount);
-        Barrier -= absorbed;
-        Hp = Math.Max(0, Hp - (amount - absorbed));
+        if (result.BarrierDamage < 0 || result.BarrierDamage > Barrier || result.HpDamage < 0 || result.HpDamage > Hp)
+        {
+            throw new ArgumentOutOfRangeException(nameof(result), result, "今のバリア・HPを超えて削ることはできません。");
+        }
+
+        Barrier -= result.BarrierDamage;
+        Hp -= result.HpDamage;
     }
 
     internal void GainBarrier(int amount) => Barrier += amount;
