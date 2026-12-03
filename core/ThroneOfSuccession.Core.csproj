@@ -8,4 +8,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- テストで途中の状態から戦闘を組み立てられるよう、内部の操作をテストプロジェクトにだけ見せる。 -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ThroneOfSuccession.Core.Tests" />
+  </ItemGroup>
+
 </Project>
