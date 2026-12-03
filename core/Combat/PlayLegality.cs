@@ -15,6 +15,27 @@ internal static class PlayLegality
         [NotNullWhen(true)] out CardPlay? play,
         [NotNullWhen(false)] out string? error)
     {
+        if (!TryPrepare(battle, request, out var prepared, out error))
+        {
+            play = null;
+            return false;
+        }
+
+        error = prepared.Card.Definition.Effect.FindError(prepared);
+        play = error is null ? prepared : null;
+        return play is not null;
+    }
+
+    /// <summary>
+    /// 共通の判定だけを行い、使用の内容を組み立てる。候補を出すカードなら候補も作る（戦闘の乱数は進めない）。
+    /// カード固有の判定（選択の検証を含む）はしないので、選択を決める前の候補の提示に使う。
+    /// </summary>
+    public static bool TryPrepare(
+        Battle battle,
+        PlayRequest request,
+        [NotNullWhen(true)] out CardPlay? play,
+        [NotNullWhen(false)] out string? error)
+    {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Payment);
         play = null;
@@ -23,14 +44,12 @@ internal static class PlayLegality
             return false;
         }
 
-        var candidate = new CardPlay(battle.Active, battle.Opponent, card, paid, request.Choice);
-        error = card.Definition.Effect.FindError(candidate);
-        if (error is not null)
+        play = new CardPlay(battle.Active, battle.Opponent, card, paid, request.Choice);
+        if (card.Definition.Effect is ICandidateEffect candidateEffect)
         {
-            return false;
+            play = play with { Candidates = battle.PeekCandidates(candidateEffect, play) };
         }
 
-        play = candidate;
         return true;
     }
 

@@ -27,7 +27,7 @@ internal enum ResolutionStage
 }
 
 /// <summary>
-/// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・解決順の段・勝敗判定）。
+/// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・解決順の段・勝敗判定・候補の提示と確定・ターン内の履歴）。
 /// 具体的なカード・敵は持たず、呼び出し側から渡されたものを解決する。ダメージの計算と適用は <see cref="DamageResolver"/> が行う。
 /// 英雄・敵どちらの操作も、手番の陣営に対する同じ操作として呼び出す。
 /// </summary>
@@ -42,7 +42,10 @@ public sealed class Battle
     /// <summary>自ターン終了時にマナプールへ保存できる最大個数。</summary>
     public const int MaxPoolSize = 2;
 
-    // 乱数は外から渡し、テストで引く順番を固定できるようにする。
+    // 乱数は外から渡し、テストで引く順番を固定できるようにする。消費する順番は次のとおりに固定する。
+    // ・自ターン開始の抽選：手番が移った陣営の袋から、抽選数ぶん1個ずつ
+    // ・カードの使用：カード本体の解決の段で、候補（ICandidateEffect）→効果の中の抽選などを解決の順に
+    // 合法性の判定・候補の提示では進めない（候補は状態を写した別の乱数で作る）。
     private readonly Random _random;
     private int _nextManaId = 1;
 
@@ -133,7 +136,38 @@ public sealed class Battle
     internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
 
     /// <summary>手番の陣営がこの要求でカードを使えるか。判定だけで、状態も乱数も変えない。</summary>
+    /// <exception cref="InvalidOperationException">候補を出すカードで、乱数が <see cref="DeterministicRandom"/> でない場合。</exception>
     public bool CanPlayCard(PlayRequest request) => PlayLegality.TryValidate(this, request, out _, out _);
+
+    /// <summary>
+    /// 候補を出すカード（<see cref="ICandidateEffect"/>）の候補を提示する。状態も乱数も変えないので、何度呼んでも同じ候補になる。
+    /// 選択はこの候補から選んで <see cref="PlayCard"/> に渡す。確定のときに同じ候補を作り直して解決する。
+    /// </summary>
+    /// <param name="request">使う個体と支払い。選択は付けない（選択の検証を含むカード固有の判定は <see cref="CanPlayCard"/> で行う）。</param>
+    /// <exception cref="ArgumentException">要求に選択が付いている場合。</exception>
+    /// <exception cref="InvalidOperationException">
+    /// 決着後、使用済み、支払いが不正など共通の判定で使えない場合、候補を出さないカードの場合、乱数が <see cref="DeterministicRandom"/> でない場合。
+    /// </exception>
+    public IReadOnlyList<CardCandidate> PreviewCandidates(PlayRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Choice is not null)
+        {
+            throw new ArgumentException("候補の提示の要求には選択を付けません。", nameof(request));
+        }
+
+        if (!PlayLegality.TryPrepare(this, request, out var play, out var error))
+        {
+            throw new InvalidOperationException(error);
+        }
+
+        if (play.Card.Definition.Effect is not ICandidateEffect)
+        {
+            throw new InvalidOperationException("このカードは候補を提示しません。");
+        }
+
+        return play.Candidates;
+    }
 
     /// <summary>
     /// 手番の陣営がカードを使う。支払い・対象・選択がすべて合法と確定してから状態を変えるので、不正な要求では何も変わらない（M4-BAT-001）。
@@ -151,7 +185,7 @@ public sealed class Battle
         // 勝敗はダメージを適用するたびに判定するので、効果が例外で抜けた場合も、それまでに適用したダメージで決まっている。
         // 決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
         EnterStage(ResolutionStage.Payment);
-        play.User.Pay(play.Card.Id, play.Paid);
+        play.User.Pay(play.Card, play.Paid);
 
         if (!TryEnterStage(ResolutionStage.CardBody))
         {
@@ -271,8 +305,33 @@ public sealed class Battle
 
     private void EnterStage(ResolutionStage stage) => StageStarting?.Invoke(stage);
 
+    /// <summary>
+    /// 戦闘の乱数の状態を写した別の乱数で候補を作る。戦闘の乱数は進めず、作る途中で例外が起きても変わらない。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">乱数が <see cref="DeterministicRandom"/> でない場合（状態を写せない）。</exception>
+    internal IReadOnlyList<CardCandidate> PeekCandidates(ICandidateEffect effect, CardPlay play)
+    {
+        if (_random is not DeterministicRandom deterministic)
+        {
+            throw new InvalidOperationException($"候補を出すカードには、状態を取り出せる乱数（{nameof(DeterministicRandom)}）が必要です。");
+        }
+
+        return Array.AsReadOnly(effect.CreateCandidates(play, new DeterministicRandom(deterministic.GetState())).ToArray());
+    }
+
     private void ResolveCardBody(CardPlay play)
     {
+        if (play.Card.Definition.Effect is ICandidateEffect candidateEffect)
+        {
+            // 確定：提示と同じ状態から同じ順に、今度は戦闘の乱数で作り直す（乱数はここで進む）。
+            // 合法性の判定からここまでに乱数を消費する処理はないので、一致しなければ効果の実装の誤り。
+            var confirmed = candidateEffect.CreateCandidates(play, _random);
+            if (!confirmed.SequenceEqual(play.Candidates))
+            {
+                throw new InvalidOperationException("確定のときに作り直した候補が、提示した候補と一致しません。");
+            }
+        }
+
         var context = new EffectContext(this, play);
         try
         {

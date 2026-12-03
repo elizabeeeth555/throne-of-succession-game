@@ -104,6 +104,9 @@ public sealed class Combatant
     /// <summary>自ターン終了時に保存し、次の自ターン開始を待っているマナ。</summary>
     public IReadOnlyList<Mana> Pool { get; }
 
+    /// <summary>直近の自ターンの履歴。次の自ターン開始で消す。</summary>
+    public TurnRecord TurnRecord { get; } = new();
+
     /// <summary>手札にあるこの個体IDのカード。なければ null。</summary>
     public CardInstance? FindCard(CardInstanceId id) => Cards.FirstOrDefault(c => c.Id == id);
 
@@ -111,12 +114,13 @@ public sealed class Combatant
     public bool IsCardUsed(CardInstanceId id) => _usedCards.Contains(id);
 
     /// <summary>
-    /// 自ターン開始の処理。旧バリアと使用済み状態を戻し、保存マナを持ち越し分として加えてから新たに引く。
+    /// 自ターン開始の処理。旧バリア・使用済み状態・前の自ターンの履歴を戻し、保存マナを持ち越し分として加えてから新たに引く。
     /// </summary>
     internal void StartTurn(IEnumerable<Mana> drawn)
     {
         Barrier = 0;
         _usedCards.Clear();
+        TurnRecord.Clear();
         _availableMana.AddRange(_pool.Select(m => m with { IsCarried = true }));
         _pool.Clear();
         _availableMana.AddRange(drawn);
@@ -129,14 +133,16 @@ public sealed class Combatant
         _availableMana.Clear();
     }
 
-    internal void Pay(CardInstanceId cardId, IEnumerable<Mana> paid)
+    /// <summary>支払いを確定する。マナを使えるマナから除き、カードを使用済みにして履歴に記録する。</summary>
+    internal void Pay(CardInstance card, IReadOnlyList<Mana> paid)
     {
         foreach (var mana in paid)
         {
             _availableMana.Remove(mana);
         }
 
-        _usedCards.Add(cardId);
+        _usedCards.Add(card.Id);
+        TurnRecord.AddPlay(card, paid);
     }
 
     /// <summary>計算済みのダメージの結果（<see cref="DamageResolver"/>）を反映する。</summary>
