@@ -18,6 +18,35 @@ public class FixedEffectTests
             new FixedEffect(damage: (damage, upgradedDamage), barrier: (barrier, upgradedBarrier)));
     }
 
+    // 0の値は適用しない。バリアだけのカードは0のダメージを与えた扱い（履歴・受けたダメージの通知）にならず、ダメージだけのカードはバリアを得た扱いにならない。
+    [Fact]
+    public void 値が0のダメージとバリアは適用しない()
+    {
+        var ward = new CardInstance(new(1), CardCatalog.Ward, isUpgraded: false);
+        var slash = new CardInstance(new(2), CardCatalog.Slash, isUpgraded: false);
+        var others = Enumerable.Range(10, Battle.HandSize - 2).Select(i => new CardInstance(new(i), CardCatalog.BasicAttack, isUpgraded: false));
+        var battle = new BattleStateBuilder
+        {
+            Hero = new() { Hand = [ward, slash, .. others], Available = [ManaColor.Blue, ManaColor.Red] },
+        }.Build();
+        var notified = 0;
+        battle.DamageTaken += (_, _, _) => notified++;
+        var blue = battle.Hero.AvailableMana.Single(m => m.Color == ManaColor.Blue).Id;
+        var red = battle.Hero.AvailableMana.Single(m => m.Color == ManaColor.Red).Id;
+
+        battle.PlayCard(new(ward.Id, [blue]));
+
+        Assert.Equal(0, notified);
+        Assert.Empty(battle.Hero.TurnRecord.Plays[0].BodyDamage);
+        Assert.Equal(4, battle.Hero.TurnRecord.BarrierGained);
+
+        battle.PlayCard(new(slash.Id, [red]));
+
+        Assert.Equal(1, notified);
+        Assert.Equal([new DamageResult(0, 5, 0)], battle.Hero.TurnRecord.Plays[1].BodyDamage);
+        Assert.Equal(4, battle.Hero.TurnRecord.BarrierGained);
+    }
+
     private sealed record UnexpectedChoice : CardChoice;
 
     [Fact]

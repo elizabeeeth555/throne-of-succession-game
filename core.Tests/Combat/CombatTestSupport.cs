@@ -109,13 +109,14 @@ internal static class CombatTestSupport
     /// <summary>
     /// 英雄が赤1で <paramref name="effect"/> のカードを使える状態の戦闘を組み立てる（英雄の手番の途中、使えるマナは赤1個）。
     /// </summary>
-    public static (Battle Battle, CardInstance Card) CreateWithEffect(ICardEffect effect, CombatantState? enemy = null)
+    public static (Battle Battle, CardInstance Card) CreateWithEffect(ICardEffect effect, CombatantState? enemy = null, Random? random = null)
     {
         var card = new CardInstance(new(10), new CardDefinition(new("test_red1_scripted"), "赤1・テストごとの効果", CardKind.Attack, CardStyle.Common, [CostSlot.Red], effect), isUpgraded: false);
         var battle = new BattleStateBuilder
         {
             Hero = new() { Hand = [TestCards.Red1Damage6, TestCards.Red2Damage14, TestCards.Blue1Barrier6, TestCards.YellowAnyNoEffect, card], Available = [ManaColor.Red] },
             Enemy = enemy ?? new(),
+            Random = random ?? new ScriptedRandom(),
         }.Build();
         return (battle, card);
     }
@@ -160,5 +161,6 @@ internal static class CombatTestSupport
             $"使用={string.Join(",", c.Cards.Select(card => c.IsCardUsed(card.Id)))}",
             $"使える={string.Join(",", c.AvailableMana)}",
             $"プール={string.Join(",", c.Pool)}",
-            $"袋={string.Join(",", Enum.GetValues<ManaColor>().Select(c.Bag.CountOf))}");
+            $"袋={string.Join(",", Enum.GetValues<ManaColor>().Select(c.Bag.CountOf))}",
+            $"履歴={string.Join(",", c.TurnRecord.Plays.Select(p => $"{p.Instance}[{string.Join("/", p.Paid.Select(m => m.Id))}]{{{string.Join("/", p.BodyDamage)}}}"))}");
 }
