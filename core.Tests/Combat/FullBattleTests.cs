@@ -38,18 +38,18 @@ public class FullBattleTests
     /// <summary>手番の陣営が使える最初のカードを、色枠を先に満たす支払いで使う。</summary>
     private static bool TryPlayFirstPlayable(Battle battle)
     {
-        for (var index = 0; index < Battle.HandSize; index++)
+        foreach (var card in battle.Active.Cards)
         {
-            if (battle.Active.IsCardUsed(index))
+            if (battle.Active.IsCardUsed(card.Id))
             {
                 continue;
             }
 
-            var ids = FindPayment(battle.Active.AvailableMana, battle.Active.Cards[index].Cost);
+            var ids = FindPayment(battle.Active.AvailableMana, card.Cost);
             if (ids is not null)
             {
-                Assert.True(battle.CanPlayCard(index, ids));
-                battle.PlayCard(index, ids);
+                Assert.True(battle.CanPlayCard(new(card.Id, ids)));
+                battle.PlayCard(new(card.Id, ids));
                 return true;
             }
         }

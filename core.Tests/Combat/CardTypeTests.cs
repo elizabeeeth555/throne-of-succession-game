@@ -56,17 +56,6 @@ public class CardTypeTests
         Assert.Throws<ArgumentException>(() => Define(id: default(CardId)));
     }
 
-    [Theory]
-    [InlineData(-1, 0, 0, 0)]
-    [InlineData(0, -1, 0, 0)]
-    [InlineData(0, 0, -1, 0)]
-    [InlineData(0, 0, 0, -1)]
-    public void 定義の直接ダメージとバリアは通常も強化後も負にできない(int damage, int upgradedDamage, int barrier, int upgradedBarrier)
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            Define(directDamage: (damage, upgradedDamage), barrier: (barrier, upgradedBarrier)));
-    }
-
     [Fact]
     public void 定義は未定義の種類や流派や空の名前では作れない()
     {
@@ -74,6 +63,7 @@ public class CardTypeTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Define(style: (CardStyle)99));
         Assert.Throws<ArgumentException>(() => Define(name: " "));
         Assert.Throws<ArgumentNullException>(() => Define(omitCost: true));
+        Assert.Throws<ArgumentNullException>(() => Define(omitEffect: true));
     }
 
     [Fact]
@@ -87,8 +77,7 @@ public class CardTypeTests
         string name = "定義",
         CardKind kind = CardKind.Attack,
         CardStyle style = CardStyle.Common,
-        Upgradable<int>? directDamage = null,
-        Upgradable<int>? barrier = null,
-        bool omitCost = false) =>
-        new(id ?? new CardId("sample"), name, kind, style, omitCost ? null! : [CostSlot.Red], directDamage ?? (1, 2), barrier ?? (0, 0));
+        bool omitCost = false,
+        bool omitEffect = false) =>
+        new(id ?? new CardId("sample"), name, kind, style, omitCost ? null! : [CostSlot.Red], omitEffect ? null! : new DamageAndBarrierEffect(1, 0));
 }

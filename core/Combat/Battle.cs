@@ -39,6 +39,53 @@ public sealed class Battle
         StartTurn(Hero);
     }
 
+    /// <summary>
+    /// 途中の状態から戦闘を組み立てる（手番の陣営の自ターンの途中から始める）。自ターン開始の処理はしない。
+    /// </summary>
+    /// <remarks>HPが0の陣営（決着済み）は <see cref="Combatant"/> の組み立てで拒否される。</remarks>
+    /// <exception cref="ArgumentException">手番でない陣営に使えるマナがある、手番の陣営にプールがある、マナIDが重複しているなど、ターンの途中としてありえない状態の場合。</exception>
+    internal Battle(Combatant hero, Combatant enemy, Side activeSide, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(enemy);
+        ArgumentNullException.ThrowIfNull(random);
+        if (!Enum.IsDefined(activeSide))
+        {
+            throw new ArgumentOutOfRangeException(nameof(activeSide), activeSide, null);
+        }
+
+        Hero = hero;
+        Enemy = enemy;
+        _random = random;
+        ActiveSide = activeSide;
+
+        // 使えるマナは自ターン中だけ、プールは自ターン開始で使えるマナに移るので、それぞれ片方の陣営にしかない。
+        if (Opponent.AvailableMana.Count > 0)
+        {
+            throw new ArgumentException("手番でない陣営は使えるマナを持てません。");
+        }
+
+        if (Active.Pool.Count > 0)
+        {
+            throw new ArgumentException("手番の陣営はプールを持てません。");
+        }
+
+        if (Active.AvailableMana.Count(m => !m.IsCarried) > DrawPerTurn
+            || Active.AvailableMana.Count(m => m.IsCarried) > MaxPoolSize
+            || Opponent.Pool.Count > MaxPoolSize)
+        {
+            throw new ArgumentException("使えるマナまたはプールの個数が上限を超えています。");
+        }
+
+        var ids = Hero.AvailableMana.Concat(Hero.Pool).Concat(Enemy.AvailableMana).Concat(Enemy.Pool).Select(m => m.Id.Value).ToArray();
+        if (ids.Distinct().Count() != ids.Length)
+        {
+            throw new ArgumentException("マナIDが重複しています。");
+        }
+
+        _nextManaId = ids.Length == 0 ? 1 : ids.Max() + 1;
+    }
+
     public Combatant Hero { get; }
 
     public Combatant Enemy { get; }
@@ -57,48 +104,33 @@ public sealed class Battle
 
     public Combatant Get(Side side) => side == Side.Hero ? Hero : Enemy;
 
-    /// <summary>
-    /// 手番の陣営がこのカードをこの支払いで使えるか。
-    /// <paramref name="manaIds"/> は印字コストの左から右の各枠に割り当てる実マナのIDで、枠と同じ順に並べる。
-    /// </summary>
-    public bool CanPlayCard(int cardIndex, IReadOnlyList<ManaId> manaIds) => FindPlayError(cardIndex, manaIds) is null;
+    /// <summary>手番の陣営がこの要求でカードを使えるか。判定だけで、状態も乱数も変えない。</summary>
+    public bool CanPlayCard(PlayRequest request) => PlayLegality.TryValidate(this, request, out _, out _);
 
     /// <summary>
-    /// 手番の陣営がカードを使う。支払い・効果を確定してから状態を変えるので、不正な指定では何も変わらない。
+    /// 手番の陣営がカードを使う。支払い・対象・選択がすべて合法と確定してから状態を変えるので、不正な要求では何も変わらない（M4-BAT-001）。
     /// </summary>
     /// <returns>支払った実マナ（印字コストの左から右の順）。</returns>
-    /// <exception cref="InvalidOperationException">決着後、使用済み、支払いが不正など、使えない場合。</exception>
-    public IReadOnlyList<Mana> PlayCard(int cardIndex, IReadOnlyList<ManaId> manaIds)
+    /// <exception cref="InvalidOperationException">決着後、使用済み、支払いや選択が不正など、使えない場合。</exception>
+    public IReadOnlyList<Mana> PlayCard(PlayRequest request)
     {
-        var error = FindPlayError(cardIndex, manaIds);
-        if (error is not null)
+        if (!PlayLegality.TryValidate(this, request, out var play, out var error))
         {
             throw new InvalidOperationException(error);
         }
 
-        var active = Active;
-        var card = active.Cards[cardIndex];
-        var paid = manaIds.Select(id => active.AvailableMana.Single(m => m.Id == id)).ToArray();
-
         // 解決順：支払い確定 → カード本体 → 勝敗判定（M4-BAT-004のうち、強化マナ・誘発・刻印より前の段）。
-        active.Pay(cardIndex, paid);
-        if (card.DirectDamage > 0)
-        {
-            Opponent.TakeDamage(card.DirectDamage);
-        }
+        play.User.Pay(play.Card.Id, play.Paid);
+        play.Card.Definition.Effect.Resolve(play, new EffectContext(play.User, play.Opponent));
 
-        if (card.Barrier > 0)
-        {
-            active.GainBarrier(card.Barrier);
-        }
-
-        // カードを使えるのは手番の陣営だけで、自分のHPを減らす効果は持たないため、相手のHPだけを見ればよい。
+        // 効果が状態を変えられるのは EffectContext の操作（相手へのダメージ・自分のバリア）だけで、
+        // 自分のHPは減らないため、相手のHPだけを見ればよい。
         if (Opponent.Hp == 0)
         {
             Winner = ActiveSide;
         }
 
-        return paid;
+        return play.Paid;
     }
 
     /// <summary>
@@ -153,63 +185,6 @@ public sealed class Battle
 
         combatant.StartTurn(drawn);
     }
-
-    private string? FindPlayError(int cardIndex, IReadOnlyList<ManaId> manaIds)
-    {
-        ArgumentNullException.ThrowIfNull(manaIds);
-        if (IsOver)
-        {
-            return "戦闘は決着しています。";
-        }
-
-        var active = Active;
-        if (cardIndex < 0 || cardIndex >= active.Cards.Count)
-        {
-            return $"カード番号 {cardIndex} は手札にありません。";
-        }
-
-        if (active.IsCardUsed(cardIndex))
-        {
-            return "このカードはこの自ターンに使用済みです。";
-        }
-
-        var cost = active.Cards[cardIndex].Cost;
-        if (manaIds.Count != cost.Count)
-        {
-            return $"コスト{cost.Count}枠に対して{manaIds.Count}個のマナが指定されています。";
-        }
-
-        // 1個の実マナで複数の枠を満たすことはできない。
-        if (manaIds.Distinct().Count() != manaIds.Count)
-        {
-            return "同じマナを複数の枠に使えません。";
-        }
-
-        for (var i = 0; i < cost.Count; i++)
-        {
-            var mana = active.AvailableMana.SingleOrDefault(m => m.Id == manaIds[i]);
-            if (mana is null)
-            {
-                return $"使えるマナにID {manaIds[i]} がありません。";
-            }
-
-            if (!Satisfies(cost[i], mana.Color))
-            {
-                return $"コストの{i + 1}枠目（{cost[i]}）を{mana.Color}のマナでは満たせません。";
-            }
-        }
-
-        return null;
-    }
-
-    private static bool Satisfies(CostSlot slot, ManaColor color) => slot switch
-    {
-        CostSlot.Any => true,
-        CostSlot.Red => color == ManaColor.Red,
-        CostSlot.Blue => color == ManaColor.Blue,
-        CostSlot.Yellow => color == ManaColor.Yellow,
-        _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
-    };
 
     private static Side Other(Side side) => side == Side.Hero ? Side.Enemy : Side.Hero;
 }

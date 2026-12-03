@@ -25,6 +25,17 @@ public sealed class ManaBag
         RefillComposition = Array.AsReadOnly(_refillComposition);
     }
 
+    /// <summary>途中の状態の袋を作る。</summary>
+    /// <param name="refillComposition">空になったときに補充する構成。</param>
+    /// <param name="contents">今残っている中身（空でもよい）。</param>
+    internal ManaBag(IEnumerable<ManaColor> refillComposition, IEnumerable<ManaColor> contents)
+        : this(refillComposition)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        _contents.Clear();
+        _contents.AddRange(contents);
+    }
+
     /// <summary>袋に残っているマナの個数。</summary>
     public int RemainingCount => _contents.Count;
 

@@ -60,13 +60,13 @@ public class TurnTests
         var target = battle.Opponent;
         var red = Ids(battle, ManaColor.Red, ManaColor.Red);
 
-        battle.PlayCard(Red1Damage6Index, [red[0]]);
+        battle.PlayCard(new(Red1Damage6.Id, [red[0]]));
 
         Assert.Equal(Hp - 6, target.Hp);
         Assert.Equal(2, attacker.AvailableMana.Count);
-        Assert.True(attacker.IsCardUsed(Red1Damage6Index));
-        Assert.False(battle.CanPlayCard(Red1Damage6Index, [red[1]]));
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(Red1Damage6Index, [red[1]]));
+        Assert.True(attacker.IsCardUsed(Red1Damage6.Id));
+        Assert.False(battle.CanPlayCard(new(Red1Damage6.Id, [red[1]])));
+        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(Red1Damage6.Id, [red[1]])));
         Assert.Equal(Hp - 6, target.Hp);
     }
 
@@ -76,15 +76,15 @@ public class TurnTests
         // 英雄の初手は 赤・青・赤。
         var battle = Create(heroBag: MixedBag);
 
-        battle.PlayCard(Red1Damage6Index, Ids(battle, ManaColor.Red));
-        battle.PlayCard(Blue1Barrier6Index, Ids(battle, ManaColor.Blue));
+        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.PlayCard(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
 
         Assert.Equal(Hp - 6, battle.Enemy.Hp);
         Assert.Equal(6, battle.Hero.Barrier);
         Assert.Single(battle.Hero.AvailableMana);
         // 同じカード名でも別の個体（2枚目の防御）は使える。ただし青が尽きたので今は使えない。
-        Assert.False(battle.Hero.IsCardUsed(SecondBlue1Barrier6Index));
-        Assert.False(battle.CanPlayCard(SecondBlue1Barrier6Index, Ids(battle, ManaColor.Red)));
+        Assert.False(battle.Hero.IsCardUsed(SecondBlue1Barrier6.Id));
+        Assert.False(battle.CanPlayCard(new(SecondBlue1Barrier6.Id, Ids(battle, ManaColor.Red))));
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public class TurnTests
         var battle = Create(heroBag: [ManaColor.Blue, ManaColor.Blue, ManaColor.Red]);
         var blue = Ids(battle, ManaColor.Blue, ManaColor.Blue);
 
-        battle.PlayCard(Blue1Barrier6Index, [blue[0]]);
-        battle.PlayCard(SecondBlue1Barrier6Index, [blue[1]]);
+        battle.PlayCard(new(Blue1Barrier6.Id, [blue[0]]));
+        battle.PlayCard(new(SecondBlue1Barrier6.Id, [blue[1]]));
 
         Assert.Equal(12, battle.Hero.Barrier);
     }
@@ -103,15 +103,15 @@ public class TurnTests
     public void 使用済みは次の自ターン開始でリセットされる()
     {
         var battle = Create();
-        battle.PlayCard(Red1Damage6Index, Ids(battle, ManaColor.Red));
+        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
 
         battle.EndTurn([]);
         // 相手ターン中は英雄の使用済み状態が残っている。
-        Assert.True(battle.Hero.IsCardUsed(Red1Damage6Index));
+        Assert.True(battle.Hero.IsCardUsed(Red1Damage6.Id));
 
         battle.EndTurn([]);
 
-        Assert.False(battle.Hero.IsCardUsed(Red1Damage6Index));
+        Assert.False(battle.Hero.IsCardUsed(Red1Damage6.Id));
     }
 
     [Theory]

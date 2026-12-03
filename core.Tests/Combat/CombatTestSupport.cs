@@ -33,16 +33,25 @@ internal static class TestCards
     /// <summary>同じ定義の2枚目（別の個体）。</summary>
     public static CardInstance SecondBlue1Barrier6 { get; } = new(new(5), Blue1Barrier6Definition, isUpgraded: false);
 
-    public const int Red1Damage6Index = 0;
-    public const int Red2Damage14Index = 1;
-    public const int Blue1Barrier6Index = 2;
-    public const int YellowAnyNoEffectIndex = 3;
-    public const int SecondBlue1Barrier6Index = 4;
-
     public static IReadOnlyList<CardInstance> Hand() => [Red1Damage6, Red2Damage14, Blue1Barrier6, YellowAnyNoEffect, SecondBlue1Barrier6];
 
     private static CardDefinition Define(string id, string name, CardKind kind, CostSlot[] cost, int damage, int barrier) =>
-        new(new CardId(id), name, kind, CardStyle.Common, cost, directDamage: (damage, damage), barrier: (barrier, barrier));
+        new(new CardId(id), name, kind, CardStyle.Common, cost, new DamageAndBarrierEffect(damage, barrier));
+}
+
+/// <summary>
+/// テスト用カードの効果：決めた値の直接ダメージを与え、バリアを得る。固有の選択も、固有の合法性の条件も持たない。
+/// カタログの効果（content）から切り離し、共通土台のテストが効果の実装の変更に引きずられないようにする。
+/// </summary>
+internal sealed class DamageAndBarrierEffect(int damage, int barrier) : ICardEffect
+{
+    public string? FindError(CardPlay play) => play.Choice is null ? null : "このカードは選択を受け付けません。";
+
+    public void Resolve(CardPlay play, EffectContext context)
+    {
+        context.DealDamage(damage);
+        context.GainBarrier(barrier);
+    }
 }
 
 /// <summary>決めた順に値を返す乱数。用意した値を使い切った後は常に0（袋の残りの先頭）を返す。</summary>
@@ -123,7 +132,7 @@ internal static class CombatTestSupport
         string.Join(";",
             $"HP={c.Hp}",
             $"B={c.Barrier}",
-            $"使用={string.Join(",", Enumerable.Range(0, c.Cards.Count).Select(c.IsCardUsed))}",
+            $"使用={string.Join(",", c.Cards.Select(card => c.IsCardUsed(card.Id)))}",
             $"使える={string.Join(",", c.AvailableMana)}",
             $"プール={string.Join(",", c.Pool)}",
             $"袋={string.Join(",", Enum.GetValues<ManaColor>().Select(c.Bag.CountOf))}");

@@ -1,7 +1,7 @@
 namespace ThroneOfSuccession.Core.Combat;
 
 /// <summary>
-/// 所持するカード1枚（個体）。数値は持たず、定義と「強化済みか」から解決時に引く。強化は個体ごとに1回（M4-CARD-001・M4-SHOP-001）。
+/// 所持するカード1枚（個体）。数値は持たず、効果が定義のパラメータと「強化済みか」から解決時に引く。強化は個体ごとに1回（M4-CARD-001・M4-SHOP-001）。
 /// </summary>
 public sealed record CardInstance
 {
@@ -30,10 +30,4 @@ public sealed record CardInstance
     public CardStyle Style => Definition.Style;
 
     public IReadOnlyList<CostSlot> Cost => Definition.Cost;
-
-    /// <summary>この個体の直接ダメージ（<see cref="CardDefinition.DirectDamage"/>）。</summary>
-    public int DirectDamage => Definition.DirectDamage.Get(IsUpgraded);
-
-    /// <summary>この個体のバリア。</summary>
-    public int Barrier => Definition.Barrier.Get(IsUpgraded);
 }
