@@ -121,7 +121,16 @@ public sealed class Battle
 
         // 解決順：支払い確定 → カード本体 → 勝敗判定（M4-BAT-004のうち、強化マナ・誘発・刻印より前の段）。
         play.User.Pay(play.Card.Id, play.Paid);
-        play.Card.Definition.Effect.Resolve(play, new EffectContext(play.User, play.Opponent));
+        var context = new EffectContext(play.User, play.Opponent);
+        try
+        {
+            play.Card.Definition.Effect.Resolve(play, context);
+        }
+        finally
+        {
+            // 例外で抜けた場合も含め、解決の後に効果がこのコンテキストで状態を変えられないようにする。
+            context.Close();
+        }
 
         // 効果が状態を変えられるのは EffectContext の操作（相手へのダメージ・自分のバリア）だけで、
         // 自分のHPは減らないため、相手のHPだけを見ればよい。
