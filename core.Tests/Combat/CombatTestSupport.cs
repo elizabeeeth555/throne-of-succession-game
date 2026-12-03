@@ -40,7 +40,7 @@ internal static class TestCards
 }
 
 /// <summary>
-/// テスト用カードの効果：決めた値の直接ダメージを与え、バリアを得る。固有の選択も、固有の合法性の条件も持たない。
+/// テスト用カードの効果：決めた値の直接・通常のダメージを与え、バリアを得る。固有の選択も、固有の合法性の条件も持たない。
 /// カタログの効果（content）から切り離し、共通土台のテストが効果の実装の変更に引きずられないようにする。
 /// </summary>
 internal sealed class DamageAndBarrierEffect(int damage, int barrier) : ICardEffect
@@ -49,9 +49,17 @@ internal sealed class DamageAndBarrierEffect(int damage, int barrier) : ICardEff
 
     public void Resolve(CardPlay play, EffectContext context)
     {
-        context.DealDamage(damage);
+        context.DealDamage(damage, DamageOrigin.Direct, DamageMitigation.Normal);
         context.GainBarrier(barrier);
     }
+}
+
+/// <summary>解決の中身をテストごとに決める効果。固有の選択も、固有の合法性の条件も持たない。</summary>
+internal sealed class ActionEffect(Action<EffectContext> resolve) : ICardEffect
+{
+    public string? FindError(CardPlay play) => null;
+
+    public void Resolve(CardPlay play, EffectContext context) => resolve(context);
 }
 
 /// <summary>決めた順に値を返す乱数。用意した値を使い切った後は常に0（袋の残りの先頭）を返す。</summary>
@@ -97,6 +105,23 @@ internal static class CombatTestSupport
         int enemyHp = Hp,
         Random? random = null) =>
         new(Setup(heroBag, heroHp), Setup(enemyBag, enemyHp), random ?? new ScriptedRandom());
+
+    /// <summary>
+    /// 英雄が赤1で <paramref name="effect"/> のカードを使える状態の戦闘を組み立てる（英雄の手番の途中、使えるマナは赤1個）。
+    /// </summary>
+    public static (Battle Battle, CardInstance Card) CreateWithEffect(ICardEffect effect, CombatantState? enemy = null)
+    {
+        var card = new CardInstance(new(10), new CardDefinition(new("test_red1_scripted"), "赤1・テストごとの効果", CardKind.Attack, CardStyle.Common, [CostSlot.Red], effect), isUpgraded: false);
+        var battle = new BattleStateBuilder
+        {
+            Hero = new() { Hand = [TestCards.Red1Damage6, TestCards.Red2Damage14, TestCards.Blue1Barrier6, TestCards.YellowAnyNoEffect, card], Available = [ManaColor.Red] },
+            Enemy = enemy ?? new(),
+        }.Build();
+        return (battle, card);
+    }
+
+    /// <summary><see cref="CreateWithEffect"/> のカードを、使えるマナの赤1個で使う。</summary>
+    public static void PlayScripted(Battle battle, CardInstance card) => battle.PlayCard(new(card.Id, Ids(battle, ManaColor.Red)));
 
     /// <summary>手番の陣営の使えるマナから、指定色の未使用個体を前から順に選ぶ。</summary>
     public static ManaId[] Ids(Battle battle, params ManaColor[] colors)

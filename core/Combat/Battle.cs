@@ -7,9 +7,28 @@ public enum Side
     Enemy,
 }
 
+/// <summary>カード1枚の使用を解決する段（M4-BAT-004）。この順に進め、勝敗が決まったら以降の段に進まない。</summary>
+internal enum ResolutionStage
+{
+    /// <summary>支払い確定。</summary>
+    Payment,
+
+    /// <summary>カード本体（直接反撃を含む）。</summary>
+    CardBody,
+
+    /// <summary>使用した強化マナを支払い順に解決する。</summary>
+    EnhancedMana,
+
+    /// <summary>カード使用後の誘発。</summary>
+    AfterPlayTriggers,
+
+    /// <summary>刻印の判定・解決。</summary>
+    Inscriptions,
+}
+
 /// <summary>
-/// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・バリアとHP）。
-/// 具体的なカード・敵は持たず、呼び出し側から渡されたものを解決する。
+/// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・解決順の段・勝敗判定）。
+/// 具体的なカード・敵は持たず、呼び出し側から渡されたものを解決する。ダメージの計算と適用は <see cref="DamageResolver"/> が行う。
 /// 英雄・敵どちらの操作も、手番の陣営に対する同じ操作として呼び出す。
 /// </summary>
 public sealed class Battle
@@ -104,6 +123,15 @@ public sealed class Battle
 
     public Combatant Get(Side side) => side == Side.Hero ? Hero : Enemy;
 
+    /// <summary>解決の段に入る直前に通知する（段の順番と、決着後に進まないことを外から確かめるため）。</summary>
+    internal event Action<ResolutionStage>? StageStarting;
+
+    /// <summary>
+    /// ダメージ1件を適用し、勝敗を判定して決着しなかったときに、文脈・結果・受けた陣営を通知する（受けたダメージに反応する効果の呼び出し口）。
+    /// 受け取る側（待機効果・敵の特性）のインターフェースは、それぞれの仕組みを入れるときに決める。
+    /// </summary>
+    internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
+
     /// <summary>手番の陣営がこの要求でカードを使えるか。判定だけで、状態も乱数も変えない。</summary>
     public bool CanPlayCard(PlayRequest request) => PlayLegality.TryValidate(this, request, out _, out _);
 
@@ -119,26 +147,26 @@ public sealed class Battle
             throw new InvalidOperationException(error);
         }
 
-        // 解決順：支払い確定 → カード本体 → 勝敗判定（M4-BAT-004のうち、強化マナ・誘発・刻印より前の段）。
+        // 解決順の段（M4-BAT-004）。どの段でも、勝敗が決まった時点で以降の段に進まない。
+        // 勝敗はダメージを適用するたびに判定するので、効果が例外で抜けた場合も、それまでに適用したダメージで決まっている。
+        // 決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
+        EnterStage(ResolutionStage.Payment);
         play.User.Pay(play.Card.Id, play.Paid);
-        var context = new EffectContext(play.User, play.Opponent);
-        try
+
+        if (!TryEnterStage(ResolutionStage.CardBody))
         {
-            play.Card.Definition.Effect.Resolve(play, context);
-        }
-        finally
-        {
-            // 例外で抜けた場合も含め、解決の後に効果がこのコンテキストで状態を変えられないようにする。
-            context.Close();
+            return play.Paid;
         }
 
-        // 効果が状態を変えられるのは EffectContext の操作（相手へのダメージ・自分のバリア）だけで、
-        // 自分のHPは減らないため、相手のHPだけを見ればよい。
-        if (Opponent.Hp == 0)
+        ResolveCardBody(play);
+
+        // 強化マナ（支払い順）・カード使用後の誘発・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
+        if (!TryEnterStage(ResolutionStage.EnhancedMana) || !TryEnterStage(ResolutionStage.AfterPlayTriggers))
         {
-            Winner = ActiveSide;
+            return play.Paid;
         }
 
+        TryEnterStage(ResolutionStage.Inscriptions);
         return play.Paid;
     }
 
@@ -184,6 +212,79 @@ public sealed class Battle
         StartTurn(Active);
     }
 
+    /// <summary>
+    /// ダメージ1件を計算して適用し、両陣営のHPで勝敗を判定する。決着しなければ受けたダメージを通知する（<see cref="DamageTaken"/>）。
+    /// どの発生源のダメージも、ここを通して適用する。
+    /// </summary>
+    /// <param name="target">受ける陣営。</param>
+    /// <param name="amount">基礎値。</param>
+    /// <param name="context">ダメージの文脈。</param>
+    /// <exception cref="InvalidOperationException">決着後に呼んだ場合。</exception>
+    internal DamageResult ApplyDamage(Side target, int amount, DamageContext context)
+    {
+        if (IsOver)
+        {
+            throw new InvalidOperationException("戦闘は決着しています。");
+        }
+
+        var result = DamageResolver.Apply(Get(target), amount, context);
+        Winner = DecideWinner(Hero.Hp, Enemy.Hp);
+
+        // 勝敗が確定したら以降の処理をしない（M4-BAT-004）ので、反応する効果には決着しなかったダメージだけを通知する。
+        // 判定の前に反応させると、とどめのダメージへの反撃で相打ちになり、勝者が変わってしまう。
+        // 反応がダメージを出す場合も、このメソッドを通して改めて判定される。
+        if (!IsOver)
+        {
+            DamageTaken?.Invoke(context, result, target);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 両陣営のHPから勝者を決める。英雄のHPが0なら、敵のHPも0（相打ち）でも英雄の敗北（M4-RUN-003）。
+    /// </summary>
+    /// <returns>勝者。どちらのHPも残っていれば null。</returns>
+    internal static Side? DecideWinner(int heroHp, int enemyHp)
+    {
+        if (heroHp == 0)
+        {
+            return Side.Enemy;
+        }
+
+        return enemyHp == 0 ? Side.Hero : null;
+    }
+
+    internal static Side Other(Side side) => side == Side.Hero ? Side.Enemy : Side.Hero;
+
+    /// <summary>決着していなければ段に入ったことを通知して true を返す。</summary>
+    private bool TryEnterStage(ResolutionStage stage)
+    {
+        if (IsOver)
+        {
+            return false;
+        }
+
+        EnterStage(stage);
+        return true;
+    }
+
+    private void EnterStage(ResolutionStage stage) => StageStarting?.Invoke(stage);
+
+    private void ResolveCardBody(CardPlay play)
+    {
+        var context = new EffectContext(this, play);
+        try
+        {
+            play.Card.Definition.Effect.Resolve(play, context);
+        }
+        finally
+        {
+            // 例外で抜けた場合も含め、解決の後に効果がこのコンテキストで状態を変えられないようにする。
+            context.Close();
+        }
+    }
+
     private void StartTurn(Combatant combatant)
     {
         var drawn = new List<Mana>(DrawPerTurn);
@@ -194,6 +295,4 @@ public sealed class Battle
 
         combatant.StartTurn(drawn);
     }
-
-    private static Side Other(Side side) => side == Side.Hero ? Side.Enemy : Side.Hero;
 }
