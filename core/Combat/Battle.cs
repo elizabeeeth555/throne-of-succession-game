@@ -126,6 +126,12 @@ public sealed class Battle
     /// <summary>解決の段に入る直前に通知する（段の順番と、決着後に進まないことを外から確かめるため）。</summary>
     internal event Action<ResolutionStage>? StageStarting;
 
+    /// <summary>
+    /// ダメージ1件を適用し、勝敗を判定して決着しなかったときに、文脈・結果・受けた陣営を通知する（受けたダメージに反応する効果の呼び出し口）。
+    /// 受け取る側（待機効果・敵の特性）のインターフェースは、それぞれの仕組みを入れるときに決める。
+    /// </summary>
+    internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
+
     /// <summary>手番の陣営がこの要求でカードを使えるか。判定だけで、状態も乱数も変えない。</summary>
     public bool CanPlayCard(PlayRequest request) => PlayLegality.TryValidate(this, request, out _, out _);
 
@@ -207,7 +213,8 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// ダメージ1件を計算して適用し、両陣営のHPで勝敗を判定する。どの発生源のダメージも、ここを通して適用する。
+    /// ダメージ1件を計算して適用し、両陣営のHPで勝敗を判定する。決着しなければ受けたダメージを通知する（<see cref="DamageTaken"/>）。
+    /// どの発生源のダメージも、ここを通して適用する。
     /// </summary>
     /// <param name="target">受ける陣営。</param>
     /// <param name="amount">基礎値。</param>
@@ -221,10 +228,16 @@ public sealed class Battle
         }
 
         var result = DamageResolver.Apply(Get(target), amount, context);
-
-        // 受けたダメージに反応する効果（文脈と結果を受け取る）は、判定の前にここで呼ぶ。今は受け取るものがない。
-
         Winner = DecideWinner(Hero.Hp, Enemy.Hp);
+
+        // 勝敗が確定したら以降の処理をしない（M4-BAT-004）ので、反応する効果には決着しなかったダメージだけを通知する。
+        // 判定の前に反応させると、とどめのダメージへの反撃で相打ちになり、勝者が変わってしまう。
+        // 反応がダメージを出す場合も、このメソッドを通して改めて判定される。
+        if (!IsOver)
+        {
+            DamageTaken?.Invoke(context, result, target);
+        }
+
         return result;
     }
 

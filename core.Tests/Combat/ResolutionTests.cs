@@ -119,6 +119,47 @@ public class ResolutionTests
         Assert.Equal([ResolutionStage.Payment, ResolutionStage.CardBody], stages);
     }
 
+    [Fact]
+    public void 決着しなかったダメージは文脈と結果と受けた陣営を通知する()
+    {
+        DamageResult dealt = default;
+        var (battle, card) = CreateWithEffect(
+            new ActionEffect(context => dealt = context.DealDamage(8, DamageOrigin.Independent, DamageMitigation.Normal, piercing: 3)),
+            new CombatantState { Barrier = 2 });
+        var notified = new List<(DamageContext Context, DamageResult Result, Side Target, int TargetHp)>();
+        battle.DamageTaken += (context, result, target) => notified.Add((context, result, target, battle.Get(target).Hp));
+
+        PlayScripted(battle, card);
+
+        var (context, result, target, targetHp) = Assert.Single(notified);
+        Assert.Equal(Side.Hero, context.Source);
+        Assert.Same(card, context.SourceCard);
+        Assert.Equal(DamageOrigin.Independent, context.Origin);
+        Assert.Equal(DamageMitigation.Normal, context.Mitigation);
+        Assert.Equal(3, context.Piercing);
+        Assert.Equal(dealt, result);
+        Assert.Equal(Side.Enemy, target);
+        Assert.Equal(Hp - dealt.HpDamage, targetHp); // 適用した後に通知する
+    }
+
+    // 勝敗が確定したら以降の処理をしない（M4-BAT-004）。とどめのダメージに反応させると、反撃で勝者が変わりうる。
+    [Fact]
+    public void 決着したダメージは通知しない()
+    {
+        var (battle, card) = CreateWithEffect(new ActionEffect(context =>
+        {
+            context.DealDamage(Hp - 1, DamageOrigin.Direct, DamageMitigation.Normal);
+            context.DealDamage(1, DamageOrigin.Direct, DamageMitigation.Normal);
+        }));
+        var notified = new List<DamageResult>();
+        battle.DamageTaken += (_, result, _) => notified.Add(result);
+
+        PlayScripted(battle, card);
+
+        Assert.Equal(Side.Hero, battle.Winner);
+        Assert.Equal([new DamageResult(0, Hp - 1, 0)], notified);
+    }
+
     // 1件のダメージ適用で両陣営のHPが0になる仕組みはまだないので、判定そのものを確かめる。
     [Theory]
     [InlineData(0, 0, Side.Enemy)] // 相打ちは英雄の敗北

@@ -59,6 +59,17 @@ public class DamageTests
     }
 
     [Fact]
+    public void 貫通しない分のうちバリアの残りだけを吸収し残りと貫通分をHPに与える()
+    {
+        // 8ダメージ・貫通3・バリア2：貫通しない5のうち2をバリアが吸収し、残り3と貫通分3がHPへ。
+        var (battle, result) = Deal(enemyHp: Hp, enemyBarrier: 2, amount: 8, DamageMitigation.Normal, piercing: 3);
+
+        Assert.Equal(new DamageResult(BarrierDamage: 2, HpDamage: 6, Nullified: 0), result);
+        Assert.Equal(0, battle.Enemy.Barrier);
+        Assert.Equal(Hp - 6, battle.Enemy.Hp);
+    }
+
+    [Fact]
     public void バリアと同じ量の通常ダメージはバリアをちょうど0にしてHPを削らない()
     {
         var (battle, result) = Deal(enemyHp: 1, enemyBarrier: 6, amount: 6, DamageMitigation.Normal);
@@ -97,6 +108,31 @@ public class DamageTests
         var (_, result) = Deal(enemyHp: Hp, enemyBarrier: 6, amount: 10, DamageMitigation.Normal, origin: origin);
 
         Assert.Equal(new DamageResult(BarrierDamage: 6, HpDamage: 4, Nullified: 0), result);
+    }
+
+    // 計算済みの結果を反映する側でも、今のバリア・HPを超えて削れないことを保証する。
+    [Theory]
+    [InlineData(4, 0)] // バリアを超える
+    [InlineData(0, 6)] // HPを超える
+    [InlineData(-1, 0)]
+    [InlineData(0, -1)]
+    public void 陣営は今のバリアとHPを超える結果を反映できない(int barrierDamage, int hpDamage)
+    {
+        var target = new BattleStateBuilder { Enemy = new() { Hp = 5, Barrier = 3 } }.Build().Enemy;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => target.ApplyDamage(new DamageResult(barrierDamage, hpDamage, Nullified: 0)));
+
+        Assert.Equal((5, 3), (target.Hp, target.Barrier));
+    }
+
+    [Fact]
+    public void 陣営は今のバリアとHPちょうどまでの結果を反映できる()
+    {
+        var target = new BattleStateBuilder { Enemy = new() { Hp = 5, Barrier = 3 } }.Build().Enemy;
+
+        target.ApplyDamage(new DamageResult(BarrierDamage: 3, HpDamage: 5, Nullified: 0));
+
+        Assert.Equal((0, 0), (target.Hp, target.Barrier));
     }
 
     [Fact]

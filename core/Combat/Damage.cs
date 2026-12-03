@@ -5,7 +5,7 @@ namespace ThroneOfSuccession.Core.Combat;
 /// </summary>
 public enum DamageOrigin
 {
-    /// <summary>直接：カード本体の効果によるダメージ。</summary>
+    /// <summary>直接：カード本体・固有行動の本体によるダメージ。</summary>
     Direct,
 
     /// <summary>独立：強化マナ・刻印など、カード本体とは独立した発生源のダメージ。カード直接効果とはみなさない。</summary>
