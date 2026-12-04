@@ -23,7 +23,7 @@ public class BarrierAndHpTests
         CardInstance[] guardCards = [Blue1Barrier6, SecondBlue1Barrier6];
         for (var i = 0; i < guards; i++)
         {
-            battle.PlayCard(new(guardCards[i].Id, Ids(battle, ManaColor.Blue)));
+            battle.Play(new(guardCards[i].Id, Ids(battle, ManaColor.Blue)));
         }
 
         battle.EndTurn([]);
@@ -44,7 +44,7 @@ public class BarrierAndHpTests
         var attack = attackDamage == 6 ? Red1Damage6 : Red2Damage14;
         var cost = attack.Cost.Select(_ => ManaColor.Red).ToArray();
 
-        battle.PlayCard(new(attack.Id, Ids(battle, cost)));
+        battle.Play(new(attack.Id, Ids(battle, cost)));
 
         Assert.Equal(expectedHp, battle.Enemy.Hp);
         Assert.Equal(expectedBarrier, battle.Enemy.Barrier);
@@ -55,13 +55,13 @@ public class BarrierAndHpTests
     {
         var battle = Create(heroBag: [ManaColor.Blue, ManaColor.Blue, ManaColor.Blue]);
         var blue = Ids(battle, ManaColor.Blue, ManaColor.Blue);
-        battle.PlayCard(new(Blue1Barrier6.Id, [blue[0]]));
-        battle.PlayCard(new(SecondBlue1Barrier6.Id, [blue[1]]));
+        battle.Play(new(Blue1Barrier6.Id, [blue[0]]));
+        battle.Play(new(SecondBlue1Barrier6.Id, [blue[1]]));
         Assert.Equal(12, battle.Hero.Barrier);
 
         battle.EndTurn([]);
         Assert.Equal(12, battle.Hero.Barrier);
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
         Assert.Equal(6, battle.Hero.Barrier);
         Assert.Equal(Hp, battle.Hero.Hp);
 
@@ -84,17 +84,17 @@ public class BarrierAndHpTests
     public void HPが0になった時点で勝敗が確定し以後の操作を止める()
     {
         var battle = Create(enemyHp: 20);
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
         Assert.False(battle.IsOver);
 
-        battle.PlayCard(new(Red2Damage14.Id, Ids(battle, ManaColor.Red, ManaColor.Red)));
+        battle.Play(new(Red2Damage14.Id, Ids(battle, ManaColor.Red, ManaColor.Red)));
 
         Assert.Equal(0, battle.Enemy.Hp);
         Assert.Equal(Side.Hero, battle.Winner);
         Assert.True(battle.IsOver);
         var before = Snapshot(battle);
-        Assert.False(battle.CanPlayCard(new(Blue1Barrier6.Id, [])));
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(Blue1Barrier6.Id, [])));
+        Assert.False(battle.CanPlay(new(Blue1Barrier6.Id, [])));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(new(Blue1Barrier6.Id, [])));
         Assert.Throws<InvalidOperationException>(() => battle.EndTurn([]));
         Assert.Equal(before, Snapshot(battle));
     }
@@ -105,7 +105,7 @@ public class BarrierAndHpTests
         var battle = Create(heroHp: 6);
         battle.EndTurn([]);
 
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
 
         Assert.Equal(0, battle.Hero.Hp);
         Assert.Equal(Side.Enemy, battle.Winner);
@@ -116,7 +116,7 @@ public class BarrierAndHpTests
     {
         var battle = Create(enemyHp: 1);
 
-        battle.PlayCard(new(Red2Damage14.Id, Ids(battle, ManaColor.Red, ManaColor.Red)));
+        battle.Play(new(Red2Damage14.Id, Ids(battle, ManaColor.Red, ManaColor.Red)));
 
         Assert.Equal(0, battle.Enemy.Hp);
     }
@@ -125,10 +125,10 @@ public class BarrierAndHpTests
     public void バリアで吸収しきればHP1でも決着しない()
     {
         var battle = Create(heroBag: [ManaColor.Blue, ManaColor.Blue, ManaColor.Red], heroHp: 1);
-        battle.PlayCard(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
+        battle.Play(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
         battle.EndTurn([]);
 
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
 
         Assert.Equal(1, battle.Hero.Hp);
         Assert.False(battle.IsOver);

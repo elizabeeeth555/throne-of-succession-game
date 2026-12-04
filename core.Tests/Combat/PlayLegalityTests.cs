@@ -20,23 +20,23 @@ public class PlayLegalityTests
     {
         public int FindErrorCalls { get; private set; }
 
-        public CardPlay? LastChecked { get; private set; }
+        public Usage? LastChecked { get; private set; }
 
-        public string? FindError(CardPlay play)
+        public string? FindError(Usage usage)
         {
             FindErrorCalls++;
-            LastChecked = play;
-            if (play.Choice is not ColorChoice choice)
+            LastChecked = usage;
+            if (usage.Choice is not ColorChoice choice)
             {
                 return "色の指定が必要です。";
             }
 
-            return play.User.AvailableMana.Except(play.Paid).Any(m => m.Color == choice.Color)
+            return usage.User.AvailableMana.Except(usage.Paid).Any(m => m.Color == choice.Color)
                 ? null
                 : "指定した色のマナが残っていません。";
         }
 
-        public void Resolve(CardPlay play, EffectContext context) => context.DealDamage(1, DamageOrigin.Direct, DamageMitigation.Normal);
+        public void Resolve(Usage usage, EffectContext context) => context.DealDamage(1, DamageOrigin.Direct, DamageMitigation.Normal);
     }
 
     private static (Battle Battle, CardInstance Card, ColorChoiceEffect Effect, ScriptedRandom Random) Create()
@@ -58,12 +58,12 @@ public class PlayLegalityTests
         var (battle, card, _, _) = Create();
         var yellow = Ids(battle, ManaColor.Yellow);
 
-        Assert.False(battle.CanPlayCard(new(card.Id, yellow)));
-        Assert.False(battle.CanPlayCard(new(card.Id, yellow, new OtherChoice())));
+        Assert.False(battle.CanPlay(new(card.Id, yellow)));
+        Assert.False(battle.CanPlay(new(card.Id, yellow, new OtherChoice())));
         // 黄は支払いに使うので、残っていない。
-        Assert.False(battle.CanPlayCard(new(card.Id, yellow, new ColorChoice(ManaColor.Yellow))));
-        Assert.True(battle.CanPlayCard(new(card.Id, yellow, new ColorChoice(ManaColor.Red))));
-        Assert.True(battle.CanPlayCard(new(card.Id, yellow, new ColorChoice(ManaColor.Blue))));
+        Assert.False(battle.CanPlay(new(card.Id, yellow, new ColorChoice(ManaColor.Yellow))));
+        Assert.True(battle.CanPlay(new(card.Id, yellow, new ColorChoice(ManaColor.Red))));
+        Assert.True(battle.CanPlay(new(card.Id, yellow, new ColorChoice(ManaColor.Blue))));
     }
 
     [Fact]
@@ -72,12 +72,12 @@ public class PlayLegalityTests
         var (battle, card, effect, _) = Create();
         var choice = new ColorChoice(ManaColor.Red);
 
-        Assert.False(battle.CanPlayCard(new(card.Id, Ids(battle, ManaColor.Red), choice)));
-        Assert.False(battle.CanPlayCard(new(card.Id, [], choice)));
-        Assert.False(battle.CanPlayCard(new(card.Id, [new ManaId(999)], choice)));
+        Assert.False(battle.CanPlay(new(card.Id, Ids(battle, ManaColor.Red), choice)));
+        Assert.False(battle.CanPlay(new(card.Id, [], choice)));
+        Assert.False(battle.CanPlay(new(card.Id, [new ManaId(999)], choice)));
         Assert.Equal(0, effect.FindErrorCalls);
 
-        Assert.True(battle.CanPlayCard(new(card.Id, Ids(battle, ManaColor.Yellow), choice)));
+        Assert.True(battle.CanPlay(new(card.Id, Ids(battle, ManaColor.Yellow), choice)));
         Assert.Equal(1, effect.FindErrorCalls);
     }
 
@@ -88,14 +88,15 @@ public class PlayLegalityTests
         var yellow = Ids(battle, ManaColor.Yellow);
         var choice = new ColorChoice(ManaColor.Blue);
 
-        battle.CanPlayCard(new(card.Id, yellow, choice));
+        battle.CanPlay(new(card.Id, yellow, choice));
 
-        var play = Assert.IsType<CardPlay>(effect.LastChecked);
-        Assert.Same(battle.Hero, play.User);
-        Assert.Same(battle.Enemy, play.Opponent);
-        Assert.Same(card, play.Card);
-        Assert.Equal(yellow, play.Paid.Select(m => m.Id));
-        Assert.Same(choice, play.Choice);
+        var usage = Assert.IsType<Usage>(effect.LastChecked);
+        Assert.Equal(Side.Hero, usage.UserSide);
+        Assert.Same(battle.Hero, usage.User);
+        Assert.Same(battle.Enemy, usage.Opponent);
+        Assert.Same(card, usage.Used);
+        Assert.Equal(yellow, usage.Paid.Select(m => m.Id));
+        Assert.Same(choice, usage.Choice);
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public class PlayLegalityTests
         {
             foreach (var request in requests)
             {
-                battle.CanPlayCard(request);
+                battle.CanPlay(request);
             }
         }
 
@@ -128,27 +129,27 @@ public class PlayLegalityTests
         Assert.Equal(calls, random.Calls);
 
         // 効果ごとの判定で不正になった要求は、共通の判定を通っていても何も消費しない。
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(card.Id, yellow, new ColorChoice(ManaColor.Yellow))));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(new(card.Id, yellow, new ColorChoice(ManaColor.Yellow))));
         Assert.Equal(before, Snapshot(battle));
         Assert.Equal(calls, random.Calls);
 
-        battle.PlayCard(new(card.Id, yellow, new ColorChoice(ManaColor.Red)));
-        Assert.True(battle.Hero.IsCardUsed(card.Id));
+        battle.Play(new(card.Id, yellow, new ColorChoice(ManaColor.Red)));
+        Assert.True(battle.Hero.IsUsed(card.Id));
         Assert.Equal(Hp - 1, battle.Enemy.Hp);
     }
 
     private sealed class NegativeDamageEffect : ICardEffect
     {
-        public string? FindError(CardPlay play) => null;
+        public string? FindError(Usage usage) => null;
 
-        public void Resolve(CardPlay play, EffectContext context) => context.DealDamage(-1, DamageOrigin.Direct, DamageMitigation.Normal);
+        public void Resolve(Usage usage, EffectContext context) => context.DealDamage(-1, DamageOrigin.Direct, DamageMitigation.Normal);
     }
 
     private sealed class NegativeBarrierEffect : ICardEffect
     {
-        public string? FindError(CardPlay play) => null;
+        public string? FindError(Usage usage) => null;
 
-        public void Resolve(CardPlay play, EffectContext context) => context.GainBarrier(-1);
+        public void Resolve(Usage usage, EffectContext context) => context.GainBarrier(-1);
     }
 
     public static TheoryData<string> NegativeEffects { get; } = new() { "damage", "barrier" };
@@ -164,7 +165,7 @@ public class PlayLegalityTests
             Hero = new() { Hand = [Red1Damage6, Red2Damage14, Blue1Barrier6, YellowAnyNoEffect, card], Available = [ManaColor.Red] },
         }.Build();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => battle.PlayCard(new(card.Id, Ids(battle, ManaColor.Red))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => battle.Play(new(card.Id, Ids(battle, ManaColor.Red))));
         Assert.Equal(Hp, battle.Enemy.Hp);
         Assert.Equal(0, battle.Hero.Barrier);
     }

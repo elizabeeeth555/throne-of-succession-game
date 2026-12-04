@@ -45,9 +45,9 @@ internal static class TestCards
 /// </summary>
 internal sealed class DamageAndBarrierEffect(int damage, int barrier) : ICardEffect
 {
-    public string? FindError(CardPlay play) => play.Choice is null ? null : "このカードは選択を受け付けません。";
+    public string? FindError(Usage usage) => usage.Choice is null ? null : "選択を受け付けません。";
 
-    public void Resolve(CardPlay play, EffectContext context)
+    public void Resolve(Usage usage, EffectContext context)
     {
         context.DealDamage(damage, DamageOrigin.Direct, DamageMitigation.Normal);
         context.GainBarrier(barrier);
@@ -57,9 +57,9 @@ internal sealed class DamageAndBarrierEffect(int damage, int barrier) : ICardEff
 /// <summary>解決の中身をテストごとに決める効果。固有の選択も、固有の合法性の条件も持たない。</summary>
 internal sealed class ActionEffect(Action<EffectContext> resolve) : ICardEffect
 {
-    public string? FindError(CardPlay play) => null;
+    public string? FindError(Usage usage) => null;
 
-    public void Resolve(CardPlay play, EffectContext context) => resolve(context);
+    public void Resolve(Usage usage, EffectContext context) => resolve(context);
 }
 
 /// <summary>決めた順に値を返す乱数。用意した値を使い切った後は常に0（袋の残りの先頭）を返す。</summary>
@@ -85,6 +85,15 @@ internal static class CombatTestSupport
 {
     public const int Hp = 40;
 
+    /// <summary>テスト用の陣営の手札の枚数（英雄と同じ値。M4-BAT-001）。</summary>
+    public const int HandSize = 5;
+
+    /// <summary>テスト用の陣営の抽選数（英雄と同じ値。M4-BAT-002）。</summary>
+    public const int DrawCount = 3;
+
+    /// <summary>テスト用の陣営のプール上限（英雄と同じ値。M4-BAT-002）。</summary>
+    public const int MaxPoolSize = 2;
+
     public static readonly ManaColor[] StandardBag =
     [
         ManaColor.Red, ManaColor.Red, ManaColor.Red,
@@ -93,7 +102,7 @@ internal static class CombatTestSupport
     ];
 
     public static CombatantSetup Setup(IReadOnlyList<ManaColor>? bag = null, int hp = Hp) =>
-        new(hp, TestCards.Hand(), bag ?? StandardBag);
+        new(hp, TestCards.Hand(), bag ?? StandardBag, DrawCount, MaxPoolSize);
 
     /// <summary>
     /// 乱数が常に0を返すとき、袋は構成の先頭から順に引かれる。各陣営の袋の並びで引くマナを固定する。
@@ -122,7 +131,7 @@ internal static class CombatTestSupport
     }
 
     /// <summary><see cref="CreateWithEffect"/> のカードを、使えるマナの赤1個で使う。</summary>
-    public static void PlayScripted(Battle battle, CardInstance card) => battle.PlayCard(new(card.Id, Ids(battle, ManaColor.Red)));
+    public static void PlayScripted(Battle battle, CardInstance card) => battle.Play(new(card.Id, Ids(battle, ManaColor.Red)));
 
     /// <summary>手番の陣営の使えるマナから、指定色の未使用個体を前から順に選ぶ。</summary>
     public static ManaId[] Ids(Battle battle, params ManaColor[] colors)
@@ -158,9 +167,9 @@ internal static class CombatTestSupport
         string.Join(";",
             $"HP={c.Hp}",
             $"B={c.Barrier}",
-            $"使用={string.Join(",", c.Cards.Select(card => c.IsCardUsed(card.Id)))}",
+            $"使用={string.Join(",", c.Playables.Select(p => c.IsUsed(p.Key)))}",
             $"使える={string.Join(",", c.AvailableMana)}",
             $"プール={string.Join(",", c.Pool)}",
             $"袋={string.Join(",", Enum.GetValues<ManaColor>().Select(c.Bag.CountOf))}",
-            $"履歴={string.Join(",", c.TurnRecord.Plays.Select(p => $"{p.Instance}[{string.Join("/", p.Paid.Select(m => m.Id))}]{{{string.Join("/", p.BodyDamage)}}}"))}");
+            $"履歴={string.Join(",", c.TurnRecord.Plays.Select(p => $"{p.Used.Key}[{string.Join("/", p.Paid.Select(m => m.Id))}]{{{string.Join("/", p.BodyDamage)}}}"))}");
 }

@@ -1,6 +1,6 @@
 namespace ThroneOfSuccession.Core.Combat;
 
-/// <summary>カードの種類。使用時の分岐や実際に与えた効果によらず、カードごとに固定（M4-BAT-004）。</summary>
+/// <summary>カード・固有行動の種類。使用時の分岐や実際に与えた効果によらず、カード・固有行動ごとに固定（M4-BAT-004）。</summary>
 public enum CardKind
 {
     Attack,

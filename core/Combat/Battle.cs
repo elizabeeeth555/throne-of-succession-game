@@ -7,13 +7,13 @@ public enum Side
     Enemy,
 }
 
-/// <summary>カード1枚の使用を解決する段（M4-BAT-004）。この順に進め、勝敗が決まったら以降の段に進まない。</summary>
+/// <summary>カード・固有行動1回の使用を解決する段（M4-BAT-004）。この順に進め、勝敗が決まったら以降の段に進まない。</summary>
 internal enum ResolutionStage
 {
     /// <summary>支払い確定。</summary>
     Payment,
 
-    /// <summary>カード本体（直接反撃を含む）。</summary>
+    /// <summary>カード本体・固有行動の本体（直接反撃を含む）。</summary>
     CardBody,
 
     /// <summary>使用した強化マナを支払い順に解決する。</summary>
@@ -29,22 +29,14 @@ internal enum ResolutionStage
 /// <summary>
 /// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・解決順の段・勝敗判定・候補の提示と確定・ターン内の履歴）。
 /// 具体的なカード・敵は持たず、呼び出し側から渡されたものを解決する。ダメージの計算と適用は <see cref="DamageResolver"/> が行う。
-/// 英雄・敵どちらの操作も、手番の陣営に対する同じ操作として呼び出す。
+/// 英雄・敵どちらの操作も、手番の陣営に対する同じ操作として呼び出す。手札のカードも固有行動も同じ操作（<see cref="Play"/>）で使う。
+/// 抽選数・プール上限・使えるものは陣営ごとの値（<see cref="CombatantSetup"/>）に従う。
 /// </summary>
 public sealed class Battle
 {
-    /// <summary>常時保持する手札の枚数。</summary>
-    public const int HandSize = 5;
-
-    /// <summary>自ターン開始時に袋から引く個数。</summary>
-    public const int DrawPerTurn = 3;
-
-    /// <summary>自ターン終了時にマナプールへ保存できる最大個数。</summary>
-    public const int MaxPoolSize = 2;
-
     // 乱数は外から渡し、テストで引く順番を固定できるようにする。消費する順番は次のとおりに固定する。
-    // ・自ターン開始の抽選：手番が移った陣営の袋から、抽選数ぶん1個ずつ
-    // ・カードの使用：候補（ICandidateEffect。支払いの確定の直前）→カード本体の解決の段で、効果の中の抽選などを解決の順に
+    // ・自ターン開始の抽選：手番が移った陣営の袋から、その陣営の抽選数ぶん1個ずつ
+    // ・カード・固有行動の使用：候補（ICandidateEffect。支払いの確定の直前）→本体の解決の段で、効果の中の抽選などを解決の順に
     //   （支払いは乱数を消費しないので、候補を支払いの前に作っても消費の順番は変わらない）
     // 合法性の判定・候補の提示では進めない（候補は状態を写した別の乱数で作る）。
     private readonly Random _random;
@@ -93,9 +85,9 @@ public sealed class Battle
             throw new ArgumentException("手番の陣営はプールを持てません。");
         }
 
-        if (Active.AvailableMana.Count(m => !m.IsCarried) > DrawPerTurn
-            || Active.AvailableMana.Count(m => m.IsCarried) > MaxPoolSize
-            || Opponent.Pool.Count > MaxPoolSize)
+        if (Active.AvailableMana.Count(m => !m.IsCarried) > Active.DrawCount
+            || Active.AvailableMana.Count(m => m.IsCarried) > Active.MaxPoolSize
+            || Opponent.Pool.Count > Opponent.MaxPoolSize)
         {
             throw new ArgumentException("使えるマナまたはプールの個数が上限を超えています。");
         }
@@ -136,15 +128,15 @@ public sealed class Battle
     /// </summary>
     internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
 
-    /// <summary>手番の陣営がこの要求でカードを使えるか。判定だけで、状態も乱数も変えない。</summary>
+    /// <summary>手番の陣営がこの要求でカード・固有行動を使えるか。判定だけで、状態も乱数も変えない。</summary>
     /// <exception cref="InvalidOperationException">候補を出すカードで、乱数が <see cref="DeterministicRandom"/> でない場合。</exception>
-    public bool CanPlayCard(PlayRequest request) => PlayLegality.TryValidate(this, request, out _, out _);
+    public bool CanPlay(PlayRequest request) => PlayLegality.TryValidate(this, request, out _, out _);
 
     /// <summary>
     /// 候補を出すカード（<see cref="ICandidateEffect"/>）の候補を提示する。状態も乱数も変えないので、何度呼んでも同じ候補になる。
-    /// 選択はこの候補から選んで <see cref="PlayCard"/> に渡す。確定のときに同じ候補を作り直して解決する。
+    /// 選択はこの候補から選んで <see cref="Play"/> に渡す。確定のときに同じ候補を作り直して解決する。
     /// </summary>
-    /// <param name="request">使う個体と支払い。選択は付けない（選択の検証を含むカード固有の判定は <see cref="CanPlayCard"/> で行う）。</param>
+    /// <param name="request">使うものと支払い。選択は付けない（選択の検証を含む固有の判定は <see cref="CanPlay"/> で行う）。</param>
     /// <exception cref="ArgumentException">要求に選択が付いている場合。</exception>
     /// <exception cref="InvalidOperationException">
     /// 決着後、使用済み、支払いが不正など共通の判定で使えない場合、候補を出さないカードの場合、乱数が <see cref="DeterministicRandom"/> でない場合。
@@ -157,60 +149,60 @@ public sealed class Battle
             throw new ArgumentException("候補の提示の要求には選択を付けません。", nameof(request));
         }
 
-        if (!PlayLegality.TryPrepare(this, request, out var play, out var error))
+        if (!PlayLegality.TryPrepare(this, request, out var usage, out var error))
         {
             throw new InvalidOperationException(error);
         }
 
-        if (play.Card.Definition.Effect is not ICandidateEffect)
+        if (usage.Used.Effect is not ICandidateEffect)
         {
             throw new InvalidOperationException("このカードは候補を提示しません。");
         }
 
-        return play.Candidates;
+        return usage.Candidates;
     }
 
     /// <summary>
-    /// 手番の陣営がカードを使う。支払い・対象・選択がすべて合法と確定してから状態を変えるので、不正な要求では何も変わらない（M4-BAT-001）。
+    /// 手番の陣営がカード・固有行動を使う。支払い・対象・選択がすべて合法と確定してから状態を変えるので、不正な要求では何も変わらない（M4-BAT-001）。
     /// </summary>
     /// <returns>支払った実マナ（印字コストの左から右の順）。</returns>
-    /// <exception cref="InvalidOperationException">決着後、使用済み、支払いや選択が不正など、使えない場合。</exception>
-    public IReadOnlyList<Mana> PlayCard(PlayRequest request)
+    /// <exception cref="InvalidOperationException">決着後、使用済みのカード、支払いや選択が不正など、使えない場合。</exception>
+    public IReadOnlyList<Mana> Play(PlayRequest request)
     {
-        if (!PlayLegality.TryValidate(this, request, out var play, out var error))
+        if (!PlayLegality.TryValidate(this, request, out var usage, out var error))
         {
             throw new InvalidOperationException(error);
         }
 
-        ConfirmCandidates(play);
+        ConfirmCandidates(usage);
 
         // 解決順の段（M4-BAT-004）。どの段でも、勝敗が決まった時点で以降の段に進まない。
         // 勝敗はダメージを適用するたびに判定するので、効果が例外で抜けた場合も、それまでに適用したダメージで決まっている。
         // 決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
         EnterStage(ResolutionStage.Payment);
-        play.User.Pay(play.Card, play.Paid);
+        usage.User.Pay(usage.Used, usage.Paid);
 
         if (!TryEnterStage(ResolutionStage.CardBody))
         {
-            return play.Paid;
+            return usage.Paid;
         }
 
-        ResolveCardBody(play);
+        ResolveBody(usage);
 
         // 強化マナ（支払い順）・カード使用後の誘発・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
         if (!TryEnterStage(ResolutionStage.EnhancedMana) || !TryEnterStage(ResolutionStage.AfterPlayTriggers))
         {
-            return play.Paid;
+            return usage.Paid;
         }
 
         TryEnterStage(ResolutionStage.Inscriptions);
-        return play.Paid;
+        return usage.Paid;
     }
 
     /// <summary>
     /// 手番の陣営の自ターンを終える。保存しなかったマナと使わなかった持ち越しマナは消滅し、相手の自ターンが始まる。
     /// </summary>
-    /// <param name="poolManaIds">マナプールへ保存する、未使用の当ターン抽選分のID（0〜<see cref="MaxPoolSize"/>個）。</param>
+    /// <param name="poolManaIds">マナプールへ保存する、未使用の当ターン抽選分のID（0〜手番の陣営のプール上限〈<see cref="Combatant.MaxPoolSize"/>〉個）。</param>
     /// <exception cref="InvalidOperationException">決着後、または保存の指定が不正な場合。</exception>
     public void EndTurn(IReadOnlyList<ManaId> poolManaIds)
     {
@@ -220,9 +212,10 @@ public sealed class Battle
             throw new InvalidOperationException("戦闘は決着しています。");
         }
 
-        if (poolManaIds.Count > MaxPoolSize)
+        var active = Active;
+        if (poolManaIds.Count > active.MaxPoolSize)
         {
-            throw new InvalidOperationException($"マナプールに保存できるのは{MaxPoolSize}個までです。");
+            throw new InvalidOperationException($"マナプールに保存できるのは{active.MaxPoolSize}個までです。");
         }
 
         if (poolManaIds.Distinct().Count() != poolManaIds.Count)
@@ -230,7 +223,6 @@ public sealed class Battle
             throw new InvalidOperationException("同じマナを重複して保存できません。");
         }
 
-        var active = Active;
         var saved = new List<Mana>();
         foreach (var id in poolManaIds)
         {
@@ -256,7 +248,7 @@ public sealed class Battle
     /// <param name="target">受ける陣営。</param>
     /// <param name="amount">基礎値。</param>
     /// <param name="context">ダメージの文脈。</param>
-    /// <param name="recordAsBodyDamage">カード本体の直接ダメージとして、与えた陣営のターン内の履歴に記録するか。</param>
+    /// <param name="recordAsBodyDamage">本体の直接ダメージとして、与えた陣営のターン内の履歴に記録するか。</param>
     /// <exception cref="InvalidOperationException">決着後に呼んだ場合。</exception>
     internal DamageResult ApplyDamage(Side target, int amount, DamageContext context, bool recordAsBodyDamage = false)
     {
@@ -319,14 +311,14 @@ public sealed class Battle
     /// 戦闘の乱数の状態を写した別の乱数で候補を作る。戦闘の乱数は進めず、作る途中で例外が起きても変わらない。
     /// </summary>
     /// <exception cref="InvalidOperationException">乱数が <see cref="DeterministicRandom"/> でない場合（状態を写せない）。</exception>
-    internal IReadOnlyList<CardCandidate> PeekCandidates(ICandidateEffect effect, CardPlay play)
+    internal IReadOnlyList<CardCandidate> PeekCandidates(ICandidateEffect effect, Usage usage)
     {
         if (_random is not DeterministicRandom deterministic)
         {
             throw new InvalidOperationException($"候補を出すカードには、状態を取り出せる乱数（{nameof(DeterministicRandom)}）が必要です。");
         }
 
-        return Array.AsReadOnly(effect.CreateCandidates(play, new DeterministicRandom(deterministic.GetState())).ToArray());
+        return Array.AsReadOnly(effect.CreateCandidates(usage, new DeterministicRandom(deterministic.GetState())).ToArray());
     }
 
     /// <summary>
@@ -335,9 +327,9 @@ public sealed class Battle
     /// 合法性の判定からここまでに乱数を消費する処理はないので、一致しないのは効果の実装の誤り。
     /// </summary>
     /// <exception cref="InvalidOperationException">作り直した候補が提示と一致しない場合。</exception>
-    private void ConfirmCandidates(CardPlay play)
+    private void ConfirmCandidates(Usage usage)
     {
-        if (play.Card.Definition.Effect is not ICandidateEffect candidateEffect)
+        if (usage.Used.Effect is not ICandidateEffect candidateEffect)
         {
             return;
         }
@@ -347,8 +339,8 @@ public sealed class Battle
         var saved = random.GetState();
         try
         {
-            var confirmed = candidateEffect.CreateCandidates(play, random);
-            if (!confirmed.SequenceEqual(play.Candidates))
+            var confirmed = candidateEffect.CreateCandidates(usage, random);
+            if (!confirmed.SequenceEqual(usage.Candidates))
             {
                 throw new InvalidOperationException("確定のときに作り直した候補が、提示した候補と一致しません。");
             }
@@ -360,12 +352,12 @@ public sealed class Battle
         }
     }
 
-    private void ResolveCardBody(CardPlay play)
+    private void ResolveBody(Usage usage)
     {
-        var context = new EffectContext(this, play);
+        var context = new EffectContext(this, usage);
         try
         {
-            play.Card.Definition.Effect.Resolve(play, context);
+            usage.Used.Effect.Resolve(usage, context);
         }
         finally
         {
@@ -376,8 +368,8 @@ public sealed class Battle
 
     private void StartTurn(Combatant combatant)
     {
-        var drawn = new List<Mana>(DrawPerTurn);
-        for (var i = 0; i < DrawPerTurn; i++)
+        var drawn = new List<Mana>(combatant.DrawCount);
+        for (var i = 0; i < combatant.DrawCount; i++)
         {
             drawn.Add(new Mana(new ManaId(_nextManaId++), combatant.Bag.Draw(_random), IsCarried: false));
         }

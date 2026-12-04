@@ -1,17 +1,27 @@
 namespace ThroneOfSuccession.Core.Combat;
 
-/// <summary>戦闘開始時の陣営の条件。HP・カード・袋の構成は呼び出し側（カタログ・敵の定義・テスト）が決める。</summary>
+/// <summary>
+/// 戦闘開始時の陣営の条件。値は陣営ごとに呼び出し側（英雄の構成・敵の定義・テスト）が決める
+/// （英雄は手札5枚・抽選3・プール2〈M4-BAT-001/002〉、敵は M4-ENEMY-001〜003）。
+/// </summary>
 /// <param name="Hp">初期HP。</param>
-/// <param name="Cards">常時保持する手札（<see cref="Battle.HandSize"/> 枚）。</param>
+/// <param name="Playables">使えるもの。英雄・王は常時保持する手札のカード、通常敵・エリートは固有行動（M4-BAT-001）。</param>
 /// <param name="BagComposition">マナ袋の初期構成兼補充用構成。</param>
-public sealed record CombatantSetup(int Hp, IReadOnlyList<CardInstance> Cards, IReadOnlyList<ManaColor> BagComposition);
+/// <param name="DrawCount">自ターン開始時に袋から引く個数（抽選数）。</param>
+/// <param name="MaxPoolSize">自ターン終了時にマナプールへ保存できる最大個数（プール上限）。</param>
+public sealed record CombatantSetup(
+    int Hp,
+    IReadOnlyList<Playable> Playables,
+    IReadOnlyList<ManaColor> BagComposition,
+    int DrawCount,
+    int MaxPoolSize);
 
 /// <summary>
 /// 戦闘中の陣営1つの状態。外部からは読み取りだけで、更新は <see cref="Battle"/> の操作を通して行う。
 /// </summary>
 public sealed class Combatant
 {
-    private readonly HashSet<CardInstanceId> _usedCards = [];
+    private readonly HashSet<PlayableId> _used = [];
     private readonly List<Mana> _availableMana = [];
     private readonly List<Mana> _pool = [];
 
@@ -19,20 +29,25 @@ public sealed class Combatant
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(setup.Hp);
-        ArgumentNullException.ThrowIfNull(setup.Cards);
-        if (setup.Cards.Count != Battle.HandSize || setup.Cards.Any(c => c is null))
+        ArgumentNullException.ThrowIfNull(setup.Playables);
+        // 抽選数が0では、自ターンに使えるマナが持ち越し分しかなくなる。M4のどの陣営も1以上。
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(setup.DrawCount);
+        ArgumentOutOfRangeException.ThrowIfNegative(setup.MaxPoolSize);
+        if (setup.Playables.Count == 0 || setup.Playables.Any(p => p is null))
         {
-            throw new ArgumentException($"手札はちょうど{Battle.HandSize}枚必要です。", nameof(setup));
+            throw new ArgumentException("使えるもの（カード・固有行動）が必要です。", nameof(setup));
         }
 
-        if (setup.Cards.Select(c => c.Id).Distinct().Count() != setup.Cards.Count)
+        if (setup.Playables.Select(p => p.Key).Distinct().Count() != setup.Playables.Count)
         {
-            throw new ArgumentException("手札に同じ個体IDのカードがあります。", nameof(setup));
+            throw new ArgumentException("使えるものに同じIDのものがあります。", nameof(setup));
         }
 
         Hp = setup.Hp;
+        DrawCount = setup.DrawCount;
+        MaxPoolSize = setup.MaxPoolSize;
         // 公開コレクションはキャストで書き換えられないよう、読み取り専用のビューで公開する。
-        Cards = Array.AsReadOnly(setup.Cards.ToArray());
+        Playables = Array.AsReadOnly(setup.Playables.ToArray());
         Bag = new ManaBag(setup.BagComposition);
         AvailableMana = _availableMana.AsReadOnly();
         Pool = _pool.AsReadOnly();
@@ -40,14 +55,14 @@ public sealed class Combatant
 
     /// <summary>
     /// 途中の状態の陣営を作る（<see cref="Battle"/> を途中の状態から組み立てるときに使う）。
-    /// 手札・袋の補充用構成は <paramref name="setup"/> から、HPはその場の値を使う。
+    /// 使えるもの・袋の補充用構成・抽選数・プール上限は <paramref name="setup"/> から、HPはその場の値を使う。
     /// </summary>
-    /// <param name="setup">手札と袋の補充用構成。HPは <paramref name="hp"/> で上書きする。</param>
+    /// <param name="setup">使えるもの・袋の補充用構成・抽選数・プール上限。HPは <paramref name="hp"/> で上書きする。</param>
     /// <param name="hp">今のHP。</param>
     /// <param name="barrier">今のバリア。</param>
     /// <param name="availableMana">今の自ターンに使えるマナ。</param>
     /// <param name="pool">次の自ターン開始を待っている保存マナ。</param>
-    /// <param name="usedCards">この自ターンに使用済みの個体。</param>
+    /// <param name="used">この自ターンに使ったもの。</param>
     /// <param name="bagContents">袋に残っている中身。</param>
     internal Combatant(
         CombatantSetup setup,
@@ -55,7 +70,7 @@ public sealed class Combatant
         int barrier,
         IEnumerable<Mana> availableMana,
         IEnumerable<Mana> pool,
-        IEnumerable<CardInstanceId> usedCards,
+        IEnumerable<PlayableId> used,
         IEnumerable<ManaColor> bagContents)
         : this(setup)
     {
@@ -63,7 +78,7 @@ public sealed class Combatant
         ArgumentOutOfRangeException.ThrowIfNegative(barrier);
         ArgumentNullException.ThrowIfNull(availableMana);
         ArgumentNullException.ThrowIfNull(pool);
-        ArgumentNullException.ThrowIfNull(usedCards);
+        ArgumentNullException.ThrowIfNull(used);
         ArgumentNullException.ThrowIfNull(bagContents);
 
         Hp = hp;
@@ -75,14 +90,14 @@ public sealed class Combatant
             throw new ArgumentException("持ち越したマナはプールに入れられません。", nameof(pool));
         }
 
-        foreach (var id in usedCards)
+        foreach (var id in used)
         {
-            if (FindCard(id) is null)
+            if (FindPlayable(id) is null)
             {
-                throw new ArgumentException($"使用済みに指定した個体ID {id} は手札にありません。", nameof(usedCards));
+                throw new ArgumentException($"使用済みに指定した {id} は使えるものにありません。", nameof(used));
             }
 
-            _usedCards.Add(id);
+            _used.Add(id);
         }
 
         Bag = new ManaBag(setup.BagComposition, bagContents);
@@ -93,8 +108,14 @@ public sealed class Combatant
 
     public int Barrier { get; private set; }
 
-    /// <summary>常時保持する手札。ドローはなく、戦闘中は変わらない。</summary>
-    public IReadOnlyList<CardInstance> Cards { get; }
+    /// <summary>使えるもの（手札のカード、または固有行動）。ドローはなく、戦闘中は変わらない。</summary>
+    public IReadOnlyList<Playable> Playables { get; }
+
+    /// <summary>自ターン開始時に袋から引く個数（抽選数）。</summary>
+    public int DrawCount { get; }
+
+    /// <summary>自ターン終了時にマナプールへ保存できる最大個数（プール上限）。</summary>
+    public int MaxPoolSize { get; }
 
     public ManaBag Bag { get; }
 
@@ -107,19 +128,21 @@ public sealed class Combatant
     /// <summary>直近の自ターンの履歴。次の自ターン開始で消す。</summary>
     public TurnRecord TurnRecord { get; } = new();
 
-    /// <summary>手札にあるこの個体IDのカード。なければ null。</summary>
-    public CardInstance? FindCard(CardInstanceId id) => Cards.FirstOrDefault(c => c.Id == id);
-
-    /// <summary>この個体を今の自ターンで既に使ったか。</summary>
-    public bool IsCardUsed(CardInstanceId id) => _usedCards.Contains(id);
+    /// <summary>使えるもののうち、この値が指すもの。なければ null。</summary>
+    public Playable? FindPlayable(PlayableId id) => Playables.FirstOrDefault(p => p.Key == id);
 
     /// <summary>
-    /// 自ターン開始の処理。旧バリア・使用済み状態・前の自ターンの履歴を戻し、保存マナを持ち越し分として加えてから新たに引く。
+    /// これを今の自ターンで既に使ったか。使用制限が「自ターン1回」のもの（カード）は、使ったらその自ターンはもう使えない。
+    /// </summary>
+    public bool IsUsed(PlayableId id) => _used.Contains(id);
+
+    /// <summary>
+    /// 自ターン開始の処理。旧バリア・使用済みの状態・前の自ターンの履歴を戻し、保存マナを持ち越し分として加えてから新たに引く。
     /// </summary>
     internal void StartTurn(IEnumerable<Mana> drawn)
     {
         Barrier = 0;
-        _usedCards.Clear();
+        _used.Clear();
         TurnRecord.Clear();
         _availableMana.AddRange(_pool.Select(m => m with { IsCarried = true }));
         _pool.Clear();
@@ -133,16 +156,16 @@ public sealed class Combatant
         _availableMana.Clear();
     }
 
-    /// <summary>支払いを確定する。マナを使えるマナから除き、カードを使用済みにして履歴に記録する。</summary>
-    internal void Pay(CardInstance card, IReadOnlyList<Mana> paid)
+    /// <summary>支払いを確定する。マナを使えるマナから除き、使ったものを使用済みにして履歴に記録する。</summary>
+    internal void Pay(Playable used, IReadOnlyList<Mana> paid)
     {
         foreach (var mana in paid)
         {
             _availableMana.Remove(mana);
         }
 
-        _usedCards.Add(card.Id);
-        TurnRecord.AddPlay(card, paid);
+        _used.Add(used.Key);
+        TurnRecord.AddPlay(used, paid);
     }
 
     /// <summary>計算済みのダメージの結果（<see cref="DamageResolver"/>）を反映する。</summary>

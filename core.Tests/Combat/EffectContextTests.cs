@@ -12,9 +12,9 @@ public class EffectContextTests
     {
         public EffectContext? Kept { get; private set; }
 
-        public string? FindError(CardPlay play) => null;
+        public string? FindError(Usage usage) => null;
 
-        public void Resolve(CardPlay play, EffectContext context)
+        public void Resolve(Usage usage, EffectContext context)
         {
             Kept = context;
             context.DealDamage(1, DamageOrigin.Direct, DamageMitigation.Normal);
@@ -40,7 +40,7 @@ public class EffectContextTests
     public void 保持したコンテキストを解決後に使うと例外になり状態は変わらない()
     {
         var (battle, card, effect) = Create(throwOnResolve: false);
-        battle.PlayCard(new(card.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(card.Id, Ids(battle, ManaColor.Red)));
         var kept = Assert.IsType<EffectContext>(effect.Kept);
         var before = Snapshot(battle);
 
@@ -56,7 +56,7 @@ public class EffectContextTests
     public void 解決が例外で抜けた場合もコンテキストは無効になる()
     {
         var (battle, card, effect) = Create(throwOnResolve: true);
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(card.Id, Ids(battle, ManaColor.Red))));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(new(card.Id, Ids(battle, ManaColor.Red))));
         var kept = Assert.IsType<EffectContext>(effect.Kept);
         var before = Snapshot(battle);
 

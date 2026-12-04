@@ -20,23 +20,23 @@ public class CandidateTests
 
         public int CreateCalls { get; private set; }
 
-        public IReadOnlyList<CardCandidate> CreateCandidates(CardPlay play, Random random)
+        public IReadOnlyList<CardCandidate> CreateCandidates(Usage usage, Random random)
         {
             CreateCalls++;
             return [.. Enumerable.Range(0, count).Select(_ => new ColorCandidate((ManaColor)random.Next(3)))];
         }
 
-        public string? FindError(CardPlay play) => play.Choice switch
+        public string? FindError(Usage usage) => usage.Choice switch
         {
-            PickChoice pick when pick.Index >= 0 && pick.Index < play.Candidates.Count => null,
+            PickChoice pick when pick.Index >= 0 && pick.Index < usage.Candidates.Count => null,
             PickChoice => "候補にない番号です。",
             _ => "候補の番号を選んでください。",
         };
 
-        public void Resolve(CardPlay play, EffectContext context)
+        public void Resolve(Usage usage, EffectContext context)
         {
-            Resolved.Add(play.Candidates);
-            context.GainBarrier(((PickChoice)play.Choice!).Index + 1);
+            Resolved.Add(usage.Candidates);
+            context.GainBarrier(((PickChoice)usage.Choice!).Index + 1);
         }
     }
 
@@ -45,15 +45,15 @@ public class CandidateTests
     {
         private int _calls;
 
-        public IReadOnlyList<CardCandidate> CreateCandidates(CardPlay play, Random random)
+        public IReadOnlyList<CardCandidate> CreateCandidates(Usage usage, Random random)
         {
             random.Next(3);
             return [new ColorCandidate((ManaColor)(_calls++ % 3))];
         }
 
-        public string? FindError(CardPlay play) => null;
+        public string? FindError(Usage usage) => null;
 
-        public void Resolve(CardPlay play, EffectContext context)
+        public void Resolve(Usage usage, EffectContext context)
         {
         }
     }
@@ -63,7 +63,7 @@ public class CandidateTests
     {
         private int _calls;
 
-        public IReadOnlyList<CardCandidate> CreateCandidates(CardPlay play, Random random)
+        public IReadOnlyList<CardCandidate> CreateCandidates(Usage usage, Random random)
         {
             random.Next(3);
             if (++_calls >= throwFromCall)
@@ -74,9 +74,9 @@ public class CandidateTests
             return [new ColorCandidate(ManaColor.Red)];
         }
 
-        public string? FindError(CardPlay play) => null;
+        public string? FindError(Usage usage) => null;
 
-        public void Resolve(CardPlay play, EffectContext context)
+        public void Resolve(Usage usage, EffectContext context)
         {
         }
     }
@@ -121,9 +121,9 @@ public class CandidateTests
         var before = Snapshot(battle);
         var randomBefore = random.GetState();
 
-        Assert.True(battle.CanPlayCard(Request(battle, card, new PickChoice(2))));
-        Assert.False(battle.CanPlayCard(Request(battle, card, new PickChoice(3))));
-        Assert.False(battle.CanPlayCard(Request(battle, card)));
+        Assert.True(battle.CanPlay(Request(battle, card, new PickChoice(2))));
+        Assert.False(battle.CanPlay(Request(battle, card, new PickChoice(3))));
+        Assert.False(battle.CanPlay(Request(battle, card)));
 
         Assert.Equal(before, Snapshot(battle));
         Assert.Equal(randomBefore, random.GetState());
@@ -138,7 +138,7 @@ public class CandidateTests
         var advanced = new DeterministicRandom(random.GetState());
         Enumerable.Range(0, 3).ToList().ForEach(_ => advanced.Next(3));
 
-        battle.PlayCard(Request(battle, card, new PickChoice(1)));
+        battle.Play(Request(battle, card, new PickChoice(1)));
 
         Assert.Equal(preview, Assert.Single(effect.Resolved));
         Assert.Equal(2, battle.Hero.Barrier);
@@ -152,7 +152,7 @@ public class CandidateTests
         var before = Snapshot(battle);
         var randomBefore = random.GetState();
 
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(Request(battle, card, new PickChoice(2))));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(Request(battle, card, new PickChoice(2))));
 
         Assert.Equal(before, Snapshot(battle));
         Assert.Equal(randomBefore, random.GetState());
@@ -186,7 +186,7 @@ public class CandidateTests
         var randomBefore = random.GetState();
 
         Assert.Throws<InvalidOperationException>(() => battle.PreviewCandidates(new(card.Id, [])));
-        battle.PlayCard(Request(battle, card, new PickChoice(0)));
+        battle.Play(Request(battle, card, new PickChoice(0)));
         var afterPlay = random.GetState();
         Assert.Throws<InvalidOperationException>(() => battle.PreviewCandidates(new(card.Id, [])));
 
@@ -214,7 +214,7 @@ public class CandidateTests
         var (battle, card) = CreateWithEffect(new PickColorEffect(2), random: random);
 
         Assert.Throws<InvalidOperationException>(() => battle.PreviewCandidates(Request(battle, card)));
-        Assert.Throws<InvalidOperationException>(() => battle.CanPlayCard(Request(battle, card, new PickChoice(0))));
+        Assert.Throws<InvalidOperationException>(() => battle.CanPlay(Request(battle, card, new PickChoice(0))));
         Assert.Equal(0, random.Calls);
     }
 
@@ -228,7 +228,7 @@ public class CandidateTests
         var before = Snapshot(battle);
         var randomBefore = random.GetState();
 
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(Request(battle, card)));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(Request(battle, card)));
 
         Assert.Empty(stages);
         Assert.Equal(before, Snapshot(battle));
@@ -242,7 +242,7 @@ public class CandidateTests
         var before = Snapshot(battle);
         var randomBefore = random.GetState();
 
-        var thrown = Assert.Throws<InvalidOperationException>(() => battle.PlayCard(Request(battle, card)));
+        var thrown = Assert.Throws<InvalidOperationException>(() => battle.Play(Request(battle, card)));
 
         Assert.Equal("候補を作る途中の失敗", thrown.Message);
         Assert.Equal(before, Snapshot(battle));

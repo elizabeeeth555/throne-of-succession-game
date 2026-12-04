@@ -23,8 +23,8 @@ public class BattleStateBuilderTests
         Assert.Equal((7, 5), (battle.Enemy.Hp, battle.Enemy.Barrier));
         Assert.Equal([ManaColor.Blue, ManaColor.Red, ManaColor.Yellow], battle.Hero.AvailableMana.Select(m => m.Color));
         Assert.Equal([true, false, false], battle.Hero.AvailableMana.Select(m => m.IsCarried));
-        Assert.True(battle.Hero.IsCardUsed(Red2Damage14.Id));
-        Assert.False(battle.Hero.IsCardUsed(Red1Damage6.Id));
+        Assert.True(battle.Hero.IsUsed(Red2Damage14.Id));
+        Assert.False(battle.Hero.IsUsed(Red1Damage6.Id));
         Assert.Equal(1, battle.Hero.Bag.RemainingCount);
         Assert.Equal(StandardBag, battle.Hero.Bag.RefillComposition);
         Assert.Equal([ManaColor.Red], battle.Enemy.Pool.Select(m => m.Color));
@@ -44,7 +44,7 @@ public class BattleStateBuilderTests
         battle.EndTurn([]);
 
         var available = battle.Enemy.AvailableMana;
-        Assert.Equal(1 + Battle.DrawPerTurn, available.Count);
+        Assert.Equal(1 + CombatTestSupport.DrawCount, available.Count);
         Assert.True(available[0].IsCarried);
         // 残り1個の黄を先に引き切り、不足分を補充用構成（先頭は赤）から引く。
         Assert.Equal([ManaColor.Blue, ManaColor.Yellow, ManaColor.Red, ManaColor.Red], available.Select(m => m.Color));
@@ -62,7 +62,7 @@ public class BattleStateBuilderTests
             Enemy = new() { Available = [ManaColor.Red] },
         }.Build();
 
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
 
         Assert.Equal(Hp - 6, battle.Hero.Hp);
     }

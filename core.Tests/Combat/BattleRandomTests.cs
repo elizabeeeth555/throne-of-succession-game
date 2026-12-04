@@ -8,13 +8,13 @@ public class BattleRandomTests
 {
     /// <summary>
     /// 手番の陣営の操作を1つ進める。使える最初のカードを使い、なければ未使用の当ターン抽選分を前から最大2個保存して自ターンを終える。
-    /// 判定（<see cref="Battle.CanPlayCard"/>）を何度も呼ぶので、判定が乱数を進めないことも同時に確かめられる。
+    /// 判定（<see cref="Battle.CanPlay"/>）を何度も呼ぶので、判定が乱数を進めないことも同時に確かめられる。
     /// </summary>
     private static void Step(Battle battle)
     {
-        foreach (var card in battle.Active.Cards)
+        foreach (var card in battle.Active.Playables)
         {
-            if (battle.Active.IsCardUsed(card.Id))
+            if (battle.Active.IsUsed(card.Key))
             {
                 continue;
             }
@@ -43,16 +43,16 @@ public class BattleRandomTests
                     payment[order[i]] = ids[i];
                 }
 
-                var request = new PlayRequest(card.Id, payment);
-                if (battle.CanPlayCard(request))
+                var request = new PlayRequest(card.Key, payment);
+                if (battle.CanPlay(request))
                 {
-                    battle.PlayCard(request);
+                    battle.Play(request);
                     return;
                 }
             }
         }
 
-        battle.EndTurn([.. battle.Active.AvailableMana.Where(m => !m.IsCarried).Take(Battle.MaxPoolSize).Select(m => m.Id)]);
+        battle.EndTurn([.. battle.Active.AvailableMana.Where(m => !m.IsCarried).Take(CombatTestSupport.MaxPoolSize).Select(m => m.Id)]);
     }
 
     /// <summary>決着まで進め、各操作の後の状態を返す。</summary>
@@ -124,13 +124,13 @@ public class BattleRandomTests
     {
         var random = new ScriptedRandom();
         var battle = Create(random: random);
-        Assert.Equal(Battle.DrawPerTurn, random.Calls);
+        Assert.Equal(CombatTestSupport.DrawCount, random.Calls);
 
-        battle.PlayCard(new(TestCards.Red1Damage6.Id, Ids(battle, ManaColor.Red)));
-        Assert.Equal(Battle.DrawPerTurn, random.Calls);
+        battle.Play(new(TestCards.Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        Assert.Equal(CombatTestSupport.DrawCount, random.Calls);
 
         battle.EndTurn([]);
-        Assert.Equal(Battle.DrawPerTurn * 2, random.Calls);
+        Assert.Equal(CombatTestSupport.DrawCount * 2, random.Calls);
     }
 
     [Fact]

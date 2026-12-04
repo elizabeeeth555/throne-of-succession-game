@@ -66,7 +66,7 @@ public class CardCatalogTests
     /// <summary>コストどおりのマナを持たせた英雄の自ターンからこの個体を使い、（相手が受けたダメージ, 自分が得たバリア）を返す。</summary>
     private static (int Damage, int Barrier) Resolve(CardInstance card)
     {
-        var others = Enumerable.Range(10, Battle.HandSize - 1)
+        var others = Enumerable.Range(10, CombatTestSupport.HandSize - 1)
             .Select(i => new CardInstance(new(i), CardCatalog.Slash, isUpgraded: false));
         var available = card.Cost.Select(slot => slot switch
         {
@@ -80,7 +80,7 @@ public class CardCatalogTests
             Enemy = new() { Hp = 100 },
         }.Build();
 
-        battle.PlayCard(new(card.Id, [.. battle.Hero.AvailableMana.Select(m => m.Id)]));
+        battle.Play(new(card.Id, [.. battle.Hero.AvailableMana.Select(m => m.Id)]));
 
         return (100 - battle.Enemy.Hp, battle.Hero.Barrier);
     }
@@ -141,7 +141,10 @@ public class CardCatalogTests
     }
 
     private static Battle Create(ManaColor[] heroBag, ManaColor[] enemyBag, int enemyHp = 40) =>
-        new(new CombatantSetup(40, Hand(), heroBag), new CombatantSetup(enemyHp, Hand(), enemyBag), new FirstRandom());
+        new(
+            new CombatantSetup(40, Hand(), heroBag, CombatTestSupport.DrawCount, CombatTestSupport.MaxPoolSize),
+            new CombatantSetup(enemyHp, Hand(), enemyBag, CombatTestSupport.DrawCount, CombatTestSupport.MaxPoolSize),
+            new FirstRandom());
 
     private static ManaId Id(Battle battle, int index) => battle.Active.AvailableMana[index].Id;
 
@@ -150,11 +153,11 @@ public class CardCatalogTests
     {
         var battle = Create([ManaColor.Red, ManaColor.Red, ManaColor.Red], [ManaColor.Blue, ManaColor.Blue, ManaColor.Blue]);
 
-        battle.PlayCard(new(BasicAttackId, [Id(battle, 0)]));
+        battle.Play(new(BasicAttackId, [Id(battle, 0)]));
         Assert.Equal(36, battle.Enemy.Hp);
 
         // 強化後の個体は強化後の値で解決する。
-        battle.PlayCard(new(HeavyBlowPlusId, [Id(battle, 0), Id(battle, 1)]));
+        battle.Play(new(HeavyBlowPlusId, [Id(battle, 0), Id(battle, 1)]));
         Assert.Equal(22, battle.Enemy.Hp);
     }
 
@@ -165,15 +168,15 @@ public class CardCatalogTests
         battle.EndTurn([]);
 
         // 敵：結界4＋基本防御3でバリア7。
-        battle.PlayCard(new(WardId, [Id(battle, 0)]));
-        battle.PlayCard(new(BasicDefenseId, [Id(battle, 0)]));
+        battle.Play(new(WardId, [Id(battle, 0)]));
+        battle.Play(new(BasicDefenseId, [Id(battle, 0)]));
         Assert.Equal(7, battle.Enemy.Barrier);
         battle.EndTurn([]);
 
         // 英雄：基本攻撃4はすべて吸収、強撃9は残りバリア3で吸収し6がHPへ。
-        battle.PlayCard(new(BasicAttackId, [Id(battle, 0)]));
+        battle.Play(new(BasicAttackId, [Id(battle, 0)]));
         Assert.Equal((40, 3), (battle.Enemy.Hp, battle.Enemy.Barrier));
-        battle.PlayCard(new(PowerStrikeId, [Id(battle, 0), Id(battle, 1)]));
+        battle.Play(new(PowerStrikeId, [Id(battle, 0), Id(battle, 1)]));
         Assert.Equal((34, 0), (battle.Enemy.Hp, battle.Enemy.Barrier));
     }
 
@@ -186,10 +189,10 @@ public class CardCatalogTests
         var battle = Create([ManaColor.Red, anyColor, ManaColor.Yellow], [ManaColor.Blue, ManaColor.Blue, ManaColor.Blue]);
         ManaId red = Id(battle, 0), other = Id(battle, 1);
 
-        Assert.False(battle.CanPlayCard(new(PowerStrikeId, [red])));
-        Assert.False(battle.CanPlayCard(new(PowerStrikeId, [red, red])));
+        Assert.False(battle.CanPlay(new(PowerStrikeId, [red])));
+        Assert.False(battle.CanPlay(new(PowerStrikeId, [red, red])));
 
-        battle.PlayCard(new(PowerStrikeId, [red, other]));
+        battle.Play(new(PowerStrikeId, [red, other]));
 
         Assert.Equal(31, battle.Enemy.Hp);
     }
@@ -199,7 +202,7 @@ public class CardCatalogTests
     {
         var battle = Create([ManaColor.Blue, ManaColor.Yellow, ManaColor.Blue], [ManaColor.Blue, ManaColor.Blue, ManaColor.Blue]);
 
-        Assert.False(battle.CanPlayCard(new(PowerStrikeId, [Id(battle, 0), Id(battle, 1)])));
+        Assert.False(battle.CanPlay(new(PowerStrikeId, [Id(battle, 0), Id(battle, 1)])));
     }
 
     [Fact]
@@ -207,10 +210,10 @@ public class CardCatalogTests
     {
         var battle = Create([ManaColor.Red, ManaColor.Red, ManaColor.Blue], [ManaColor.Blue, ManaColor.Blue, ManaColor.Blue], enemyHp: 4);
 
-        battle.PlayCard(new(BasicAttackId, [Id(battle, 0)]));
+        battle.Play(new(BasicAttackId, [Id(battle, 0)]));
 
         Assert.Equal(0, battle.Enemy.Hp);
         Assert.Equal(Side.Hero, battle.Winner);
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(WardId, [Id(battle, 1)])));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(new(WardId, [Id(battle, 1)])));
     }
 }

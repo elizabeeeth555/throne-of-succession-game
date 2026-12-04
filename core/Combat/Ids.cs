@@ -28,6 +28,31 @@ public readonly partial record struct CardId
     private static partial Regex Format();
 }
 
+/// <summary>
+/// 敵の固有行動のID。敵ごとに付けるので、敵のIDと行動の名前を <c>.</c> でつないだ形（例：<c>soot_blade_sentry.strike</c>）にする。
+/// 両側とも <see cref="CardId"/> と同じ書式（英小文字で始まり、英小文字・数字の語を <c>_</c> 1個でつなぐ）。
+/// </summary>
+public readonly partial record struct EnemyActionId
+{
+    public EnemyActionId(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (!Format().IsMatch(value))
+        {
+            throw new ArgumentException($"固有行動のIDは「敵のID.行動の名前」の形で、どちらも英小文字で始まり、英小文字・数字の語を_1個でつないだ形です：{value}", nameof(value));
+        }
+
+        Value = value;
+    }
+
+    public string Value { get; }
+
+    public override string ToString() => Value;
+
+    [GeneratedRegex(@"\A[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*\z")]
+    private static partial Regex Format();
+}
+
 /// <summary>所持するカード1枚（個体）のID。マナなどほかのIDと取り違えないよう専用の型で包む。</summary>
 public readonly record struct CardInstanceId(int Value)
 {

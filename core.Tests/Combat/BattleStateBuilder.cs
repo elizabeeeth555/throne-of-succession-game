@@ -26,14 +26,19 @@ internal sealed class BattleStateBuilder
     }
 }
 
-/// <summary>陣営1つの途中の状態。指定しない項目は、戦闘開始直後の相当の値（HP40・バリア0・テスト用の手札・標準の袋）。</summary>
+/// <summary>陣営1つの途中の状態。指定しない項目は、戦闘開始直後の相当の値（HP40・バリア0・テスト用の手札・標準の袋・抽選3・プール上限2）。</summary>
 internal sealed record CombatantState
 {
     public int Hp { get; init; } = CombatTestSupport.Hp;
 
     public int Barrier { get; init; }
 
-    public IReadOnlyList<CardInstance> Hand { get; init; } = TestCards.Hand();
+    /// <summary>使えるもの（手札のカード、または固有行動）。</summary>
+    public IReadOnlyList<Playable> Hand { get; init; } = TestCards.Hand();
+
+    public int DrawCount { get; init; } = CombatTestSupport.DrawCount;
+
+    public int MaxPoolSize { get; init; } = CombatTestSupport.MaxPoolSize;
 
     /// <summary>使えるマナのうち、当ターン抽選分の色。</summary>
     public IReadOnlyList<ManaColor> Available { get; init; } = [];
@@ -44,8 +49,8 @@ internal sealed record CombatantState
     /// <summary>次の自ターン開始を待っている保存マナの色。</summary>
     public IReadOnlyList<ManaColor> Pool { get; init; } = [];
 
-    /// <summary>この自ターンに使用済みの個体。</summary>
-    public IReadOnlyList<CardInstanceId> Used { get; init; } = [];
+    /// <summary>この自ターンに使ったもの。</summary>
+    public IReadOnlyList<PlayableId> Used { get; init; } = [];
 
     public IReadOnlyList<ManaColor> BagComposition { get; init; } = CombatTestSupport.StandardBag;
 
@@ -72,7 +77,7 @@ internal sealed record CombatantState
         }
 
         return new Combatant(
-            new CombatantSetup(Hp, Hand, BagComposition),
+            new CombatantSetup(Hp, Hand, BagComposition, DrawCount, MaxPoolSize),
             Hp,
             Barrier,
             available,
