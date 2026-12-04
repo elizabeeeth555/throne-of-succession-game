@@ -30,7 +30,7 @@ public sealed class Combatant
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(setup.Hp);
         ArgumentNullException.ThrowIfNull(setup.Playables);
-        // 抽選数が0では、自ターンに使えるマナが持ち越し分しかなくなる。M4のどの陣営も1以上。
+        // 抽選数が0では、自ターンに使えるマナが持ち越し分しかなくなる。SPECの陣営の値（M4-BAT-002・M4-ENEMY-001〜003）はどれも1以上。
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(setup.DrawCount);
         ArgumentOutOfRangeException.ThrowIfNegative(setup.MaxPoolSize);
         if (setup.Playables.Count == 0 || setup.Playables.Any(p => p is null))
