@@ -2,7 +2,7 @@ namespace ThroneOfSuccession.Core.Combat;
 
 /// <summary>
 /// 戦闘ログの1件（M4-UI-001「戦闘ログ閲覧入口」）。操作の前後の状態を比べて <see cref="BattleSession"/> が作る、構造化した記録。
-/// 記録するのは、ターン開始・使用と支払い・HPとバリアの増減・待機効果の付与と消滅・保存したマナ・決着に絞る。表示の文への整形は表示側が行う。
+/// 記録するのは、ターン開始・使用と支払いと本体の直接ダメージの結果・HPとバリアの増減・待機効果の付与と消滅・保存したマナ・決着に絞る。表示の文への整形は表示側が行う。
 /// </summary>
 public abstract record BattleLogEntry;
 
@@ -17,7 +17,10 @@ public sealed record TurnStartedEntry(Side Side, int Turn, IReadOnlyList<Mana> C
 /// <param name="Side">使った陣営。</param>
 /// <param name="Used">使ったもの。</param>
 /// <param name="Paid">支払った実マナ（印字コストの左から右の順）。</param>
-public sealed record PlayedEntry(Side Side, Playable Used, IReadOnlyList<Mana> Paid) : BattleLogEntry;
+/// <param name="BodyDamage">
+/// 本体の解決で適用した直接ダメージの結果（適用した順。<see cref="PlayRecord.BodyDamage"/> と同じ）。直接ダメージを与えない使用なら空。
+/// </param>
+public sealed record PlayedEntry(Side Side, Playable Used, IReadOnlyList<Mana> Paid, IReadOnlyList<DamageResult> BodyDamage) : BattleLogEntry;
 
 /// <summary>陣営のHPかバリアが変わった（ダメージ・バリアの獲得・旧バリアの失効）。</summary>
 public sealed record VitalsChangedEntry(Side Side, int HpBefore, int HpAfter, int BarrierBefore, int BarrierAfter) : BattleLogEntry;

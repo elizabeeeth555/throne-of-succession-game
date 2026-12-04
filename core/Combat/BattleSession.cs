@@ -108,7 +108,7 @@ public sealed class BattleSession
 
     private void AddPlayed(Side side, PlayRecord record, Snapshot before)
     {
-        _log.Add(new PlayedEntry(side, record.Used, record.Paid));
+        _log.Add(new PlayedEntry(side, record.Used, record.Paid, record.BodyDamage));
         AddStateChanges(before);
     }
 

@@ -224,6 +224,30 @@ public class BattleSessionTests
     }
 
     [Fact]
+    public void 使用の記録に本体の直接ダメージの結果を持つ()
+    {
+        // 赤1でバリア4だけを得る（直接ダメージを与えない）カード。敵の6ダメージのうち4をバリアが吸収し、2がHPに通る。
+        var barrier4 = new CardInstance(
+            new(10),
+            new CardDefinition(new("test_red1_barrier4"), "赤1・バリア4", CardKind.Defense, CardStyle.Common, [CostSlot.Red], new ActionEffect(c => c.GainBarrier(4))),
+            isUpgraded: false);
+        var session = Create(hero: Hero(hand: [barrier4, Red1Damage6]));
+        session.TryPlayHero(new(barrier4.Id, [session.Battle.Hero.AvailableMana[0].Id]));
+        session.TryEndHeroTurn([]);
+        var logCount = session.Log.Count;
+
+        session.StepEnemy();
+
+        // 直接ダメージのない使用の結果は空。
+        var heroPlayed = Assert.Single(session.Log.Take(logCount).OfType<PlayedEntry>());
+        Assert.Same(barrier4, heroPlayed.Used);
+        Assert.Empty(heroPlayed.BodyDamage);
+        var enemyPlayed = Assert.IsType<PlayedEntry>(session.Log[logCount]);
+        Assert.Equal(Side.Enemy, enemyPlayed.Side);
+        Assert.Equal([new DamageResult(BarrierDamage: 4, HpDamage: 2, Nullified: 0)], enemyPlayed.BodyDamage);
+    }
+
+    [Fact]
     public void 英雄の手番では敵ターンを進めない()
     {
         var session = Create();
