@@ -382,6 +382,24 @@ public class PendingEffectTests
         Assert.Empty(battle.Hero.PendingEffects);
     }
 
+    [Fact]
+    public void 自ターン開始のフックで消費して付け直した同じキー同じ値の待機効果は古い効果の失効で消えない()
+    {
+        var original = new ReattachingPending(Watch);
+        var battle = new BattleStateBuilder
+        {
+            Hero = new() { PendingEffects = [original] },
+            ActiveSide = Side.Enemy,
+        }.Build();
+
+        battle.EndTurn([]);
+
+        // 失効するのは自ターン開始の時点で付いていた古い効果だけ。付け直した効果は値が等しくても別の効果として残る。
+        var reattached = Assert.Single(battle.Hero.PendingEffects);
+        Assert.Equal(original, reattached);
+        Assert.NotSame(original, reattached);
+    }
+
     // ---- 決着後・解決後の操作 ----
 
     [Fact]

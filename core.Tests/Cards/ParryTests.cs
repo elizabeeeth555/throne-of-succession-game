@@ -63,6 +63,40 @@ public class ParryTests
         Assert.Equal([extra], battle.Hero.Pool);
     }
 
+    // 直接攻撃はカードの種類を問わない（M4-CARD-001：攻撃カードを条件にするのは戦火・近衛だけ）。補助カードの直接ダメージにも反応する。
+    [Fact]
+    public void 直後の相手ターンに補助カードの分岐術の直接ダメージを1以上吸収したら次の自ターンに1個追加で引く()
+    {
+        var parry = Instance(1, CardCatalog.Parry);
+        var branch = Instance(2, CardCatalog.BranchArt);
+        var heroFillers = Enumerable.Range(10, CombatTestSupport.HandSize - 1).Select(i => Instance(i, CardCatalog.BasicDefense));
+        var enemyFillers = Enumerable.Range(20, CombatTestSupport.HandSize - 1).Select(i => Instance(i, CardCatalog.Slash));
+        var random = new ScriptedRandom();
+        var battle = new BattleStateBuilder
+        {
+            Hero = new() { Hand = [parry, .. heroFillers], Available = [ManaColor.Blue] },
+            // 常に0を返す乱数なので、敵は袋の先頭から黄・赤・黄を引く。
+            Enemy = new() { Hand = [branch, .. enemyFillers], BagComposition = [ManaColor.Yellow, ManaColor.Red, ManaColor.Yellow] },
+            Random = random,
+        }.Build();
+        Play(battle, parry, ManaColor.Blue);
+        battle.EndTurn([]);
+
+        Assert.Equal(CardKind.Support, branch.Kind);
+        Play(battle, branch, ManaColor.Yellow, ManaColor.Red);
+
+        // 分岐術（任意枠が赤）は8ダメージ。受け流しのバリア3が3を吸収し、5がHPへ。監視は追加抽選の権利に引き継ぐ。
+        Assert.Equal(CombatTestSupport.Hp - 5, battle.Hero.Hp);
+        Assert.Equal(["parry_extra_draw"], battle.Hero.PendingEffects.Select(e => e.Key.Value));
+
+        var callsBefore = random.Calls;
+        battle.EndTurn([]);
+
+        Assert.Equal(DrawCount + 1, random.Calls - callsBefore);
+        Assert.Equal(DrawCount + 1, DrawnThisTurn(battle.Hero));
+        Assert.Empty(battle.Hero.PendingEffects);
+    }
+
     [Fact]
     public void 吸収した量が0なら追加で引かない()
     {

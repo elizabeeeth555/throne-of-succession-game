@@ -182,8 +182,22 @@ public sealed class Combatant
         return true;
     }
 
-    /// <summary>待機効果を取り除く。付いていなければ何もしない。</summary>
-    internal void RemovePendingEffect(PendingEffect effect) => _pendingEffects.Remove(effect);
+    /// <summary>この待機効果（同じ参照）が付いているか。</summary>
+    /// <remarks>
+    /// 待機効果は値で比べられる record なので、値の等価で探すと、消費して付け直した同じキー・同じ値の別の効果と取り違える。
+    /// 1つ1つの効果は参照で区別する。
+    /// </remarks>
+    internal bool ContainsPendingEffect(PendingEffect effect) => _pendingEffects.Exists(e => ReferenceEquals(e, effect));
+
+    /// <summary>この待機効果（同じ参照）を取り除く。付いていなければ何もしない。値が等しい別の効果は取り除かない。</summary>
+    internal void RemovePendingEffect(PendingEffect effect)
+    {
+        var index = _pendingEffects.FindIndex(e => ReferenceEquals(e, effect));
+        if (index >= 0)
+        {
+            _pendingEffects.RemoveAt(index);
+        }
+    }
 
     /// <summary>条件に合う待機効果をすべて取り除く。</summary>
     internal void RemovePendingEffects(Predicate<PendingEffect> match) => _pendingEffects.RemoveAll(match);

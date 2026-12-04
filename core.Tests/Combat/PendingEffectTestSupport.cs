@@ -47,6 +47,16 @@ internal sealed record TurnStartPending(string KeyValue, Action<PendingEffectCon
     public override void OnOwnerTurnStarted(PendingEffectContext effectContext) => React(effectContext);
 }
 
+/// <summary>持ち主の自ターン開始で自分を消費し、同じキー・同じ値の待機効果（自分の複製）を付け直す。</summary>
+internal sealed record ReattachingPending(string KeyValue) : TestPending(KeyValue)
+{
+    public override void OnOwnerTurnStarted(PendingEffectContext effectContext)
+    {
+        effectContext.Consume();
+        effectContext.AddPendingEffect(this with { });
+    }
+}
+
 /// <summary>
 /// 待機効果を付けるテスト用の効果。宣言したキー・即時効果の有無に従い、即時効果（バリア）を解決してから待機効果を付ける。
 /// </summary>

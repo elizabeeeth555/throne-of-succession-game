@@ -309,7 +309,7 @@ public sealed class Battle
     internal bool TryAddPendingEffect(Side owner, PendingEffect effect) =>
         Get(owner).TryAddPendingEffect(effect with { AddedInPlay = _playSerial });
 
-    /// <summary>待機効果を取り除く。</summary>
+    /// <summary>この待機効果（同じ参照）を取り除く。</summary>
     internal void RemovePendingEffect(Side owner, PendingEffect effect) => Get(owner).RemovePendingEffect(effect);
 
     /// <summary>
@@ -500,7 +500,7 @@ public sealed class Battle
     /// </summary>
     private void RunHook(Side owner, PendingEffect effect, Action<PendingEffectContext> hook)
     {
-        if (IsOver || !Get(owner).PendingEffects.Contains(effect))
+        if (IsOver || !Get(owner).ContainsPendingEffect(effect))
         {
             return;
         }

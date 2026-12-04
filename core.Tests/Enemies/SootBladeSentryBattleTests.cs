@@ -126,10 +126,7 @@ public class SootBladeSentryBattleTests
         return $"{battle.Winner}:{string.Join(",", log)}";
     }
 
-    /// <summary>
-    /// 英雄の操作を1つ進める。使える最初のカードを色枠を先に満たす支払いで使い、なければ未使用の当ターン抽選分を前から保存して自ターンを終える。
-    /// 基本補助のように、同名の待機効果が残っていて使えないカードは飛ばす（M4-BAT-004）。
-    /// </summary>
+    /// <summary>英雄の操作を1つ進める。使える最初のカードを色枠を先に満たす支払いで使い、なければ未使用の当ターン抽選分を前から保存して自ターンを終える。</summary>
     private static void HeroStep(Battle battle)
     {
         var hero = battle.Hero;
@@ -141,9 +138,11 @@ public class SootBladeSentryBattleTests
             }
 
             var payment = FindPayment(hero.AvailableMana, card.Cost);
-            if (payment is not null && battle.CanPlay(new PlayRequest(card.Key, payment)))
+            if (payment is not null)
             {
-                battle.Play(new PlayRequest(card.Key, payment));
+                var request = new PlayRequest(card.Key, payment);
+                Assert.True(battle.CanPlay(request));
+                battle.Play(request);
                 return;
             }
         }
