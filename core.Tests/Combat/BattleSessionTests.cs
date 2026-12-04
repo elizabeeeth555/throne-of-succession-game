@@ -101,6 +101,22 @@ public class BattleSessionTests
     }
 
     [Fact]
+    public void 敵の手番に敵の合法な使用を渡しても何もせずfalse()
+    {
+        var session = Create();
+        Assert.True(session.TryEndHeroTurn([]));
+        // 敵の手番では、敵の固有行動の要求は戦闘として合法なので、手番の確かめがなければ解決されてしまう。
+        var option = PaymentOptions.For(session.Battle, EnemyRedDamage6.Id)[0];
+        var before = CombatTestSupport.Snapshot(session.Battle);
+        var logCount = session.Log.Count;
+
+        Assert.False(session.TryPlayHero(new(EnemyRedDamage6.Id, option.Payment)));
+
+        Assert.Equal(before, CombatTestSupport.Snapshot(session.Battle));
+        Assert.Equal(logCount, session.Log.Count);
+    }
+
+    [Fact]
     public void 英雄が自ターンを終えると保存したマナと敵のターン開始を記録する()
     {
         var session = Create();
