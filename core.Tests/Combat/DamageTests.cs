@@ -181,4 +181,31 @@ public class DamageTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new DamageContext((Side)99, null, DamageOrigin.Direct, DamageMitigation.Normal, piercing: 0));
     }
+
+    // 直接攻撃は、カード本体・固有行動の本体からの直接ダメージ。種類（攻撃／防御／補助）には関わらず、種類は文脈の CardKind で別に見る。
+    [Theory]
+    [InlineData(CardKind.Attack)]
+    [InlineData(CardKind.Support)]
+    public void カード本体と固有行動の本体からの直接ダメージは直接攻撃(CardKind kind)
+    {
+        var definition = new CardDefinition(new("test_direct_attack"), "直接攻撃", kind, CardStyle.Common, [CostSlot.Red], new DamageAndBarrierEffect(1, 0));
+        var card = new CardInstance(new(1), definition, isUpgraded: false);
+        var action = new EnemyAction(new EnemyActionId("test_enemy.direct_attack"), kind, [CostSlot.Red], new DamageAndBarrierEffect(1, 0));
+
+        Assert.True(new DamageContext(Side.Hero, card, DamageOrigin.Direct, DamageMitigation.Normal, piercing: 0).IsDirectAttack);
+        Assert.True(new DamageContext(Side.Enemy, action, DamageOrigin.Direct, DamageMitigation.Normal, piercing: 0).IsDirectAttack);
+    }
+
+    [Fact]
+    public void 独立のダメージと使ったものによらない直接ダメージは直接攻撃ではない()
+    {
+        var card = new CardInstance(new(1), TestCards.Red1Damage6Definition, isUpgraded: false);
+
+        var independent = new DamageContext(Side.Hero, card, DamageOrigin.Independent, DamageMitigation.Normal, piercing: 0);
+        var withoutPlayable = new DamageContext(Side.Hero, sourcePlayable: null, DamageOrigin.Direct, DamageMitigation.Normal, piercing: 0);
+
+        Assert.False(independent.IsDirectAttack);
+        Assert.True(withoutPlayable.IsDirect);
+        Assert.False(withoutPlayable.IsDirectAttack);
+    }
 }

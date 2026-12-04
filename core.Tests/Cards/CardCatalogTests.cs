@@ -18,6 +18,27 @@ public class CardCatalogTests
         { "power_strike", "強撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red, CostSlot.Any], 9, 12, 0, 0 },
     };
 
+    // 数値だけではないカード（M4-CARD-001、SPEC 23d66fb0f89f83eaca378e779b5107bbb8d8d739）。効果の値は各カードのテストで確かめる。
+    public static TheoryData<string, string, CardKind, CardStyle, CostSlot[]> EffectCardTable { get; } = new()
+    {
+        { "basic_support", "基本補助", CardKind.Support, CardStyle.Common, [CostSlot.Yellow] },
+        { "parry", "受け流し", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue] },
+        { "branch_art", "分岐術", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any] },
+    };
+
+    [Theory]
+    [MemberData(nameof(EffectCardTable))]
+    public void 数値だけではないカードの種類IDと名前と種類と流派とコストがSPECどおり(string id, string name, CardKind kind, CardStyle style, CostSlot[] cost)
+    {
+        var definition = CardCatalog.Get(new CardId(id));
+
+        Assert.Equal(id, definition.Id.Value);
+        Assert.Equal(name, definition.Name);
+        Assert.Equal(kind, definition.Kind);
+        Assert.Equal(style, definition.Style);
+        Assert.Equal(cost, definition.Cost);
+    }
+
     [Theory]
     [MemberData(nameof(SpecTable))]
     public void 定義の種類IDと名前と種類と流派とコストと通常値と強化後の値がSPECどおり(
@@ -86,9 +107,9 @@ public class CardCatalogTests
     }
 
     [Fact]
-    public void カタログには対象の6種だけがあり種類IDは重複しない()
+    public void カタログには対象のカードだけがあり種類IDは重複しない()
     {
-        var expected = SpecTable.Select(row => (string)row[0]).Order();
+        var expected = SpecTable.Select(row => (string)row[0]).Concat(EffectCardTable.Select(row => (string)row[0])).Order();
 
         Assert.Equal(expected, CardCatalog.All.Select(d => d.Id.Value).Order());
         Assert.Equal(CardCatalog.All.Count, CardCatalog.All.Select(d => d.Id).Distinct().Count());

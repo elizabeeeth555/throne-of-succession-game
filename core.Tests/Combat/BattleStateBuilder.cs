@@ -57,6 +57,9 @@ internal sealed record CombatantState
     /// <summary>袋に残っている中身。null なら補充用構成と同じ（詰め直した直後）。</summary>
     public IReadOnlyList<ManaColor>? BagContents { get; init; }
 
+    /// <summary>付いている待機効果。</summary>
+    public IReadOnlyList<PendingEffect> PendingEffects { get; init; } = [];
+
     internal Combatant Build(ref int nextId)
     {
         var available = new List<Mana>();
@@ -83,6 +86,7 @@ internal sealed record CombatantState
             available,
             pool,
             Used,
-            BagContents ?? BagComposition);
+            BagContents ?? BagComposition,
+            PendingEffects);
     }
 }

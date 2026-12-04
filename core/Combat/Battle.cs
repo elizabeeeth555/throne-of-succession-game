@@ -27,7 +27,7 @@ internal enum ResolutionStage
 }
 
 /// <summary>
-/// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・解決順の段・勝敗判定・候補の提示と確定・ターン内の履歴）。
+/// 戦闘の共通土台（1対1・交互ターン・マナ袋・支払い・マナプール・解決順の段・勝敗判定・候補の提示と確定・ターン内の履歴・待機効果の期限とフックの呼び出し）。
 /// 具体的なカード・敵は持たず、呼び出し側から渡されたものを解決する。ダメージの計算と適用は <see cref="DamageResolver"/> が行う。
 /// 英雄・敵どちらの操作も、手番の陣営に対する同じ操作として呼び出す。手札のカードも固有行動も同じ操作（<see cref="Play"/>）で使う。
 /// 抽選数・プール上限・使えるものは陣営ごとの値（<see cref="CombatantSetup"/>）に従う。
@@ -42,6 +42,11 @@ public sealed class Battle
     private readonly Random _random;
     private int _nextManaId = 1;
 
+    // カード・固有行動の使用の通し番号と、その使用を解決中か。待機効果を付けた使用を覚えておき、その使用自身には反応させない
+    // （PendingEffect.AddedInPlay。「次のカード」は付けたカードを含まない）。
+    private int _playSerial;
+    private bool _isResolvingPlay;
+
     /// <summary>戦闘を開始し、先手の英雄の自ターンを始める（マナを引く）。</summary>
     public Battle(CombatantSetup hero, CombatantSetup enemy, Random random)
     {
@@ -51,7 +56,7 @@ public sealed class Battle
         _random = random;
 
         ActiveSide = Side.Hero;
-        StartTurn(Hero);
+        StartTurn(Side.Hero);
     }
 
     /// <summary>
@@ -124,7 +129,7 @@ public sealed class Battle
 
     /// <summary>
     /// ダメージ1件を適用し、勝敗を判定して決着しなかったときに、文脈・結果・受けた陣営を通知する（受けたダメージに反応する効果の呼び出し口）。
-    /// 受け取る側（待機効果・敵の特性）のインターフェースは、それぞれの仕組みを入れるときに決める。
+    /// 待機効果はこの後に <see cref="PendingEffect.OnDamageTaken"/> で受け取る。敵の特性の受け取り方は、その仕組みを入れるときに決める。
     /// </summary>
     internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
 
@@ -175,27 +180,17 @@ public sealed class Battle
         }
 
         ConfirmCandidates(usage);
-
-        // 解決順の段（M4-BAT-004）。どの段でも、勝敗が決まった時点で以降の段に進まない。
-        // 勝敗はダメージを適用するたびに判定するので、効果が例外で抜けた場合も、それまでに適用したダメージで決まっている。
-        // 決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
-        EnterStage(ResolutionStage.Payment);
-        usage.User.Pay(usage.Used, usage.Paid);
-
-        if (!TryEnterStage(ResolutionStage.CardBody))
+        _playSerial++;
+        _isResolvingPlay = true;
+        try
         {
-            return usage.Paid;
+            ResolveStages(usage);
+        }
+        finally
+        {
+            _isResolvingPlay = false;
         }
 
-        ResolveBody(usage);
-
-        // 強化マナ（支払い順）・カード使用後の誘発・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
-        if (!TryEnterStage(ResolutionStage.EnhancedMana) || !TryEnterStage(ResolutionStage.AfterPlayTriggers))
-        {
-            return usage.Paid;
-        }
-
-        TryEnterStage(ResolutionStage.Inscriptions);
         return usage.Paid;
     }
 
@@ -237,8 +232,10 @@ public sealed class Battle
         }
 
         active.EndTurn(saved);
+        // 相手の待機効果のうち、直後の相手ターン（今終えた自ターン）の終了が期限のものを失効させる。
+        Opponent.RemovePendingEffects(e => e.Expiry == PendingEffectExpiry.NextOpponentTurnEnd);
         ActiveSide = Other(ActiveSide);
-        StartTurn(Active);
+        StartTurn(ActiveSide);
     }
 
     /// <summary>
@@ -248,20 +245,24 @@ public sealed class Battle
     /// <param name="target">受ける陣営。</param>
     /// <param name="amount">基礎値。</param>
     /// <param name="context">ダメージの文脈。</param>
-    /// <param name="recordAsBodyDamage">本体の直接ダメージとして、与えた陣営のターン内の履歴に記録するか。</param>
+    /// <param name="body">ダメージを出したカード・固有行動の本体の使用。本体によらないダメージでは null。</param>
     /// <exception cref="InvalidOperationException">決着後に呼んだ場合。</exception>
-    internal DamageResult ApplyDamage(Side target, int amount, DamageContext context, bool recordAsBodyDamage = false)
+    internal DamageResult ApplyDamage(Side target, int amount, DamageContext context, Usage? body = null)
     {
         if (IsOver)
         {
             throw new InvalidOperationException("戦闘は決着しています。");
         }
 
-        var result = DamageResolver.Apply(Get(target), amount, context);
+        // 与える側の待機効果の修正は加算の段に入り、消費するものは適用した直後に取り除く。
+        var modification = CollectModifications(context.Source, new OutgoingValue(OutgoingValueKind.Damage, amount, body, context));
+        var result = DamageResolver.Apply(Get(target), amount, context, modification.Addition);
+        RemovePendingEffects(context.Source, modification.Consumed);
         Winner = DecideWinner(Hero.Hp, Enemy.Hp);
 
         // 履歴には決着した場合も記録する。通知の受け手が例外で抜けても、適用したダメージが履歴から漏れないよう、通知より先に記録する。
-        if (recordAsBodyDamage)
+        // 記録するのは本体の直接ダメージだけ（M4-INS-001「連斬」）。
+        if (body is not null && context.IsDirect)
         {
             Get(context.Source).TurnRecord.AddBodyDamage(result);
         }
@@ -272,10 +273,44 @@ public sealed class Battle
         if (!IsOver)
         {
             DamageTaken?.Invoke(context, result, target);
+            NotifyDamageTaken(target, context, result);
         }
 
         return result;
     }
+
+    /// <summary>陣営がバリアを得る。得た量はターン内の履歴の合計にも足す。</summary>
+    /// <param name="side">得る陣営。</param>
+    /// <param name="amount">基礎値。</param>
+    /// <param name="body">バリアを出したカード・固有行動の本体の使用。本体によらないバリアでは null。</param>
+    internal void GainBarrier(Side side, int amount, Usage? body)
+    {
+        var modification = CollectModifications(side, new OutgoingValue(OutgoingValueKind.Barrier, amount, body, Damage: null));
+        var gained = amount + modification.Addition;
+        var combatant = Get(side);
+        combatant.GainBarrier(gained);
+        combatant.TurnRecord.AddBarrierGained(gained);
+        RemovePendingEffects(side, modification.Consumed);
+    }
+
+    /// <summary>手番の陣営が袋から1個追加で引き、当ターン抽選分として使えるマナに加える。</summary>
+    /// <exception cref="InvalidOperationException">手番でない陣営を指定した場合（使えるマナは自ターン中だけ持つ）。</exception>
+    internal void DrawMana(Side side)
+    {
+        if (side != ActiveSide)
+        {
+            throw new InvalidOperationException("追加で引けるのは手番の陣営だけです。");
+        }
+
+        Active.AddDrawnMana(DrawOne(Active));
+    }
+
+    /// <summary>待機効果を付ける。同じキーの待機効果が付いていれば付けずに false を返す。</summary>
+    internal bool TryAddPendingEffect(Side owner, PendingEffect effect) =>
+        Get(owner).TryAddPendingEffect(effect with { AddedInPlay = _playSerial });
+
+    /// <summary>この待機効果（同じ参照）を取り除く。</summary>
+    internal void RemovePendingEffect(Side owner, PendingEffect effect) => Get(owner).RemovePendingEffect(effect);
 
     /// <summary>
     /// 両陣営のHPから勝者を決める。英雄のHPが0なら、敵のHPも0（相打ち）でも英雄の敗北（M4-RUN-003）。
@@ -352,6 +387,33 @@ public sealed class Battle
         }
     }
 
+    /// <summary>
+    /// 解決順の段（M4-BAT-004）。どの段でも、勝敗が決まった時点で以降の段に進まない。
+    /// 勝敗はダメージを適用するたびに判定するので、効果が例外で抜けた場合も、それまでに適用したダメージで決まっている。
+    /// 決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
+    /// </summary>
+    private void ResolveStages(Usage usage)
+    {
+        EnterStage(ResolutionStage.Payment);
+        usage.User.Pay(usage.Used, usage.Paid);
+
+        if (!TryEnterStage(ResolutionStage.CardBody))
+        {
+            return;
+        }
+
+        ResolveBody(usage);
+        ConsumeByPlay(usage);
+
+        // 強化マナ（支払い順）・カード使用後の誘発・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
+        if (!TryEnterStage(ResolutionStage.EnhancedMana) || !TryEnterStage(ResolutionStage.AfterPlayTriggers))
+        {
+            return;
+        }
+
+        TryEnterStage(ResolutionStage.Inscriptions);
+    }
+
     private void ResolveBody(Usage usage)
     {
         var context = new EffectContext(this, usage);
@@ -366,14 +428,119 @@ public sealed class Battle
         }
     }
 
-    private void StartTurn(Combatant combatant)
+    /// <summary>本体を解決し終えた使用で消費する、使う陣営の待機効果を取り除く（基本補助の「次のカード1枚で消費」など）。決着していれば何もしない。</summary>
+    private void ConsumeByPlay(Usage usage)
     {
+        if (IsOver)
+        {
+            return;
+        }
+
+        var user = usage.User;
+        foreach (var effect in ReactingPendingEffects(user))
+        {
+            if (effect.IsConsumedBy(usage))
+            {
+                user.RemovePendingEffect(effect);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 陣営の待機効果のうち、今反応させるものを付けた順に写して返す（フックの途中で一覧が変わっても順番に回せるように）。
+    /// 使用の解決中なら、その使用で付いたものを除く。
+    /// </summary>
+    private PendingEffect[] ReactingPendingEffects(Combatant owner) =>
+        [.. owner.PendingEffects.Where(e => !_isResolvingPlay || e.AddedInPlay != _playSerial)];
+
+    /// <summary>陣営が出す値1件への、待機効果の修正（加算の合計）と、この値で消費する待機効果を集める。状態は変えない。</summary>
+    /// <exception cref="InvalidOperationException">待機効果が負の加算を返した場合。</exception>
+    private (int Addition, PendingEffect[] Consumed) CollectModifications(Side owner, OutgoingValue value)
+    {
+        var addition = 0;
+        var consumed = new List<PendingEffect>();
+        foreach (var effect in ReactingPendingEffects(Get(owner)))
+        {
+            var modification = effect.ModifyOutgoing(value);
+            if (modification.Addition < 0)
+            {
+                throw new InvalidOperationException($"待機効果 {effect.Key} が負の加算を返しました。");
+            }
+
+            addition += modification.Addition;
+            if (modification.Consume)
+            {
+                consumed.Add(effect);
+            }
+        }
+
+        return (addition, [.. consumed]);
+    }
+
+    private void RemovePendingEffects(Side owner, IReadOnlyList<PendingEffect> effects)
+    {
+        foreach (var effect in effects)
+        {
+            RemovePendingEffect(owner, effect);
+        }
+    }
+
+    /// <summary>受けた陣営の待機効果に、決着しなかったダメージを通知する。途中で決着したら、残りには通知しない。</summary>
+    private void NotifyDamageTaken(Side target, DamageContext context, DamageResult result)
+    {
+        foreach (var effect in ReactingPendingEffects(Get(target)))
+        {
+            RunHook(target, effect, hookContext => effect.OnDamageTaken(context, result, hookContext));
+        }
+    }
+
+    /// <summary>
+    /// 待機効果のフックを1つ呼ぶ。決着後や、先に呼んだフックで取り除かれた待機効果には呼ばない。
+    /// フックの間だけ有効な操作（<see cref="PendingEffectContext"/>）を渡し、例外で抜けた場合も含めて終わったら無効にする。
+    /// </summary>
+    private void RunHook(Side owner, PendingEffect effect, Action<PendingEffectContext> hook)
+    {
+        if (IsOver || !Get(owner).ContainsPendingEffect(effect))
+        {
+            return;
+        }
+
+        var context = new PendingEffectContext(this, owner, effect);
+        try
+        {
+            hook(context);
+        }
+        finally
+        {
+            context.Close();
+        }
+    }
+
+    /// <summary>
+    /// 自ターン開始の処理：通常の抽選 → 待機効果の自ターン開始のフック（追加抽選など）→ 次の自ターン開始が期限の待機効果の失効。
+    /// 乱数は通常の抽選、フックの中の抽選の順に消費する。
+    /// </summary>
+    private void StartTurn(Side side)
+    {
+        var combatant = Get(side);
         var drawn = new List<Mana>(combatant.DrawCount);
         for (var i = 0; i < combatant.DrawCount; i++)
         {
-            drawn.Add(new Mana(new ManaId(_nextManaId++), combatant.Bag.Draw(_random), IsCarried: false));
+            drawn.Add(DrawOne(combatant));
         }
 
         combatant.StartTurn(drawn);
+
+        // 失効させるのは自ターン開始の時点で付いていたものだけ（フックで新たに付いたものは、その次の自ターン開始まで残す）。
+        var expiring = combatant.PendingEffects.Where(e => e.Expiry == PendingEffectExpiry.OwnerNextTurnStart).ToArray();
+        foreach (var effect in ReactingPendingEffects(combatant))
+        {
+            RunHook(side, effect, hookContext => effect.OnOwnerTurnStarted(hookContext));
+        }
+
+        RemovePendingEffects(side, expiring);
     }
+
+    /// <summary>陣営の袋から1個引き、当ターン抽選分の実マナにする。</summary>
+    private Mana DrawOne(Combatant combatant) => new(new ManaId(_nextManaId++), combatant.Bag.Draw(_random), IsCarried: false);
 }
