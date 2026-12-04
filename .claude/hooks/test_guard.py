@@ -46,7 +46,13 @@ BASE = [
     ("gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc", ASK),
     ("gh api -X PUT repos/o/r/contents/a.md?branch=main", ASK),
     ("gh api repos/o/r/pulls/7", PASS),
-    ("gh api repos/o/r/git/refs/heads/main", ASK),
+    ("gh api repos/o/r/git/refs/heads/main", PASS),  # 読み取り（GET）は通す
+    ("gh api --method GET repos/o/r/git/refs/heads/main", PASS),
+    ("gh api repos/o/r/pulls/7/merge", PASS),  # マージ済みかの確認（GET）
+    ("gh api repos/o/r/contents/a.md?ref=main", PASS),
+    ("gh api repos/o/r/pulls/7/merge -X PUT -f sha=abc", ASK),
+    ("gh api repos/o/r/git/refs/heads/main -f sha=abc", ASK),  # メソッド省略でも本文ありは書き込み
+    ("gh api repos/o/r/contents/a.md -f branch=main -f message=x -f content=eA==", ASK),
     ("gh pr merge 7", ASK),
     ("git fetch origin main && git push origin feature", PASS),
     ("git add . && git commit -m x && git push origin main", ASK),
