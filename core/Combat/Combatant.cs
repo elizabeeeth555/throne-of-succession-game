@@ -24,6 +24,7 @@ public sealed class Combatant
     private readonly HashSet<PlayableId> _used = [];
     private readonly List<Mana> _availableMana = [];
     private readonly List<Mana> _pool = [];
+    private readonly List<PendingEffect> _pendingEffects = [];
 
     internal Combatant(CombatantSetup setup)
     {
@@ -51,6 +52,7 @@ public sealed class Combatant
         Bag = new ManaBag(setup.BagComposition);
         AvailableMana = _availableMana.AsReadOnly();
         Pool = _pool.AsReadOnly();
+        PendingEffects = _pendingEffects.AsReadOnly();
     }
 
     /// <summary>
@@ -64,6 +66,7 @@ public sealed class Combatant
     /// <param name="pool">次の自ターン開始を待っている保存マナ。</param>
     /// <param name="used">この自ターンに使ったもの。</param>
     /// <param name="bagContents">袋に残っている中身。</param>
+    /// <param name="pendingEffects">付いている待機効果。null なら付いていない。</param>
     internal Combatant(
         CombatantSetup setup,
         int hp,
@@ -71,7 +74,8 @@ public sealed class Combatant
         IEnumerable<Mana> availableMana,
         IEnumerable<Mana> pool,
         IEnumerable<PlayableId> used,
-        IEnumerable<ManaColor> bagContents)
+        IEnumerable<ManaColor> bagContents,
+        IEnumerable<PendingEffect>? pendingEffects = null)
         : this(setup)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(hp);
@@ -101,6 +105,14 @@ public sealed class Combatant
         }
 
         Bag = new ManaBag(setup.BagComposition, bagContents);
+        foreach (var effect in pendingEffects ?? [])
+        {
+            ArgumentNullException.ThrowIfNull(effect, nameof(pendingEffects));
+            if (!TryAddPendingEffect(effect))
+            {
+                throw new ArgumentException($"同じキーの待機効果 {effect.Key} が複数あります。", nameof(pendingEffects));
+            }
+        }
     }
 
     /// <summary>残りHP。0未満にはならない。</summary>
@@ -125,8 +137,14 @@ public sealed class Combatant
     /// <summary>自ターン終了時に保存し、次の自ターン開始を待っているマナ。</summary>
     public IReadOnlyList<Mana> Pool { get; }
 
+    /// <summary>付いている待機効果（付けた順）。同じキーのものは1つだけ。</summary>
+    public IReadOnlyList<PendingEffect> PendingEffects { get; }
+
     /// <summary>直近の自ターンの履歴。次の自ターン開始で消す。</summary>
     public TurnRecord TurnRecord { get; } = new();
+
+    /// <summary>このキーの待機効果が付いているか。</summary>
+    public bool HasPendingEffect(PendingEffectKey key) => _pendingEffects.Exists(e => e.Key == key);
 
     /// <summary>使えるもののうち、この値が指すもの。なければ null。</summary>
     public Playable? FindPlayable(PlayableId id) => Playables.FirstOrDefault(p => p.Key == id);
@@ -148,6 +166,27 @@ public sealed class Combatant
         _pool.Clear();
         _availableMana.AddRange(drawn);
     }
+
+    /// <summary>自ターン中に効果で追加で引いたマナを、当ターン抽選分として使えるマナに加える。</summary>
+    internal void AddDrawnMana(Mana mana) => _availableMana.Add(mana);
+
+    /// <summary>待機効果を付ける。同じキーの待機効果が付いていれば付けずに false を返す。</summary>
+    internal bool TryAddPendingEffect(PendingEffect effect)
+    {
+        if (HasPendingEffect(effect.Key))
+        {
+            return false;
+        }
+
+        _pendingEffects.Add(effect);
+        return true;
+    }
+
+    /// <summary>待機効果を取り除く。付いていなければ何もしない。</summary>
+    internal void RemovePendingEffect(PendingEffect effect) => _pendingEffects.Remove(effect);
+
+    /// <summary>条件に合う待機効果をすべて取り除く。</summary>
+    internal void RemovePendingEffects(Predicate<PendingEffect> match) => _pendingEffects.RemoveAll(match);
 
     /// <summary>自ターン終了の処理。選んだ当ターン抽選分だけをプールに残し、ほかは消滅させる。</summary>
     internal void EndTurn(IEnumerable<Mana> saved)

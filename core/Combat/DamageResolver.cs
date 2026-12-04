@@ -12,16 +12,21 @@ internal static class DamageResolver
     /// <param name="target">受ける陣営。</param>
     /// <param name="baseAmount">効果が確定した基礎値。</param>
     /// <param name="context">ダメージの文脈。</param>
-    public static DamageResult Calculate(Combatant target, int baseAmount, DamageContext context)
+    /// <param name="addition">与える側の待機効果による、加算の段で足す量の合計（<see cref="PendingEffect.ModifyOutgoing"/>）。</param>
+    public static DamageResult Calculate(Combatant target, int baseAmount, DamageContext context, int addition = 0)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentOutOfRangeException.ThrowIfNegative(baseAmount);
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentOutOfRangeException.ThrowIfNegative(addition);
 
         // 基礎値：カード固有の値は効果が確定して渡す。
         var amount = baseAmount;
 
-        // 倍率（切り捨て）→ 加算：出すダメージを修正する効果を入れるときに、この順でここに置く。今は修正しない。
+        // 倍率（切り捨て）：倍率で修正する効果を入れるときに、加算より前のここに置く。今は倍率で修正する効果がない。
+
+        // 加算：別名の効果は併用でき、合計を足す（M4-BAT-004）。
+        amount += addition;
 
         // 無効化：受けるダメージを無効にする効果を入れるときに、ここに置く。今は無効化しない。
         var nullified = 0;
@@ -38,9 +43,9 @@ internal static class DamageResolver
     }
 
     /// <summary>ダメージ1件を計算して受ける陣営に適用し、結果を返す。</summary>
-    public static DamageResult Apply(Combatant target, int baseAmount, DamageContext context)
+    public static DamageResult Apply(Combatant target, int baseAmount, DamageContext context, int addition = 0)
     {
-        var result = Calculate(target, baseAmount, context);
+        var result = Calculate(target, baseAmount, context, addition);
         target.ApplyDamage(result);
         return result;
     }

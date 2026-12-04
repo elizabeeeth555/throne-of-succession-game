@@ -85,6 +85,13 @@ public sealed record DamageContext
     /// <summary>直接ダメージか（<see cref="DamageOrigin.Direct"/>）。</summary>
     public bool IsDirect => Origin == DamageOrigin.Direct;
 
+    /// <summary>
+    /// 直接攻撃か：使ったもの（カード本体・固有行動の本体）からの直接ダメージ。直接ダメージ（<see cref="IsDirect"/>）とは別の条件で、
+    /// 受け流し（M4-CARD-001「直接攻撃を1以上吸収」）など直接攻撃に反応する効果はこれを見る。爆弾・強化マナ・刻印などは含めない（M4-BAT-003）。
+    /// 実際に与えた効果の種類（攻撃／防御／補助）には関わらない。攻撃カードかどうかを見る効果は <see cref="CardKind"/> で別に判定する。
+    /// </summary>
+    public bool IsDirectAttack => IsDirect && SourcePlayable is not null;
+
     public DamageMitigation Mitigation { get; }
 
     public int Piercing { get; }

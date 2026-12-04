@@ -4,7 +4,7 @@ namespace ThroneOfSuccession.Core.Combat;
 
 /// <summary>
 /// カード・固有行動の使用の合法性の判定。状態も乱数も変えない。英雄と敵で同じ判定を使う。
-/// どれにも共通の判定と、効果ごとの判定（<see cref="ICardEffect.FindError"/>）の2層にする。
+/// どれにも共通の判定（同名の待機効果を含む）と、効果ごとの判定（<see cref="ICardEffect.FindError"/>）の2層にする。
 /// </summary>
 internal static class PlayLegality
 {
@@ -44,7 +44,12 @@ internal static class PlayLegality
             return false;
         }
 
-        usage = new Usage(battle, battle.ActiveSide, used, paid, request.Choice);
+        if (!TryCheckSameNamePendingEffect(battle.Active, used, out var canAttachPendingEffect, out error))
+        {
+            return false;
+        }
+
+        usage = new Usage(battle, battle.ActiveSide, used, paid, request.Choice) { CanAttachPendingEffect = canAttachPendingEffect };
         if (used.Effect is ICandidateEffect candidateEffect)
         {
             usage = usage with { Candidates = battle.PeekCandidates(candidateEffect, usage) };
@@ -122,6 +127,34 @@ internal static class PlayLegality
         // 効果が受け取った一覧をキャストで書き換えられないよう、読み取り専用のビューで渡す。
         paid = Array.AsReadOnly(mana);
         error = null;
+        return true;
+    }
+
+    /// <summary>
+    /// 同名の待機効果（M4-BAT-004）。使う陣営に、効果が宣言したキー（<see cref="IPendingEffectSource.PendingEffectKey"/>）の待機効果が残っている間は、
+    /// 待機効果だけのカードは使えない（合法な手に含めない）。即時効果も持つカードは使え、待機効果は付けない（追加・上書き・期限延長をしない）。
+    /// 2段目の待機効果は別のキーなので、ここでは数えない。
+    /// </summary>
+    private static bool TryCheckSameNamePendingEffect(
+        Combatant user,
+        Playable used,
+        out bool canAttachPendingEffect,
+        [NotNullWhen(false)] out string? error)
+    {
+        canAttachPendingEffect = true;
+        error = null;
+        if (used.Effect is not IPendingEffectSource source || !user.HasPendingEffect(source.PendingEffectKey))
+        {
+            return true;
+        }
+
+        if (!source.HasImmediateEffect)
+        {
+            error = $"同名の待機効果（{source.PendingEffectKey}）が残っている間は使えません。";
+            return false;
+        }
+
+        canAttachPendingEffect = false;
         return true;
     }
 

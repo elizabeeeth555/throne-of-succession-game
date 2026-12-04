@@ -86,74 +86,10 @@ public sealed record Usage
     /// 効果が提示した候補（<see cref="ICandidateEffect"/>）。選択はこの中から選ぶ。候補を出さないものでは空。
     /// </summary>
     public IReadOnlyList<CardCandidate> Candidates { get; init; } = [];
-}
-
-/// <summary>
-/// 効果の解決で状態を変えるための操作。<see cref="Battle"/> が解決のたびに用意し、効果はこれを通してだけ状態を変える。
-/// 有効なのは <see cref="ICardEffect.Resolve"/> の間だけ。効果が保持して後で使うと、勝敗の判定を通らずに状態が変わってしまうため、解決が終わったら無効にする。
-/// 解決の途中で勝敗が決まったら、以降の操作は状態を変えない（M4-BAT-004「勝敗が確定した時点で以降の処理をしない」）。
-/// </summary>
-public sealed class EffectContext
-{
-    private readonly Battle _battle;
-    private readonly Usage _usage;
-    private bool _isClosed;
-
-    internal EffectContext(Battle battle, Usage usage)
-    {
-        _battle = battle;
-        _usage = usage;
-    }
 
     /// <summary>
-    /// 使う陣営から相手にダメージを与える。勝敗はダメージを適用するたびに判定される。
-    /// 発生源の軸（直接か独立か）と軽減の軸（通常かバリア無視か）は別々に指定する。
-    /// 本体のダメージは直接で、普通は通常ダメージとしてバリアが先に吸収する（M4-BAT-001/003/004）。
-    /// 直接ダメージの結果は、使う陣営のターン内の履歴（<see cref="PlayRecord.BodyDamage"/>）に記録する。独立のダメージは記録しない。
+    /// 本体の解決で待機効果を付けられるか。同名の待機効果が残っている間は false で、即時効果だけを解決する（M4-BAT-004）。
+    /// 合法性の判定（<see cref="PlayLegality"/>）が、効果の宣言（<see cref="IPendingEffectSource"/>）と使う陣営の待機効果から決める。
     /// </summary>
-    /// <param name="amount">固有の基礎値。</param>
-    /// <param name="origin">直接か独立か。</param>
-    /// <param name="mitigation">軽減の種類。</param>
-    /// <param name="piercing">通常ダメージのうち、バリアに吸収されずにHPへ通す最大量（<see cref="DamageContext.Piercing"/>）。</param>
-    /// <returns>適用した結果。既に勝敗が決まっていて適用しなかった場合は、すべて0。</returns>
-    /// <exception cref="InvalidOperationException">解決が終わった後に呼んだ場合。</exception>
-    public DamageResult DealDamage(int amount, DamageOrigin origin, DamageMitigation mitigation, int piercing = 0)
-    {
-        ThrowIfClosed();
-        ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        var context = new DamageContext(_usage.UserSide, _usage.Used, origin, mitigation, piercing);
-        if (_battle.IsOver)
-        {
-            return default;
-        }
-
-        return _battle.ApplyDamage(Battle.Other(_usage.UserSide), amount, context, recordAsBodyDamage: origin == DamageOrigin.Direct);
-    }
-
-    /// <summary>使う陣営がバリアを得る。得た量はターン内の履歴の合計にも足す。既に勝敗が決まっていれば何もしない。</summary>
-    /// <exception cref="InvalidOperationException">解決が終わった後に呼んだ場合。</exception>
-    public void GainBarrier(int amount)
-    {
-        ThrowIfClosed();
-        ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        if (_battle.IsOver)
-        {
-            return;
-        }
-
-        var user = _usage.User;
-        user.GainBarrier(amount);
-        user.TurnRecord.AddBarrierGained(amount);
-    }
-
-    /// <summary>解決の終了時に呼び、以後の操作を拒否する。</summary>
-    internal void Close() => _isClosed = true;
-
-    private void ThrowIfClosed()
-    {
-        if (_isClosed)
-        {
-            throw new InvalidOperationException("効果の解決は終わっています。");
-        }
-    }
+    public bool CanAttachPendingEffect { get; internal init; } = true;
 }

@@ -26,9 +26,24 @@ public static class CardCatalog
     public static CardDefinition PowerStrike { get; } =
         Fixed("power_strike", "強撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red, CostSlot.Any], damage: (9, 12));
 
+    public static CardDefinition BasicSupport { get; } = new(
+        new CardId("basic_support"), "基本補助", CardKind.Support, CardStyle.Common, [CostSlot.Yellow],
+        new BasicSupportEffect(bonus: (2, 3)));
+
+    public static CardDefinition Parry { get; } = new(
+        new CardId("parry"), "受け流し", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue],
+        new ParryEffect(barrier: (3, 5)));
+
+    public static CardDefinition BranchArt { get; } = new(
+        new CardId("branch_art"), "分岐術", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any],
+        new BranchArtEffect(
+            red: new(Damage: (8, 11)),
+            blue: new(Barrier: (7, 10)),
+            yellow: new(Damage: (4, 6), Barrier: (3, 4), ExtraDraw: 1)));
+
     /// <summary>すべての定義。</summary>
     public static IReadOnlyList<CardDefinition> All { get; } =
-        Array.AsReadOnly(new[] { BasicAttack, BasicDefense, Slash, HeavyBlow, Ward, PowerStrike });
+        Array.AsReadOnly(new[] { BasicAttack, BasicDefense, BasicSupport, Slash, HeavyBlow, Ward, PowerStrike, Parry, BranchArt });
 
     private static readonly Dictionary<CardId, CardDefinition> ById = All.ToDictionary(d => d.Id);
 
