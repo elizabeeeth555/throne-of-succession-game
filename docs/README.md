@@ -5,9 +5,10 @@
 | 参照先 | 正本の役割 | 更新の目安 |
 |---|---|---|
 | [AGENTS](../AGENTS.md) | AI向けの読み始めと場面ごとに読むもの（共通の入口形式。値の再定義はしない） | 入口変更時 |
-| [WORKFLOW](WORKFLOW.md) | **完全共通**の権限（承認の正本）・再開とMEMO運用・記録の書式・Issue駆動8工程・Git保護 | 共通フロー改訂時 |
+| [WORKFLOW](WORKFLOW.md) | **完全共通**の核：権限（承認の正本）・レビューとマージ・状態の意味・再開の手順。付録（`workflow/`）：記録の書式・MEMO運用・Issue駆動8工程・Git保護・配布物の区別 | 共通フロー改訂時 |
 | [BOOTSTRAP](BOOTSTRAP.md) | **完全共通**の新規立ち上げ・既存repoへの導入の手順（その場面だけ読む） | 共通フロー改訂時 |
 | [CODING_STANDARDS](CODING_STANDARDS.md) | **完全共通**のコード品質規約 | 共通規約改訂時 |
+| [REVIEW_FORMAT](REVIEW_FORMAT.md) | **完全共通**のPRレビューコメントの書式 | レビュー運用の改訂時 |
 | [PROJECT](PROJECT.md) | **アプリ固有**の目的・環境・作業権限の値・MEMO基準ref・検証コマンド／共通ルールからの例外（Godot＋C#版の実装方針、相談の進め方を含む） | 設定や権限が変わった時 |
 | [SPEC](SPEC.md) | **アプリ固有**の採用済みゲーム仕様・対象スコープ・実装状態 | 仕様変更／実装完了時 |
 | `docs/features/*.md` | 独立した機能の仕様（必要時だけ追加） | 機能仕様の変更時 |
@@ -22,7 +23,7 @@
 
 **再開時：** 手順は[WORKFLOW「再開の手順」](WORKFLOW.md#再開の手順)。
 
-**単一正本：** 仕様・数値の置き場所、Issueに仕様本文を複写しないことなどは[WORKFLOW §4](WORKFLOW.md)が正本。
+**単一正本：** 仕様・数値の置き場所、Issueに仕様本文を複写しないことなどはWORKFLOW付録の[spec-issue](workflow/spec-issue.md)が正本。
 
 アプリ個別の初期化時にこの索引のリンク・実際の資料有無を点検する。存在しないfeaturesファイルは作らなくてよい。
 
@@ -30,4 +31,4 @@
 
 - **旧版を無条件に引き継がない**：旧版`roguelike-card-game`のルール・コード・素材は無条件に移植しない。新しいPoCの仮バランスを恒久仕様とは扱わない。
 - **採否を混ぜない**：採否の異なる案を混ぜない。過去のconfirmedを後のtentativeで勝手に置換しない。
-- **旧履歴の扱い**：`docs/status.md`と固定Inbox索引は使わない（[WORKFLOW §0](WORKFLOW.md)）。旧status・旧固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)・[`chore/decision-memo`の旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/21f4eb88090e7a91be7dee011079f2420235f572/docs/MEMO.md)は固定SHAで参照する過去の履歴として保護し、運用正本と混同しない。旧内容を現行仕様へ取り込まない。完了済みの旧ブランチは、必要な内容の引き継ぎとmainへのコミット履歴の包含を確認した上で、別承認により削除できる。過去の運用変更の経緯は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)・[PR #23](https://github.com/elizabeeeth555/throne-of-succession/pull/23)。
+- **旧履歴の扱い**：`docs/status.md`と固定Inbox索引は使わない（WORKFLOW付録の[maintenance](workflow/maintenance.md)）。旧status・旧固定Inbox [Issue #2](https://github.com/elizabeeeth555/throne-of-succession/issues/2)・[`chore/decision-memo`の旧MEMO](https://github.com/elizabeeeth555/throne-of-succession/blob/21f4eb88090e7a91be7dee011079f2420235f572/docs/MEMO.md)は固定SHAで参照する過去の履歴として保護し、運用正本と混同しない。旧内容を現行仕様へ取り込まない。完了済みの旧ブランチは、必要な内容の引き継ぎとmainへのコミット履歴の包含を確認した上で、別承認により削除できる。過去の運用変更の経緯は[Issue #21](https://github.com/elizabeeeth555/throne-of-succession/issues/21)・[PR #23](https://github.com/elizabeeeth555/throne-of-succession/pull/23)。

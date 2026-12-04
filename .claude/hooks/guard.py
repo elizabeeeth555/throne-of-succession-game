@@ -33,15 +33,24 @@ def decide_push(c):
     return None, ""
 
 
+def is_write(c):
+    """HTTPメソッドを推定する。明示がGET以外、または明示なしで本文（-f/-F/--input/-d等）を送るなら書き込み。"""
+    m = re.search(r"(?:-X\s*|--method[=\s]\s*|--request[=\s]\s*)([A-Za-z]+)", c)
+    if m:
+        return m.group(1).upper() != "GET"
+    return bool(re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input|-d|--data(?:-raw|-binary)?)(?=[\s=]|$)", c))
+
+
 def decide_api(c):
     if re.search(r"(-X\s*|--method[=\s]\s*|--request[=\s]\s*)DELETE\b", c, re.I) and "git/refs" in c:
         return "deny", "リモートブランチの削除は禁止"
     main_ref = re.search(r"git/refs/heads/(main|master)\b", c)
     if main_ref and re.search(r"\bforce[=:]\s*true\b", c, re.I):
         return "deny", "REST経由のmain強制更新は禁止"
-    if re.search(r"pulls/\d+/merge\b", c) or re.search(r"repos/[^/\s]+/[^/\s]+/merges\b", c) or "auto_merge" in c:
+    write = is_write(c)
+    if write and (re.search(r"pulls/\d+/merge\b", c) or re.search(r"repos/[^/\s]+/[^/\s]+/merges\b", c) or "auto_merge" in c):
         return "ask", "PRのマージ／mainへのREST経由マージ"
-    if main_ref or re.search(r"contents/.*branch=(main|master)\b", c):
+    if write and (main_ref or re.search(r"contents/.*branch=(main|master)\b", c)):
         return "ask", "REST経由のmain書き込み（マージと同じ扱い）"
     if (re.search(r"contents/", c) and re.search(r"(-X\s*|--method[=\s]\s*|--request[=\s]\s*)(PUT|DELETE)\b", c, re.I)
             and not re.search(r"branch=", c)):

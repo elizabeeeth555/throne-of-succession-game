@@ -14,14 +14,14 @@
   - 実際の接続：Vercel等が本repoに接続されているかは**未確認**。2026-12-01時点でPR #3のコミット（`ede94ba`）にVercelのコミットステータスはなかった（GitHub Actionsのチェックのみ）が、これは接続がないことの確認ではない。
 - 一括検証コマンド（`check`相当）：次の4つを順に実行する（CIの品質チェックも同じ内容）。`python3 .claude/hooks/test_guard.py`（Claude Code用ガードのテスト）／`dotnet format whitespace --folder --verify-no-changes --include core/ content/ core.Tests/ game/ --exclude core/obj/ content/obj/ core.Tests/obj/ game/.godot/`（C#の空白・インデントが`.editorconfig`に合っているかの検査。ビルド不要）／`dotnet test core.Tests/ThroneOfSuccession.Core.Tests.csproj`（コアと`content`のテスト）／`dotnet build game/ThroneOfSuccession.sln`（Godot本体なしでのgameのC#ビルド）。Godotのヘッドレス実行・書き出しはCIに含めない（[CODING_STANDARDS 7.4](CODING_STANDARDS.md)）。
 - 公開／自動デプロイの影響・承認済み例外：リポジトリはPrivate。本repoには自動デプロイ・公開連動の承認済み例外はない（実際の接続の有無は上の「外部サービス」のとおり未確認）。公開・デプロイ設定の追加・手動デプロイは別承認。旧Web版repoの既存Vercel連携による自動デプロイ例外（2026-11-19ユーザー承認）は旧repoに関するもので、本repoの現行手順ではない。
-- 導入状態：共通テンプレート（[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)）main `2a23a13`の共通ファイルを[Issue #57](https://github.com/elizabeeeth555/throne-of-succession/issues/57)の作業ブランチで導入。main反映の有無はmainの履歴・PRで確認する。共通規約の更新時は双方の差分を確認し、アプリ固有の例外はこのPROJECTに記す。
+- 導入状態：共通テンプレート（[`elizabeeeth555/ai-dev-template`](https://github.com/elizabeeeth555/ai-dev-template)）main `2863c91`の共通ファイルを反映（初回の導入は[Issue #57](https://github.com/elizabeeeth555/throne-of-succession/issues/57)、以降はテンプレート更新のPRで反映）。main反映の有無はmainの履歴・PRで確認する。共通規約の更新時は双方の差分を確認し、アプリ固有の例外はこのPROJECTに記す。
 
 ## 資料の設定
 
 - 確定仕様：`docs/SPEC.md`。独立した機能は`docs/features/*.md`（現在はなし。旧Web版のプレイ計測仕様は[旧repoの該当ファイル](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)）。対象スコープと実装済み／未実装を区別し、機能別仕様と二重定義しない。
 - 承認済み画面モック：[docs/mockups/m4/README.md](mockups/m4/README.md) を入口とする。承認済み最新版のみ同一パスへ差し替え、過去版はGit履歴へ。モックは画面配置・状態例の参照でありゲーム仕様はSPECを優先する。
 - 未決・次に決めること：`docs/MEMO.md`
-- **MEMOの基準参照ref：`main`**（進行中の作業メモは`memo/<work-item>`ブランチ。運用は[WORKFLOW「MEMOの運用」](WORKFLOW.md#memoの運用)）
+- **MEMOの基準参照ref：`main`**（進行中の作業メモは`memo/<work-item>`ブランチ。運用は[WORKFLOW付録「MEMOの運用」](workflow/memo.md#memoの運用)）
 - 長期目標：`docs/ROADMAP.md`
 - 実行作業：対象repoの[GitHub Issues](https://github.com/elizabeeeth555/throne-of-succession-game/issues)。実装差分・CI・マージ：PR・Actions・Git。
 - 旧status・旧固定Inbox・旧MEMOブランチなど旧履歴の扱い：[資料索引「王座固有の原則」](README.md#王座固有の原則)。
