@@ -54,6 +54,7 @@ public static class PaymentOptions
 
             // 使用済み・同名の待機効果・効果ごとの判定は、合法性の判定1か所に任せる。
             // 合法でない並びは記録済みの鍵に残るが、同じ鍵の並びは種類が同じなので、合法性も同じになる。
+            // 個体ごとの性質（強化・白など）を持つマナを入れたら、ManaKind にその性質を足すまで、この除き方は誤る。
             var payment = Array.AsReadOnly(assignment.Select(m => m.Id).ToArray());
             if (battle.CanPlay(new PlayRequest(playable, payment)))
             {

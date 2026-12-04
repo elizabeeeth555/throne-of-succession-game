@@ -101,7 +101,7 @@ public class EnemyTurnTests
     [Fact]
     public void 上限の値は32()
     {
-        // 衛兵は1自ターンに1回、今後の敵もマナの個数で1桁に収まる。上限は止まらない選び方の止め役なので余裕を持たせる（Issue #32 の構造の方針 7-6）。
+        // 衛兵は1自ターンに1回、今後の敵もマナの個数で1桁に収まる。上限は止まらない選び方の止め役なので余裕を持たせる。
         Assert.Equal(32, EnemyTurn.MaxPlaysPerTurn);
     }
 
