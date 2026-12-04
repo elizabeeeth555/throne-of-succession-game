@@ -158,7 +158,8 @@ internal static class PlayLegality
         return true;
     }
 
-    private static bool Satisfies(CostSlot slot, ManaColor color) => slot switch
+    /// <summary>この色の実マナ1個で、印字コストの1枠を満たせるか。</summary>
+    internal static bool Satisfies(CostSlot slot, ManaColor color) => slot switch
     {
         CostSlot.Any => true,
         CostSlot.Red => color == ManaColor.Red,
