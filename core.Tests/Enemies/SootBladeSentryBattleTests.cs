@@ -1,5 +1,6 @@
 using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Content.Enemies;
+using ThroneOfSuccession.Content.Heroes;
 using ThroneOfSuccession.Core.Combat;
 
 namespace ThroneOfSuccession.Core.Tests.Enemies;
@@ -9,41 +10,27 @@ public class SootBladeSentryBattleTests
 {
     private const int MaxSteps = 500;
 
-    /// <summary>流派ごとに初期デッキに加えるカード（M4-RUN-001：力は強撃、護は受け流し、技は分岐術）。</summary>
-    public static TheoryData<string> Styles { get; } = new() { "power_strike", "parry", "branch_art" };
+    /// <summary>英雄の流派と、その初期手札に加わる流派のカード（M4-RUN-001：力は強撃、護は受け流し、技は分岐術）。</summary>
+    public static TheoryData<CardStyle, string> Styles { get; } = new()
+    {
+        { CardStyle.Power, "power_strike" },
+        { CardStyle.Guard, "parry" },
+        { CardStyle.Technique, "branch_art" },
+    };
 
-    /// <summary>
-    /// 英雄の条件：HP40・袋は赤3青3黄3・抽選3・プール2（M4-RUN-001・M4-BAT-002）。
-    /// 手札は初期デッキ：基本攻撃2枚・基本防御1枚・基本補助1枚＋流派のカード1枚（M4-RUN-001）。
-    /// </summary>
-    private static CombatantSetup Hero(string styleCardId) =>
-        new(
-            40,
-            [
-                new CardInstance(new(1), CardCatalog.BasicAttack, isUpgraded: false),
-                new CardInstance(new(2), CardCatalog.BasicAttack, isUpgraded: false),
-                new CardInstance(new(3), CardCatalog.BasicDefense, isUpgraded: false),
-                new CardInstance(new(4), CardCatalog.BasicSupport, isUpgraded: false),
-                new CardInstance(new(5), CardCatalog.Get(new CardId(styleCardId)), isUpgraded: false),
-            ],
-            [
-                ManaColor.Red, ManaColor.Red, ManaColor.Red,
-                ManaColor.Blue, ManaColor.Blue, ManaColor.Blue,
-                ManaColor.Yellow, ManaColor.Yellow, ManaColor.Yellow,
-            ],
-            DrawCount: 3,
-            MaxPoolSize: 2);
+    /// <summary>英雄の条件：流派の初期手札と、英雄の値（HP40・袋は赤3青3黄3・抽選3・プール2）。</summary>
+    private static CombatantSetup Hero(CardStyle style) => HeroLoadout.CreateSetup(HeroLoadout.StarterHand(style));
 
     [Theory]
     [MemberData(nameof(Styles))]
-    public void 乱数の種を固定した英雄と衛兵の戦闘は決着まで進み衛兵は毎ターン合法な行動を使う(string styleCardId)
+    public void 乱数の種を固定した英雄と衛兵の戦闘は決着まで進み衛兵は毎ターン合法な行動を使う(CardStyle style, string styleCardId)
     {
         var sentry = EnemyCatalog.SootBladeSentry;
         var winners = new HashSet<Side>();
         var heroPlayed = new HashSet<CardId>();
         for (ulong seed = 1; seed <= 20; seed++)
         {
-            var battle = new Battle(Hero(styleCardId), sentry.Setup, new DeterministicRandom(seed));
+            var battle = new Battle(Hero(style), sentry.Setup, new DeterministicRandom(seed));
             var sentryTurns = 0;
 
             for (var step = 0; step < MaxSteps && !battle.IsOver; step++)
@@ -89,21 +76,23 @@ public class SootBladeSentryBattleTests
     }
 
     [Theory]
-    [MemberData(nameof(Styles))]
-    public void 同じ種の戦闘は同じ経過で決着する(string styleCardId)
+    [InlineData(CardStyle.Power)]
+    [InlineData(CardStyle.Guard)]
+    [InlineData(CardStyle.Technique)]
+    public void 同じ種の戦闘は同じ経過で決着する(CardStyle style)
     {
-        var first = Run(styleCardId, 7);
+        var first = Run(style, 7);
 
         // 決着していれば、結果の先頭に勝者が入る。
         Assert.Matches($"^({nameof(Side.Hero)}|{nameof(Side.Enemy)}):", first);
-        Assert.Equal(first, Run(styleCardId, 7));
+        Assert.Equal(first, Run(style, 7));
     }
 
     /// <summary>種を固定して決着まで進め、経過（各操作の後の両陣営のHP・バリア）と結果を文字列にする。</summary>
-    private static string Run(string styleCardId, ulong seed)
+    private static string Run(CardStyle style, ulong seed)
     {
         var sentry = EnemyCatalog.SootBladeSentry;
-        var battle = new Battle(Hero(styleCardId), sentry.Setup, new DeterministicRandom(seed));
+        var battle = new Battle(Hero(style), sentry.Setup, new DeterministicRandom(seed));
         var log = new List<string>();
         for (var step = 0; step < MaxSteps && !battle.IsOver; step++)
         {
