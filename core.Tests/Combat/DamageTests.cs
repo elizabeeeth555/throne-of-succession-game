@@ -143,7 +143,7 @@ public class DamageTests
         var context = new DamageContext(Side.Enemy, card, DamageOrigin.Independent, DamageMitigation.IgnoreBarrier, piercing: 0);
 
         Assert.Equal(Side.Enemy, context.Source);
-        Assert.Same(card, context.SourceCard);
+        Assert.Same(card, context.SourcePlayable);
         Assert.Equal(CardKind.Defense, context.CardKind);
         Assert.False(context.IsDirect);
         Assert.Equal(DamageMitigation.IgnoreBarrier, context.Mitigation);
@@ -152,7 +152,7 @@ public class DamageTests
     [Fact]
     public void カードによらないダメージの文脈はカードの種類を持たない()
     {
-        var context = new DamageContext(Side.Hero, sourceCard: null, DamageOrigin.Independent, DamageMitigation.Normal, piercing: 0);
+        var context = new DamageContext(Side.Hero, sourcePlayable: null, DamageOrigin.Independent, DamageMitigation.Normal, piercing: 0);
 
         Assert.Null(context.CardKind);
     }

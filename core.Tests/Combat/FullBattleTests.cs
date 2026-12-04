@@ -18,15 +18,15 @@ public class FullBattleTests
                 if (!TryPlayFirstPlayable(battle))
                 {
                     // 未使用の当ターン抽選分を前から最大2個保存する。
-                    var save = battle.Active.AvailableMana.Where(m => !m.IsCarried).Take(Battle.MaxPoolSize);
+                    var save = battle.Active.AvailableMana.Where(m => !m.IsCarried).Take(CombatTestSupport.MaxPoolSize);
                     battle.EndTurn([.. save.Select(m => m.Id)]);
                 }
 
                 foreach (var side in new[] { battle.Hero, battle.Enemy })
                 {
                     Assert.InRange(side.Hp, 0, Hp);
-                    Assert.True(side.Pool.Count <= Battle.MaxPoolSize);
-                    Assert.True(side.AvailableMana.Count <= Battle.DrawPerTurn + Battle.MaxPoolSize);
+                    Assert.True(side.Pool.Count <= CombatTestSupport.MaxPoolSize);
+                    Assert.True(side.AvailableMana.Count <= CombatTestSupport.DrawCount + CombatTestSupport.MaxPoolSize);
                 }
             }
 
@@ -38,9 +38,9 @@ public class FullBattleTests
     /// <summary>手番の陣営が使える最初のカードを、色枠を先に満たす支払いで使う。</summary>
     private static bool TryPlayFirstPlayable(Battle battle)
     {
-        foreach (var card in battle.Active.Cards)
+        foreach (var card in battle.Active.Playables)
         {
-            if (battle.Active.IsCardUsed(card.Id))
+            if (battle.Active.IsUsed(card.Key))
             {
                 continue;
             }
@@ -48,8 +48,8 @@ public class FullBattleTests
             var ids = FindPayment(battle.Active.AvailableMana, card.Cost);
             if (ids is not null)
             {
-                Assert.True(battle.CanPlayCard(new(card.Id, ids)));
-                battle.PlayCard(new(card.Id, ids));
+                Assert.True(battle.CanPlay(new(card.Key, ids)));
+                battle.Play(new(card.Key, ids));
                 return true;
             }
         }

@@ -133,7 +133,7 @@ public class ResolutionTests
 
         var (context, result, target, targetHp) = Assert.Single(notified);
         Assert.Equal(Side.Hero, context.Source);
-        Assert.Same(card, context.SourceCard);
+        Assert.Same(card, context.SourcePlayable);
         Assert.Equal(DamageOrigin.Independent, context.Origin);
         Assert.Equal(DamageMitigation.Normal, context.Mitigation);
         Assert.Equal(3, context.Piercing);

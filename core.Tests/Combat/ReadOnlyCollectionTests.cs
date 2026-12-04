@@ -33,9 +33,9 @@ public class ReadOnlyCollectionTests
         var battle = Create();
 
         AssertCannotModify(Red2Damage14.Cost);
-        AssertCannotModify(battle.Hero.Cards);
+        AssertCannotModify(battle.Hero.Playables);
         Assert.Equal([CostSlot.Red, CostSlot.Red], Red2Damage14.Cost);
-        Assert.Equal(TestCards.Hand(), battle.Hero.Cards);
+        Assert.Equal(TestCards.Hand(), battle.Hero.Playables);
     }
 
     /// <summary>可変のコレクション型へキャストできず、IList としての変更操作もすべて拒否され、中身が変わらないこと。</summary>

@@ -30,7 +30,7 @@ public enum DamageMitigation
 public sealed record DamageContext
 {
     /// <param name="source">ダメージを与える陣営。</param>
-    /// <param name="sourceCard">発生源のカード。カードの効果によらないダメージでは null。</param>
+    /// <param name="sourcePlayable">発生源の使ったもの（カードの個体・固有行動）。カード・固有行動の効果によらないダメージでは null。</param>
     /// <param name="origin">直接か独立か。</param>
     /// <param name="mitigation">軽減の種類。</param>
     /// <param name="piercing">
@@ -39,7 +39,7 @@ public sealed record DamageContext
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">列挙値が範囲外、貫通量が負の場合。</exception>
     /// <exception cref="ArgumentException">バリア無視のダメージに貫通量を指定した場合。</exception>
-    public DamageContext(Side source, CardInstance? sourceCard, DamageOrigin origin, DamageMitigation mitigation, int piercing)
+    public DamageContext(Side source, Playable? sourcePlayable, DamageOrigin origin, DamageMitigation mitigation, int piercing)
     {
         if (!Enum.IsDefined(source))
         {
@@ -63,7 +63,7 @@ public sealed record DamageContext
         }
 
         Source = source;
-        SourceCard = sourceCard;
+        SourcePlayable = sourcePlayable;
         Origin = origin;
         Mitigation = mitigation;
         Piercing = piercing;
@@ -71,10 +71,14 @@ public sealed record DamageContext
 
     public Side Source { get; }
 
-    public CardInstance? SourceCard { get; }
+    /// <summary>発生源の使ったもの（カードの個体・固有行動）。カード・固有行動の効果によらないダメージでは null。</summary>
+    public Playable? SourcePlayable { get; }
 
-    /// <summary>発生源のカードの種類。カードの効果によらないダメージでは null。実際に与えた効果ではなく、カードごとに固定の種類（M4-BAT-004）。</summary>
-    public CardKind? CardKind => SourceCard?.Kind;
+    /// <summary>
+    /// 発生源の使ったものの種類。カード・固有行動の効果によらないダメージでは null。
+    /// 実際に与えた効果ではなく、カード・固有行動ごとに固定の種類（M4-BAT-004）。
+    /// </summary>
+    public CardKind? CardKind => SourcePlayable?.Kind;
 
     public DamageOrigin Origin { get; }
 

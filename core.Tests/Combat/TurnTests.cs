@@ -22,7 +22,7 @@ public class TurnTests
         Assert.Equal(Side.Hero, battle.ActiveSide);
         Assert.Same(battle.Hero, battle.Active);
         Assert.Same(battle.Enemy, battle.Opponent);
-        Assert.Equal(Battle.DrawPerTurn, battle.Hero.AvailableMana.Count);
+        Assert.Equal(CombatTestSupport.DrawCount, battle.Hero.AvailableMana.Count);
         Assert.Empty(battle.Enemy.AvailableMana);
         Assert.Equal(9, battle.Enemy.Bag.RemainingCount);
         Assert.Null(battle.Winner);
@@ -37,7 +37,7 @@ public class TurnTests
         battle.EndTurn([]);
 
         Assert.Equal(Side.Enemy, battle.ActiveSide);
-        Assert.Equal(Battle.DrawPerTurn, battle.Enemy.AvailableMana.Count);
+        Assert.Equal(CombatTestSupport.DrawCount, battle.Enemy.AvailableMana.Count);
         Assert.Empty(battle.Hero.AvailableMana);
 
         battle.EndTurn([]);
@@ -60,13 +60,13 @@ public class TurnTests
         var target = battle.Opponent;
         var red = Ids(battle, ManaColor.Red, ManaColor.Red);
 
-        battle.PlayCard(new(Red1Damage6.Id, [red[0]]));
+        battle.Play(new(Red1Damage6.Id, [red[0]]));
 
         Assert.Equal(Hp - 6, target.Hp);
         Assert.Equal(2, attacker.AvailableMana.Count);
-        Assert.True(attacker.IsCardUsed(Red1Damage6.Id));
-        Assert.False(battle.CanPlayCard(new(Red1Damage6.Id, [red[1]])));
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(Red1Damage6.Id, [red[1]])));
+        Assert.True(attacker.IsUsed(Red1Damage6.Id));
+        Assert.False(battle.CanPlay(new(Red1Damage6.Id, [red[1]])));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(new(Red1Damage6.Id, [red[1]])));
         Assert.Equal(Hp - 6, target.Hp);
     }
 
@@ -76,15 +76,15 @@ public class TurnTests
         // 英雄の初手は 赤・青・赤。
         var battle = Create(heroBag: MixedBag);
 
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
-        battle.PlayCard(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
 
         Assert.Equal(Hp - 6, battle.Enemy.Hp);
         Assert.Equal(6, battle.Hero.Barrier);
         Assert.Single(battle.Hero.AvailableMana);
         // 同じカード名でも別の個体（2枚目の防御）は使える。ただし青が尽きたので今は使えない。
-        Assert.False(battle.Hero.IsCardUsed(SecondBlue1Barrier6.Id));
-        Assert.False(battle.CanPlayCard(new(SecondBlue1Barrier6.Id, Ids(battle, ManaColor.Red))));
+        Assert.False(battle.Hero.IsUsed(SecondBlue1Barrier6.Id));
+        Assert.False(battle.CanPlay(new(SecondBlue1Barrier6.Id, Ids(battle, ManaColor.Red))));
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public class TurnTests
         var battle = Create(heroBag: [ManaColor.Blue, ManaColor.Blue, ManaColor.Red]);
         var blue = Ids(battle, ManaColor.Blue, ManaColor.Blue);
 
-        battle.PlayCard(new(Blue1Barrier6.Id, [blue[0]]));
-        battle.PlayCard(new(SecondBlue1Barrier6.Id, [blue[1]]));
+        battle.Play(new(Blue1Barrier6.Id, [blue[0]]));
+        battle.Play(new(SecondBlue1Barrier6.Id, [blue[1]]));
 
         Assert.Equal(12, battle.Hero.Barrier);
     }
@@ -103,28 +103,34 @@ public class TurnTests
     public void 使用済みは次の自ターン開始でリセットされる()
     {
         var battle = Create();
-        battle.PlayCard(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
 
         battle.EndTurn([]);
         // 相手ターン中は英雄の使用済み状態が残っている。
-        Assert.True(battle.Hero.IsCardUsed(Red1Damage6.Id));
+        Assert.True(battle.Hero.IsUsed(Red1Damage6.Id));
 
         battle.EndTurn([]);
 
-        Assert.False(battle.Hero.IsCardUsed(Red1Damage6.Id));
+        Assert.False(battle.Hero.IsUsed(Red1Damage6.Id));
     }
 
-    [Theory]
-    [InlineData(4)]
-    [InlineData(6)]
-    public void 手札が5枚でなければ戦闘を始められない(int count)
+    // 手札の枚数・抽選数・プール上限は陣営ごとの値（英雄は5枚・3・2、敵は M4-ENEMY-001〜003）で、戦闘の共通土台は決まった値を持たない。
+    [Fact]
+    public void 使えるものがなければ戦闘を始められない()
     {
-        var cards = Enumerable.Range(1, count)
-            .Select(i => new CardInstance(new CardInstanceId(i), Red1Damage6Definition, isUpgraded: false))
-            .ToArray();
-
         Assert.Throws<ArgumentException>(() =>
-            new Battle(new CombatantSetup(Hp, cards, StandardBag), Setup(), new ScriptedRandom()));
+            new Battle(new CombatantSetup(Hp, [], StandardBag, DrawCount, MaxPoolSize), Setup(), new ScriptedRandom()));
+        Assert.Throws<ArgumentException>(() =>
+            new Battle(new CombatantSetup(Hp, [Red1Damage6, null!], StandardBag, DrawCount, MaxPoolSize), Setup(), new ScriptedRandom()));
+    }
+
+    [Fact]
+    public void 抽選数が1未満またはプール上限が負なら戦闘を始められない()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new Battle(new CombatantSetup(Hp, TestCards.Hand(), StandardBag, DrawCount: 0, MaxPoolSize), Setup(), new ScriptedRandom()));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new Battle(new CombatantSetup(Hp, TestCards.Hand(), StandardBag, DrawCount, MaxPoolSize: -1), Setup(), new ScriptedRandom()));
     }
 
     [Fact]
@@ -135,7 +141,7 @@ public class TurnTests
         CardInstance[] cards = [Red1Damage6, Red2Damage14, Blue1Barrier6, YellowAnyNoEffect, duplicated];
 
         Assert.Throws<ArgumentException>(() =>
-            new Battle(new CombatantSetup(Hp, cards, StandardBag), Setup(), new ScriptedRandom()));
+            new Battle(new CombatantSetup(Hp, cards, StandardBag, DrawCount, MaxPoolSize), Setup(), new ScriptedRandom()));
     }
 
     [Fact]

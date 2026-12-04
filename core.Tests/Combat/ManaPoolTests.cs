@@ -36,7 +36,7 @@ public class ManaPoolTests
         var carried = battle.Hero.AvailableMana.Where(m => m.IsCarried).ToArray();
         Assert.Equal(saved.Select(m => m.Id), carried.Select(m => m.Id));
         Assert.Equal(saved.Select(m => m.Color), carried.Select(m => m.Color));
-        Assert.Equal(count + Battle.DrawPerTurn, battle.Hero.AvailableMana.Count);
+        Assert.Equal(count + CombatTestSupport.DrawCount, battle.Hero.AvailableMana.Count);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class ManaPoolTests
         var battle = Create(heroBag: HeroBag);
         var red = Ids(battle, ManaColor.Red)[0];
         var blue = Ids(battle, ManaColor.Blue)[0];
-        battle.PlayCard(new(Red1Damage6.Id, [red]));
+        battle.Play(new(Red1Damage6.Id, [red]));
         var before = Snapshot(battle);
 
         Assert.Throws<InvalidOperationException>(() => battle.EndTurn([blue, blue]));
@@ -79,7 +79,7 @@ public class ManaPoolTests
 
         // 次の自ターンの抽選分は 赤・赤・青。持ち越しの赤と抽選の赤で重撃を払う。
         var freshRed = battle.Hero.AvailableMana.First(m => m.Color == ManaColor.Red && !m.IsCarried).Id;
-        battle.PlayCard(new(Red2Damage14.Id, [carriedRed, freshRed]));
+        battle.Play(new(Red2Damage14.Id, [carriedRed, freshRed]));
 
         Assert.Equal(Hp - 14, battle.Enemy.Hp);
     }

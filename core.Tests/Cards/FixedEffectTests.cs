@@ -24,7 +24,7 @@ public class FixedEffectTests
     {
         var ward = new CardInstance(new(1), CardCatalog.Ward, isUpgraded: false);
         var slash = new CardInstance(new(2), CardCatalog.Slash, isUpgraded: false);
-        var others = Enumerable.Range(10, Battle.HandSize - 2).Select(i => new CardInstance(new(i), CardCatalog.BasicAttack, isUpgraded: false));
+        var others = Enumerable.Range(10, CombatTestSupport.HandSize - 2).Select(i => new CardInstance(new(i), CardCatalog.BasicAttack, isUpgraded: false));
         var battle = new BattleStateBuilder
         {
             Hero = new() { Hand = [ward, slash, .. others], Available = [ManaColor.Blue, ManaColor.Red] },
@@ -34,13 +34,13 @@ public class FixedEffectTests
         var blue = battle.Hero.AvailableMana.Single(m => m.Color == ManaColor.Blue).Id;
         var red = battle.Hero.AvailableMana.Single(m => m.Color == ManaColor.Red).Id;
 
-        battle.PlayCard(new(ward.Id, [blue]));
+        battle.Play(new(ward.Id, [blue]));
 
         Assert.Equal(0, notified);
         Assert.Empty(battle.Hero.TurnRecord.Plays[0].BodyDamage);
         Assert.Equal(4, battle.Hero.TurnRecord.BarrierGained);
 
-        battle.PlayCard(new(slash.Id, [red]));
+        battle.Play(new(slash.Id, [red]));
 
         Assert.Equal(1, notified);
         Assert.Equal([new DamageResult(0, 5, 0)], battle.Hero.TurnRecord.Plays[1].BodyDamage);
@@ -53,7 +53,7 @@ public class FixedEffectTests
     public void 固有の選択は受け付けず選択が付いた要求は状態を変えずに不正になる()
     {
         var slash = new CardInstance(new(1), CardCatalog.Slash, isUpgraded: false);
-        var others = Enumerable.Range(10, Battle.HandSize - 1).Select(i => new CardInstance(new(i), CardCatalog.Ward, isUpgraded: false));
+        var others = Enumerable.Range(10, CombatTestSupport.HandSize - 1).Select(i => new CardInstance(new(i), CardCatalog.Ward, isUpgraded: false));
         var battle = new BattleStateBuilder
         {
             Hero = new() { Hand = [slash, .. others], Available = [ManaColor.Red] },
@@ -61,11 +61,11 @@ public class FixedEffectTests
         var red = battle.Hero.AvailableMana[0].Id;
         var before = CombatTestSupport.Snapshot(battle);
 
-        Assert.False(battle.CanPlayCard(new(slash.Id, [red], new UnexpectedChoice())));
-        Assert.Throws<InvalidOperationException>(() => battle.PlayCard(new(slash.Id, [red], new UnexpectedChoice())));
+        Assert.False(battle.CanPlay(new(slash.Id, [red], new UnexpectedChoice())));
+        Assert.Throws<InvalidOperationException>(() => battle.Play(new(slash.Id, [red], new UnexpectedChoice())));
         Assert.Equal(before, CombatTestSupport.Snapshot(battle));
 
-        battle.PlayCard(new(slash.Id, [red]));
+        battle.Play(new(slash.Id, [red]));
         Assert.Equal(CombatTestSupport.Hp - 5, battle.Enemy.Hp);
     }
 }

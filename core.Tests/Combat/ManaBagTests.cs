@@ -61,11 +61,11 @@ public class ManaBagTests
         PassRound(battle);
 
         var drawn = battle.Hero.AvailableMana;
-        Assert.Equal(Battle.DrawPerTurn, drawn.Count);
+        Assert.Equal(CombatTestSupport.DrawCount, drawn.Count);
         Assert.All(drawn.Take(remaining), m => Assert.Equal(ManaColor.Yellow, m.Color));
         Assert.All(drawn.Skip(remaining), m => Assert.Equal(ManaColor.Red, m.Color));
-        Assert.Equal(bag.Length - (Battle.DrawPerTurn - remaining), battle.Hero.Bag.RemainingCount);
-        Assert.Equal(Battle.DrawPerTurn, drawn.Select(m => m.Id).Distinct().Count());
+        Assert.Equal(bag.Length - (CombatTestSupport.DrawCount - remaining), battle.Hero.Bag.RemainingCount);
+        Assert.Equal(CombatTestSupport.DrawCount, drawn.Select(m => m.Id).Distinct().Count());
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class ManaBagTests
 
         // 1個の構成なので、1個引くたびに空になり、同じ構成で補充される。
         Assert.All(battle.Enemy.AvailableMana, m => Assert.Equal(ManaColor.Blue, m.Color));
-        Assert.Equal(Battle.DrawPerTurn, battle.Enemy.AvailableMana.Count);
+        Assert.Equal(CombatTestSupport.DrawCount, battle.Enemy.AvailableMana.Count);
         Assert.Equal(0, battle.Enemy.Bag.RemainingCount);
         Assert.Equal([ManaColor.Blue], battle.Enemy.Bag.RefillComposition);
         // 英雄の袋は英雄の構成のまま。

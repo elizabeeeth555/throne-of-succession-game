@@ -3,65 +3,65 @@ using System.Diagnostics.CodeAnalysis;
 namespace ThroneOfSuccession.Core.Combat;
 
 /// <summary>
-/// カードの使用の合法性の判定。状態も乱数も変えない。英雄と敵で同じ判定を使う。
-/// どのカードにも共通の判定と、効果ごとの判定（<see cref="ICardEffect.FindError"/>）の2層にする。
+/// カード・固有行動の使用の合法性の判定。状態も乱数も変えない。英雄と敵で同じ判定を使う。
+/// どれにも共通の判定と、効果ごとの判定（<see cref="ICardEffect.FindError"/>）の2層にする。
 /// </summary>
 internal static class PlayLegality
 {
-    /// <summary>手番の陣営がこの要求でカードを使えるかを判定し、使えるなら使用の内容を返す。</summary>
+    /// <summary>手番の陣営がこの要求で使えるかを判定し、使えるなら使用の内容を返す。</summary>
     public static bool TryValidate(
         Battle battle,
         PlayRequest request,
-        [NotNullWhen(true)] out CardPlay? play,
+        [NotNullWhen(true)] out Usage? usage,
         [NotNullWhen(false)] out string? error)
     {
         if (!TryPrepare(battle, request, out var prepared, out error))
         {
-            play = null;
+            usage = null;
             return false;
         }
 
-        error = prepared.Card.Definition.Effect.FindError(prepared);
-        play = error is null ? prepared : null;
-        return play is not null;
+        error = prepared.Used.Effect.FindError(prepared);
+        usage = error is null ? prepared : null;
+        return usage is not null;
     }
 
     /// <summary>
-    /// 共通の判定だけを行い、使用の内容を組み立てる。候補を出すカードなら候補も作る（戦闘の乱数は進めない）。
-    /// カード固有の判定（選択の検証を含む）はしないので、選択を決める前の候補の提示に使う。
+    /// 共通の判定だけを行い、使用の内容を組み立てる。候補を出す効果なら候補も作る（戦闘の乱数は進めない）。
+    /// 固有の判定（選択の検証を含む）はしないので、選択を決める前の候補の提示に使う。
     /// </summary>
     public static bool TryPrepare(
         Battle battle,
         PlayRequest request,
-        [NotNullWhen(true)] out CardPlay? play,
+        [NotNullWhen(true)] out Usage? usage,
         [NotNullWhen(false)] out string? error)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Payment);
-        play = null;
-        if (!TryValidateCommon(battle, request, out var card, out var paid, out error))
+        usage = null;
+        if (!TryValidateCommon(battle, request, out var used, out var paid, out error))
         {
             return false;
         }
 
-        play = new CardPlay(battle.Active, battle.Opponent, card, paid, request.Choice);
-        if (card.Definition.Effect is ICandidateEffect candidateEffect)
+        usage = new Usage(battle, battle.ActiveSide, used, paid, request.Choice);
+        if (used.Effect is ICandidateEffect candidateEffect)
         {
-            play = play with { Candidates = battle.PeekCandidates(candidateEffect, play) };
+            usage = usage with { Candidates = battle.PeekCandidates(candidateEffect, usage) };
         }
 
         return true;
     }
 
-    // どのカードにも共通の判定：決着・手札にあるか・使用済み・枠の数・重複・存在・色。
+    // どれにも共通の判定：決着・使えるものにあるか・使用制限・枠の数・重複・存在・色。
     private static bool TryValidateCommon(
         Battle battle,
         PlayRequest request,
-        [NotNullWhen(true)] out CardInstance? card,
+        [NotNullWhen(true)] out Playable? used,
         [NotNullWhen(true)] out IReadOnlyList<Mana>? paid,
         [NotNullWhen(false)] out string? error)
     {
-        card = null;
+        used = null;
         paid = null;
         if (battle.IsOver)
         {
@@ -70,14 +70,15 @@ internal static class PlayLegality
         }
 
         var active = battle.Active;
-        var found = active.FindCard(request.Card);
+        var found = active.FindPlayable(request.Playable);
         if (found is null)
         {
-            error = $"個体ID {request.Card} のカードは手札にありません。";
+            error = $"{request.Playable} は使えるもの（手札・固有行動）にありません。";
             return false;
         }
 
-        if (active.IsCardUsed(found.Id))
+        // 固有行動はマナが許す限り反復できるので、使用済みかを見るのは自ターン1回のもの（カード）だけ（M4-BAT-001・M4-ENEMY-001）。
+        if (found.UsageLimit == UsageLimit.OncePerTurn && active.IsUsed(found.Key))
         {
             error = "このカードはこの自ターンに使用済みです。";
             return false;
@@ -117,7 +118,7 @@ internal static class PlayLegality
             mana[i] = slotMana;
         }
 
-        card = found;
+        used = found;
         // 効果が受け取った一覧をキャストで書き換えられないよう、読み取り専用のビューで渡す。
         paid = Array.AsReadOnly(mana);
         error = null;
