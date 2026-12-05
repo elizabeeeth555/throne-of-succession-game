@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace ThroneOfSuccession.Core.Combat;
 
 /// <summary>陣営。</summary>
@@ -201,41 +203,72 @@ public sealed class Battle
     /// <exception cref="InvalidOperationException">決着後、または保存の指定が不正な場合。</exception>
     public void EndTurn(IReadOnlyList<ManaId> poolManaIds)
     {
+        if (!TryValidateEndTurn(poolManaIds, out var saved, out var error))
+        {
+            throw new InvalidOperationException(error);
+        }
+
+        Active.EndTurn(saved);
+        // 相手の待機効果のうち、直後の相手ターン（今終えた自ターン）の終了が期限のものを失効させる。
+        Opponent.RemovePendingEffects(e => e.Expiry == PendingEffectExpiry.NextOpponentTurnEnd);
+        ActiveSide = Other(ActiveSide);
+        StartTurn(ActiveSide);
+    }
+
+    /// <summary>
+    /// 手番の陣営がこの保存の指定で自ターンを終えられるかを判定し、終えられるなら保存するマナを返す。判定だけで、状態も乱数も変えない。
+    /// </summary>
+    /// <param name="poolManaIds">マナプールへ保存するマナのID。</param>
+    /// <param name="saved">保存するマナ（指定の順）。</param>
+    /// <param name="error">終えられない理由。</param>
+    internal bool TryValidateEndTurn(
+        IReadOnlyList<ManaId> poolManaIds,
+        [NotNullWhen(true)] out IReadOnlyList<Mana>? saved,
+        [NotNullWhen(false)] out string? error)
+    {
         ArgumentNullException.ThrowIfNull(poolManaIds);
+        saved = null;
         if (IsOver)
         {
-            throw new InvalidOperationException("戦闘は決着しています。");
+            error = "戦闘は決着しています。";
+            return false;
         }
 
         var active = Active;
         if (poolManaIds.Count > active.MaxPoolSize)
         {
-            throw new InvalidOperationException($"マナプールに保存できるのは{active.MaxPoolSize}個までです。");
+            error = $"マナプールに保存できるのは{active.MaxPoolSize}個までです。";
+            return false;
         }
 
         if (poolManaIds.Distinct().Count() != poolManaIds.Count)
         {
-            throw new InvalidOperationException("同じマナを重複して保存できません。");
+            error = "同じマナを重複して保存できません。";
+            return false;
         }
 
-        var saved = new List<Mana>();
+        var mana = new List<Mana>();
         foreach (var id in poolManaIds)
         {
-            var mana = active.AvailableMana.SingleOrDefault(m => m.Id == id)
-                ?? throw new InvalidOperationException($"使えるマナにID {id} がありません。");
-            if (mana.IsCarried)
+            var found = active.AvailableMana.SingleOrDefault(m => m.Id == id);
+            if (found is null)
             {
-                throw new InvalidOperationException("持ち越したマナは再保存できません。");
+                error = $"使えるマナにID {id} がありません。";
+                return false;
             }
 
-            saved.Add(mana);
+            if (found.IsCarried)
+            {
+                error = "持ち越したマナは再保存できません。";
+                return false;
+            }
+
+            mana.Add(found);
         }
 
-        active.EndTurn(saved);
-        // 相手の待機効果のうち、直後の相手ターン（今終えた自ターン）の終了が期限のものを失効させる。
-        Opponent.RemovePendingEffects(e => e.Expiry == PendingEffectExpiry.NextOpponentTurnEnd);
-        ActiveSide = Other(ActiveSide);
-        StartTurn(ActiveSide);
+        saved = mana.AsReadOnly();
+        error = null;
+        return true;
     }
 
     /// <summary>

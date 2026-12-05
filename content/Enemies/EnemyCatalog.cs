@@ -18,6 +18,7 @@ public static class EnemyCatalog
 
     /// <summary>煤刃の衛兵。HP23・袋は赤2青2・抽選1／プール0・赤1：6ダメージ、青1：バリア3（M4-ENEMY-001）。</summary>
     public static EnemyDefinition SootBladeSentry { get; } = new(
+        new EnemyId("soot_blade_sentry"),
         "煤刃の衛兵",
         new CombatantSetup(
             Hp: 23,

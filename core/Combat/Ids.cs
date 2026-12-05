@@ -25,6 +25,28 @@ public readonly record struct CardId
 }
 
 /// <summary>
+/// 敵1種類のID。表示名とは別の不変の値で、固有行動のID（<see cref="EnemyActionId"/>）の前半にも使う（例：<c>soot_blade_sentry</c>）。
+/// 書式は <see cref="CardId"/> と同じ（英小文字で始まり、英小文字・数字の語を <c>_</c> 1個でつなぐ）。
+/// </summary>
+public readonly record struct EnemyId
+{
+    public EnemyId(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (!IdFormat.IsSnakeCase(value))
+        {
+            throw new ArgumentException($"敵のIDは英小文字で始まり、英小文字・数字の語を_1個でつないだ形です：{value}", nameof(value));
+        }
+
+        Value = value;
+    }
+
+    public string Value { get; }
+
+    public override string ToString() => Value;
+}
+
+/// <summary>
 /// 敵の固有行動のID。敵ごとに付けるので、敵のIDと行動の名前を <c>.</c> でつないだ形（例：<c>soot_blade_sentry.strike</c>）にする。
 /// 両側とも <see cref="CardId"/> と同じ書式（英小文字で始まり、英小文字・数字の語を <c>_</c> 1個でつなぐ）。
 /// </summary>
@@ -44,6 +66,9 @@ public readonly partial record struct EnemyActionId
     public string Value { get; }
 
     public override string ToString() => Value;
+
+    /// <summary>この固有行動が、その敵のものか（IDの前半が敵のIDと同じか）。</summary>
+    public bool BelongsTo(EnemyId enemy) => Value is not null && enemy.Value is not null && Value.StartsWith(enemy.Value + ".", StringComparison.Ordinal);
 
     [GeneratedRegex(@"\A[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*\z")]
     private static partial Regex Format();
