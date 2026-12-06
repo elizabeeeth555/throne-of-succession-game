@@ -28,6 +28,7 @@ public partial class BattleScreen : Control
     private SoundPlayer _sound = null!;
     private Modal? _modal;
     private LogDialog? _logDialog;
+    private DevPanel? _devPanel;
     private Action _rematch = () => { };
     private Action _changeStyle = () => { };
     private bool _battleEndNotified;
@@ -58,6 +59,13 @@ public partial class BattleScreen : Control
         screen.AddChild(screen._board);
         screen._sound = new SoundPlayer();
         screen.AddChild(screen._sound);
+        // 開発用パネルは開発ビルド（エディタからの実行・デバッグ書き出し）でだけ作る。
+        if (OS.IsDebugBuild())
+        {
+            screen._devPanel = DevPanel.Create();
+            screen.AddChild(screen._devPanel);
+        }
+
         screen.Render();
         return screen;
     }
@@ -72,6 +80,15 @@ public partial class BattleScreen : Control
         _modal is null && _logDialog is null && !_enemyRunning && _enemyError is null && !Battle.IsOver && Battle.ActiveSide == Side.Hero;
 
     public override void _Ready() => _sound.PlayBgm(AssetIds.BattleBgm);
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (_devPanel is not null && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F3 })
+        {
+            _devPanel.Visible = !_devPanel.Visible;
+            GetViewport().SetInputAsHandled();
+        }
+    }
 
     /// <summary>描き直しを次のフレームの頭に1回だけ行う（押されたボタンを、その処理中に解放しない）。</summary>
     private void QueueRender()
@@ -106,6 +123,7 @@ public partial class BattleScreen : Control
         RenderLogButton();
         RenderEnemyError();
         RenderResult();
+        _devPanel?.Refresh(_session, SideName);
     }
 
     private void RenderHeader()
