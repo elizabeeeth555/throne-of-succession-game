@@ -13,7 +13,7 @@ React／Vite／TypeScriptで作ったWeb版の戦闘PoC・M2試遊・プレイ�
 
 ## 現在の状態
 
-- 構成は`core/`（Godotに依存しない純C#のルール）・`content/`（`core`の型で定義するゲームの中身。今はカードのカタログ）・`core.Tests/`（xUnit）・`game/`（Godotプロジェクト）。`core`には戦闘の共通ルールがあり、`content`には一部のカード定義がある。参照は`content`→`core`の一方向で、`core`は`content`を参照しない。`game`の起動シーン（`game/Main.tscn`）はタイトルを表示するだけで、戦闘画面はまだない。
+- 構成は`core/`（Godotに依存しない純C#のルール）・`content/`（`core`の型で定義するゲームの中身。今はカードのカタログ）・`core.Tests/`（xUnit）・`game/`（Godotプロジェクト）。`core`には戦闘の共通ルールがあり、`content`には一部のカード定義がある。参照は`content`→`core`の一方向で、`core`は`content`を参照しない。`game`の起動シーン（`game/Main.tscn`）から、流派を選んで煤刃の衛兵と1戦闘を遊べる（`game`は`core`と`content`を参照する）。素材の差し替え方は`game/assets/README.md`。
 - 使う版はGodot 4.7.2（.NET版）と.NET 10 SDK。版と一括検証コマンドの正本は[PROJECT](docs/PROJECT.md)。
 - 仕様の数値・例外・未採用の将来案はREADMEに再定義しない。[SPEC](docs/SPEC.md)の実装状態は旧Web版に対するもの。
 
