@@ -22,6 +22,8 @@ public partial class BattleScreen : Control
     private CardStyle _style;
     private int _heroMaxHp;
     private Control _board = null!;
+    private SoundPlayer _sound = null!;
+    private Modal? _modal;
     private bool _renderQueued;
 
     /// <param name="style">英雄の流派。</param>
@@ -43,11 +45,21 @@ public partial class BattleScreen : Control
         screen._board = new Control { MouseFilter = MouseFilterEnum.Ignore };
         screen._board.SetAnchorsPreset(LayoutPreset.FullRect);
         screen.AddChild(screen._board);
+        screen._sound = new SoundPlayer();
+        screen.AddChild(screen._sound);
         screen.Render();
         return screen;
     }
 
     private Battle Battle => _session.Battle;
+
+    /// <summary>
+    /// 英雄の操作（カード・ターン終了）を受け付けるか。画面の上に別の画面が開いている間・決着後・英雄の手番でない間は受け付けない。
+    /// 進め役の側でも手番と合法性を確かめるので、ここをすり抜けた二重の入力も二重には解決されない。
+    /// </summary>
+    private bool AcceptsHeroInput => _modal is null && !Battle.IsOver && Battle.ActiveSide == Side.Hero;
+
+    public override void _Ready() => _sound.PlayBgm(AssetIds.BattleBgm);
 
     /// <summary>描き直しを次のフレームの頭に1回だけ行う（押されたボタンを、その処理中に解放しない）。</summary>
     private void QueueRender()
@@ -78,6 +90,7 @@ public partial class BattleScreen : Control
         RenderBag();
         RenderHero();
         RenderHand();
+        RenderEndTurn();
     }
 
     private void RenderHeader()
@@ -281,8 +294,107 @@ public partial class BattleScreen : Control
         for (var i = 0; i < hero.Playables.Count; i++)
         {
             var card = (CardInstance)hero.Playables[i];
-            var view = CardView.Create(card, hero.IsUsed(card.Key), isPlayable: false).Place(362 + i * 134, 542, 126, 189);
+            // 使えるかは合法な支払いがあるか（使用済み・同名の待機効果・マナの不足は core が判定する）。
+            var playable = AcceptsHeroInput && PaymentOptions.For(Battle, card.Key).Count > 0;
+            var view = CardView.Create(card, hero.IsUsed(card.Key), playable).Place(362 + i * 134, 542, 126, 189);
+            view.Pressed += () => OpenPlayDialog(card);
             _board.AddChild(view);
         }
+    }
+
+    private void RenderEndTurn()
+    {
+        var button = Widgets.Button("ターン終了 →", primary: true, fontSize: 16).Place(1142, 683, 200, 49);
+        button.Disabled = !AcceptsHeroInput;
+        button.Pressed += OnEndTurnPressed;
+        _board.AddChild(button);
+    }
+
+    private void OpenPlayDialog(CardInstance card)
+    {
+        if (!AcceptsHeroInput)
+        {
+            return;
+        }
+
+        var options = PaymentOptions.For(Battle, card.Key);
+        if (options.Count == 0)
+        {
+            return;
+        }
+
+        OpenModal(PlayDialog.Create(card, new PaymentSelection(card.Key, options), onUse: PlayHero, onCancel: CloseModal));
+    }
+
+    private void PlayHero(PlayRequest request)
+    {
+        CloseModal();
+        if (_session.TryPlayHero(request))
+        {
+            _sound.PlaySe(AssetIds.CardPlayedSe);
+        }
+        else
+        {
+            // 画面の作った要求が受け付けられないのは、画面と状態がずれたとき。状態は変わっていないので描き直すだけにする。
+            GD.PushWarning($"カードを使えませんでした：{request}");
+        }
+
+        OnStateChanged();
+    }
+
+    private void OnEndTurnPressed()
+    {
+        if (!AcceptsHeroInput)
+        {
+            return;
+        }
+
+        var selection = PoolSaveSelection.Create(Battle);
+        if (!selection.IsNeeded)
+        {
+            EndHeroTurn([]);
+            return;
+        }
+
+        OpenModal(SaveDialog.Create(selection, onConfirm: EndHeroTurn, onCancel: CloseModal));
+    }
+
+    private void EndHeroTurn(IReadOnlyList<ManaId> saved)
+    {
+        CloseModal();
+        if (_session.TryEndHeroTurn(saved))
+        {
+            _sound.PlaySe(AssetIds.TurnEndedSe);
+        }
+        else
+        {
+            GD.PushWarning($"ターンを終えられませんでした：保存 {string.Join(",", saved)}");
+        }
+
+        OnStateChanged();
+    }
+
+    /// <summary>戦闘の状態が変わった後の共通の処理。</summary>
+    private void OnStateChanged() => QueueRender();
+
+    private void OpenModal(Modal modal)
+    {
+        _modal = modal;
+        AddChild(modal);
+        QueueRender();
+    }
+
+    /// <summary>開いている画面を閉じる。押されたボタンの処理中でも安全なよう、解放はフレームの終わりに任せ、すぐ隠して入力を止める。</summary>
+    private void CloseModal()
+    {
+        if (_modal is null)
+        {
+            return;
+        }
+
+        _modal.Hide();
+        _modal.QueueFree();
+        _modal = null;
+        QueueRender();
     }
 }

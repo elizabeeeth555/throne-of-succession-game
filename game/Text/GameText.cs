@@ -30,6 +30,15 @@ internal static class GameText
         _ => throw new ArgumentOutOfRangeException(nameof(color), color, null),
     };
 
+    public static string Slot(CostSlot slot) => slot switch
+    {
+        CostSlot.Red => "赤",
+        CostSlot.Blue => "青",
+        CostSlot.Yellow => "黄",
+        CostSlot.Any => "任意",
+        _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, null),
+    };
+
     /// <summary>マナの種類（例：「赤」「赤（持越）」）。</summary>
     public static string Kind(ManaKind kind) => kind.IsCarried ? $"{Color(kind.Color)}（持越）" : Color(kind.Color);
 
