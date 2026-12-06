@@ -1,0 +1,288 @@
+using Godot;
+using ThroneOfSuccession.Content.Enemies;
+using ThroneOfSuccession.Content.Heroes;
+using ThroneOfSuccession.Content.Text;
+using ThroneOfSuccession.Core.Combat;
+using ThroneOfSuccession.Game.Media;
+using ThroneOfSuccession.Game.Text;
+using ThroneOfSuccession.Game.Ui;
+using Side = ThroneOfSuccession.Core.Combat.Side;
+
+namespace ThroneOfSuccession.Game.Screens;
+
+/// <summary>
+/// 英雄と敵1体の戦闘画面（M4-UI-001 の一部）。戦闘の進め役（<see cref="BattleSession"/>）を1つ持ち、操作のたびに表示を状態から描き直す。
+/// ルールの判断（使えるか・どの支払いが合法か・保存できるか・敵が何をするか）は core に聞き、ここでは表示と入力だけを扱う。
+/// 配置は承認済みモック（戦闘）の 1366×768 の座標に合わせ、敵マナ欄・刻印は出さない。
+/// </summary>
+public partial class BattleScreen : Control
+{
+    private BattleSession _session = null!;
+    private EnemyDefinition _enemy = null!;
+    private CardStyle _style;
+    private int _heroMaxHp;
+    private Control _board = null!;
+    private bool _renderQueued;
+
+    /// <param name="style">英雄の流派。</param>
+    /// <param name="seed">戦闘の乱数の種。</param>
+    /// <param name="rematch">再戦（同じ流派・新しい種）を選んだときに呼ぶ。</param>
+    /// <param name="changeStyle">流派の選び直しを選んだときに呼ぶ。</param>
+    public static BattleScreen Create(CardStyle style, ulong seed, Action rematch, Action changeStyle)
+    {
+        var enemy = EnemyCatalog.SootBladeSentry;
+        var hero = HeroLoadout.CreateSetup(HeroLoadout.StarterHand(style));
+        var screen = new BattleScreen
+        {
+            _session = new BattleSession(hero, enemy.Setup, enemy.Strategy, seed),
+            _enemy = enemy,
+            _style = style,
+            _heroMaxHp = hero.Hp,
+        };
+        screen.SetAnchorsPreset(LayoutPreset.FullRect);
+        screen._board = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        screen._board.SetAnchorsPreset(LayoutPreset.FullRect);
+        screen.AddChild(screen._board);
+        screen.Render();
+        return screen;
+    }
+
+    private Battle Battle => _session.Battle;
+
+    /// <summary>描き直しを次のフレームの頭に1回だけ行う（押されたボタンを、その処理中に解放しない）。</summary>
+    private void QueueRender()
+    {
+        if (_renderQueued)
+        {
+            return;
+        }
+
+        _renderQueued = true;
+        Callable.From(() =>
+        {
+            _renderQueued = false;
+            if (IsInstanceValid(this))
+            {
+                Render();
+            }
+        }).CallDeferred();
+    }
+
+    private void Render()
+    {
+        Widgets.ClearChildren(_board);
+        RenderHeader();
+        RenderEnemy();
+        RenderPendingEffects();
+        RenderManaTray();
+        RenderBag();
+        RenderHero();
+        RenderHand();
+    }
+
+    private void RenderHeader()
+    {
+        var header = Widgets.Column(2).Place(24, 14, 260, 80);
+        header.AddChild(Widgets.Label("THRONE OF SUCCESSION", 10, Palette.Gold));
+        header.AddChild(Widgets.Label($"ターン {_session.Turn}", 25));
+        header.AddChild(Widgets.Label($"乱数の種 {_session.Seed}", 11, Palette.Muted));
+        _board.AddChild(header);
+
+        var (text, color) = Battle.Winner switch
+        {
+            Side.Hero => ("勝利", Palette.Gold),
+            Side.Enemy => ("敗北", Palette.Error),
+            _ => Battle.ActiveSide == Side.Hero ? ("あなたの手番", Palette.BarrierText) : ("敵の手番", Palette.EnemyHp),
+        };
+        var indicator = Widgets.Panel(Widgets.Box(Palette.PanelBg, Palette.PanelBorder)).Place(1221, 496, 121, 30);
+        var label = Widgets.Label(text, 13, color);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        indicator.AddChild(label);
+        _board.AddChild(indicator);
+    }
+
+    private void RenderEnemy()
+    {
+        var enemy = Battle.Enemy;
+        var top = Widgets.Column(2).Place(323, 18, 720, 80);
+        var title = Widgets.Row(10);
+        var name = Widgets.Label(_enemy.Name, 21);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        title.AddChild(name);
+        title.AddChild(Widgets.Label($"HP {enemy.Hp} / {_enemy.Setup.Hp}", 15));
+        top.AddChild(title);
+        top.AddChild(Widgets.Bar(enemy.Hp, _enemy.Setup.Hp, Palette.EnemyHp, 720));
+        var barrier = Widgets.Label($"バリア {enemy.Barrier}", 14, Palette.BarrierText);
+        barrier.HorizontalAlignment = HorizontalAlignment.Right;
+        top.AddChild(barrier);
+        _board.AddChild(top);
+
+        // 固有行動（コストの玉＋効果の文）。モックの公開行動の並びに合わせ、中央に寄せる。
+        const float width = 164;
+        const float gap = 10;
+        var actions = enemy.Playables;
+        var left = 683 - (actions.Count * width + (actions.Count - 1) * gap) / 2;
+        for (var i = 0; i < actions.Count; i++)
+        {
+            var action = actions[i];
+            var box = Widgets.Panel(Widgets.Box(Palette.PanelBg, Palette.PanelBorder, margin: 8)).Place(left + i * (width + gap), 104, width, 52);
+            var row = Widgets.Row(6);
+            var text = Widgets.Label(PlayableText.Describe(action), 13);
+            text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            text.VerticalAlignment = VerticalAlignment.Center;
+            row.AddChild(text);
+            foreach (var slot in action.Cost)
+            {
+                var orb = ManaOrb.ForSlot(slot, 15);
+                orb.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                row.AddChild(orb);
+            }
+
+            box.AddChild(row);
+            _board.AddChild(box);
+        }
+
+        var portrait = ArtView.Create(AssetIds.Portrait(_enemy.Id), $"{_enemy.Name}\n（立ち絵）").Place(566, 168, 234, 296);
+        _board.AddChild(portrait);
+    }
+
+    private void RenderPendingEffects()
+    {
+        var panel = Widgets.Panel(Widgets.Box(new Color("#121a24c4"), new Color("#465363"), radius: 7, margin: 10)).Place(1124, 104, 218, 200);
+        var column = Widgets.Column(4);
+        column.AddChild(Widgets.Label("待機効果", 13, Palette.Gold));
+        foreach (var (side, title) in new[] { (Side.Hero, "英雄"), (Side.Enemy, _enemy.Name) })
+        {
+            column.AddChild(Widgets.Label(title, 11, Palette.Muted));
+            var effects = Battle.Get(side).PendingEffects;
+            if (effects.Count == 0)
+            {
+                column.AddChild(Widgets.Label("　なし", 12, Palette.Muted));
+            }
+
+            foreach (var effect in effects)
+            {
+                column.AddChild(Widgets.WrappedLabel($"　{PendingEffectText.Describe(effect)}", 12));
+            }
+        }
+
+        panel.AddChild(column);
+        _board.AddChild(panel);
+    }
+
+    /// <summary>使えるマナ（持ち越し分は角型枠）とプール。英雄の手番でなければ、使えるマナは空。</summary>
+    private void RenderManaTray()
+    {
+        var hero = Battle.Hero;
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }.Place(0, 472, 1366, 62);
+        var tray = Widgets.Panel(Widgets.Box(new Color("#1b2634ee"), new Color("#7b6c48"), radius: 8, margin: 6));
+        var row = Widgets.Row(16);
+
+        var available = Widgets.Column(3);
+        available.AddChild(Widgets.Label("使えるマナ", 11, Palette.Muted));
+        var orbs = Widgets.Row(5);
+        foreach (var mana in hero.AvailableMana)
+        {
+            orbs.AddChild(ManaOrb.ForMana(mana, 28));
+        }
+
+        if (hero.AvailableMana.Count == 0)
+        {
+            orbs.AddChild(Widgets.Label("—", 14, Palette.Muted));
+        }
+
+        available.AddChild(orbs);
+        row.AddChild(available);
+        row.AddChild(new VSeparator());
+
+        // プールは自ターンを終えるときに保存したマナ。次の自ターン開始で持ち越し分として使えるマナに移る。
+        var pool = Widgets.Column(3);
+        pool.AddChild(Widgets.Label("プール", 11, Palette.Muted));
+        var slots = Widgets.Row(5);
+        foreach (var mana in hero.Pool)
+        {
+            slots.AddChild(ManaOrb.ForMana(mana with { IsCarried = true }, 23));
+        }
+
+        for (var i = hero.Pool.Count; i < hero.MaxPoolSize; i++)
+        {
+            slots.AddChild(ManaOrb.EmptySlot(23, carriedFrame: true));
+        }
+
+        pool.AddChild(slots);
+        row.AddChild(pool);
+
+        tray.AddChild(row);
+        center.AddChild(tray);
+        _board.AddChild(center);
+    }
+
+    /// <summary>英雄の袋：色ごとの残数（引き済みは中抜き）と合計。将来の順は出さない（M4-BAT-002）。</summary>
+    private void RenderBag()
+    {
+        var bag = Battle.Hero.Bag;
+        var panel = Widgets.Panel(Widgets.Box(new Color("#101823b8"), new Color("#3a4558"), radius: 8, margin: 8)).Place(24, 472, 200, 124);
+        var column = Widgets.Column(6);
+        var header = Widgets.Row();
+        var title = Widgets.Label("袋", 11, Palette.Muted);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        header.AddChild(title);
+        header.AddChild(Widgets.Label($"{bag.RemainingCount} / {bag.RefillComposition.Count}", 13, Palette.Muted));
+        column.AddChild(header);
+
+        foreach (var color in new[] { ManaColor.Red, ManaColor.Blue, ManaColor.Yellow })
+        {
+            var total = bag.RefillComposition.Count(c => c == color);
+            var remaining = bag.CountOf(color);
+            var row = Widgets.Row();
+            var orbs = Widgets.Row(5);
+            orbs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            for (var i = 0; i < total; i++)
+            {
+                orbs.AddChild(ManaOrb.ForBag(color, 20, drawn: i >= remaining));
+            }
+
+            row.AddChild(orbs);
+            row.AddChild(Widgets.Label(remaining.ToString(), 13, Palette.Muted));
+            column.AddChild(row);
+        }
+
+        panel.AddChild(column);
+        _board.AddChild(panel);
+    }
+
+    private void RenderHero()
+    {
+        var hero = Battle.Hero;
+        var row = Widgets.Row(9).Place(24, 636, 260, 70);
+        var avatar = ArtView.Placeholder("肖像");
+        avatar.CustomMinimumSize = new Vector2(42, 42);
+        avatar.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        row.AddChild(avatar);
+
+        var info = Widgets.Column(3);
+        info.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var title = Widgets.Row();
+        var name = Widgets.Label($"英雄（{GameText.Style(_style)}）", 14);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        title.AddChild(name);
+        title.AddChild(Widgets.Label($"HP {hero.Hp} / {_heroMaxHp}", 12, Palette.Muted));
+        info.AddChild(title);
+        info.AddChild(Widgets.Bar(hero.Hp, _heroMaxHp, Palette.HeroHp, 200));
+        info.AddChild(Widgets.Label($"バリア {hero.Barrier}", 13, Palette.BarrierText));
+        row.AddChild(info);
+        _board.AddChild(row);
+    }
+
+    private void RenderHand()
+    {
+        var hero = Battle.Hero;
+        for (var i = 0; i < hero.Playables.Count; i++)
+        {
+            var card = (CardInstance)hero.Playables[i];
+            var view = CardView.Create(card, hero.IsUsed(card.Key), isPlayable: false).Place(362 + i * 134, 542, 126, 189);
+            _board.AddChild(view);
+        }
+    }
+}
