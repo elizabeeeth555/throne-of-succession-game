@@ -27,7 +27,10 @@ public partial class BattleScreen : Control
     private Control _board = null!;
     private SoundPlayer _sound = null!;
     private Modal? _modal;
+    private LogDialog? _logDialog;
+    private Action _rematch = () => { };
     private Action _changeStyle = () => { };
+    private bool _battleEndNotified;
     private bool _renderQueued;
     private bool _enemyRunning;
     private string? _enemyError;
@@ -46,6 +49,7 @@ public partial class BattleScreen : Control
             _enemy = enemy,
             _style = style,
             _heroMaxHp = hero.Hp,
+            _rematch = rematch,
             _changeStyle = changeStyle,
         };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -65,7 +69,7 @@ public partial class BattleScreen : Control
     /// 進め役の側でも手番と合法性を確かめるので、ここをすり抜けた二重の入力も二重には解決されない。
     /// </summary>
     private bool AcceptsHeroInput =>
-        _modal is null && !_enemyRunning && _enemyError is null && !Battle.IsOver && Battle.ActiveSide == Side.Hero;
+        _modal is null && _logDialog is null && !_enemyRunning && _enemyError is null && !Battle.IsOver && Battle.ActiveSide == Side.Hero;
 
     public override void _Ready() => _sound.PlayBgm(AssetIds.BattleBgm);
 
@@ -99,7 +103,9 @@ public partial class BattleScreen : Control
         RenderHero();
         RenderHand();
         RenderEndTurn();
+        RenderLogButton();
         RenderEnemyError();
+        RenderResult();
     }
 
     private void RenderHeader()
@@ -383,10 +389,16 @@ public partial class BattleScreen : Control
         OnStateChanged();
     }
 
-    /// <summary>戦闘の状態が変わった後の共通の処理。敵の手番になったら敵ターンを進める。</summary>
+    /// <summary>戦闘の状態が変わった後の共通の処理。決着したら知らせ、敵の手番になったら敵ターンを進める。</summary>
     private void OnStateChanged()
     {
         QueueRender();
+        if (Battle.IsOver && !_battleEndNotified)
+        {
+            _battleEndNotified = true;
+            _sound.PlaySe(AssetIds.BattleEndedSe);
+        }
+
         if (!Battle.IsOver && Battle.ActiveSide == Side.Enemy && !_enemyRunning && _enemyError is null)
         {
             RunEnemyTurn();
@@ -431,6 +443,71 @@ public partial class BattleScreen : Control
         OnStateChanged();
     }
 
+    private string SideName(Side side) => side == Side.Hero ? "英雄" : _enemy.Name;
+
+    /// <summary>戦闘ログの入口。敵ターンの進行中・エラー後・決着後も開ける。</summary>
+    private void RenderLogButton()
+    {
+        var button = Widgets.Button("戦闘ログ", fontSize: 12).Place(1257, 413, 85, 33);
+        button.Pressed += OpenLog;
+        _board.AddChild(button);
+    }
+
+    private void OpenLog()
+    {
+        if (_logDialog is not null)
+        {
+            return;
+        }
+
+        _logDialog = LogDialog.Create(_session.Log, SideName, onClose: CloseLog);
+        AddChild(_logDialog);
+        QueueRender();
+    }
+
+    private void CloseLog()
+    {
+        if (_logDialog is null)
+        {
+            return;
+        }
+
+        _logDialog.Hide();
+        _logDialog.QueueFree();
+        _logDialog = null;
+        QueueRender();
+    }
+
+    /// <summary>決着の表示。暗幕で戦闘の画面を止め、再戦・流派の選び直し・ログを選べる。</summary>
+    private void RenderResult()
+    {
+        if (Battle.Winner is not { } winner)
+        {
+            return;
+        }
+
+        var result = Modal.Create(380);
+        var won = winner == Side.Hero;
+        result.AddCenteredLabel(won ? "勝利" : "敗北", 36, won ? Palette.Gold : Palette.Error);
+        result.AddCenteredLabel(won ? $"{_enemy.Name}を倒した" : $"{_enemy.Name}に倒された", 14, Palette.Text);
+        result.AddCenteredLabel($"ターン {_session.Turn}　乱数の種 {_session.Seed}", 12, Palette.Muted);
+        var (changeStyle, rematch) = result.AddActions("流派を選び直す", "再戦");
+        // 画面の切り替えは1回だけにする（二重に押されても戦闘を2つ作らない）。
+        void Leave(Action next)
+        {
+            changeStyle.Disabled = true;
+            rematch.Disabled = true;
+            next();
+        }
+
+        changeStyle.Pressed += () => Leave(_changeStyle);
+        rematch.Pressed += () => Leave(_rematch);
+        var log = Widgets.Button("戦闘ログを見る", fontSize: 13);
+        log.Pressed += OpenLog;
+        result.Content.AddChild(log);
+        _board.AddChild(result);
+    }
+
     private void RenderEnemyError()
     {
         if (_enemyError is null)
@@ -444,7 +521,11 @@ public partial class BattleScreen : Control
         message.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(message);
         var back = Widgets.Button("流派を選び直す", fontSize: 13);
-        back.Pressed += _changeStyle;
+        back.Pressed += () =>
+        {
+            back.Disabled = true;
+            _changeStyle();
+        };
         row.AddChild(back);
         banner.AddChild(row);
         _board.AddChild(banner);
