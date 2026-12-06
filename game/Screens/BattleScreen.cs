@@ -17,6 +17,9 @@ namespace ThroneOfSuccession.Game.Screens;
 /// </summary>
 public partial class BattleScreen : Control
 {
+    /// <summary>敵の行動1つごとの間合い（秒）。敵の行動を1つずつ見せるため。</summary>
+    private const double EnemyStepSeconds = 0.7;
+
     private BattleSession _session = null!;
     private EnemyDefinition _enemy = null!;
     private CardStyle _style;
@@ -24,7 +27,10 @@ public partial class BattleScreen : Control
     private Control _board = null!;
     private SoundPlayer _sound = null!;
     private Modal? _modal;
+    private Action _changeStyle = () => { };
     private bool _renderQueued;
+    private bool _enemyRunning;
+    private string? _enemyError;
 
     /// <param name="style">英雄の流派。</param>
     /// <param name="seed">戦闘の乱数の種。</param>
@@ -40,6 +46,7 @@ public partial class BattleScreen : Control
             _enemy = enemy,
             _style = style,
             _heroMaxHp = hero.Hp,
+            _changeStyle = changeStyle,
         };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         screen._board = new Control { MouseFilter = MouseFilterEnum.Ignore };
@@ -54,10 +61,11 @@ public partial class BattleScreen : Control
     private Battle Battle => _session.Battle;
 
     /// <summary>
-    /// 英雄の操作（カード・ターン終了）を受け付けるか。画面の上に別の画面が開いている間・決着後・英雄の手番でない間は受け付けない。
+    /// 英雄の操作（カード・ターン終了）を受け付けるか。画面の上に別の画面が開いている間・敵ターンの進行中・敵の進行のエラー後・決着後・英雄の手番でない間は受け付けない。
     /// 進め役の側でも手番と合法性を確かめるので、ここをすり抜けた二重の入力も二重には解決されない。
     /// </summary>
-    private bool AcceptsHeroInput => _modal is null && !Battle.IsOver && Battle.ActiveSide == Side.Hero;
+    private bool AcceptsHeroInput =>
+        _modal is null && !_enemyRunning && _enemyError is null && !Battle.IsOver && Battle.ActiveSide == Side.Hero;
 
     public override void _Ready() => _sound.PlayBgm(AssetIds.BattleBgm);
 
@@ -91,6 +99,7 @@ public partial class BattleScreen : Control
         RenderHero();
         RenderHand();
         RenderEndTurn();
+        RenderEnemyError();
     }
 
     private void RenderHeader()
@@ -374,8 +383,72 @@ public partial class BattleScreen : Control
         OnStateChanged();
     }
 
-    /// <summary>戦闘の状態が変わった後の共通の処理。</summary>
-    private void OnStateChanged() => QueueRender();
+    /// <summary>戦闘の状態が変わった後の共通の処理。敵の手番になったら敵ターンを進める。</summary>
+    private void OnStateChanged()
+    {
+        QueueRender();
+        if (!Battle.IsOver && Battle.ActiveSide == Side.Enemy && !_enemyRunning && _enemyError is null)
+        {
+            RunEnemyTurn();
+        }
+    }
+
+    /// <summary>
+    /// 敵ターンを、間合いを取りながら1つずつ進める（敵が何をするかは進め役と敵の選び方が決める）。進行中は英雄の入力を止める。
+    /// 進行で例外が出たら（使用回数の上限など）黙って止めず、エラーを表示してログと開発用パネルは見られるままにする。
+    /// </summary>
+    private async void RunEnemyTurn()
+    {
+        _enemyRunning = true;
+        QueueRender();
+        try
+        {
+            while (!Battle.IsOver && Battle.ActiveSide == Side.Enemy)
+            {
+                await ToSignal(GetTree().CreateTimer(EnemyStepSeconds), SceneTreeTimer.SignalName.Timeout);
+                // 待つ間に画面が閉じられた（流派の選び直しなど）なら、もう進めない。
+                if (!IsInstanceValid(this) || !IsInsideTree())
+                {
+                    return;
+                }
+
+                if (_session.StepEnemy() is EnemyPlayed)
+                {
+                    _sound.PlaySe(AssetIds.EnemyActedSe);
+                }
+
+                QueueRender();
+            }
+        }
+        catch (Exception e)
+        {
+            // async void の例外は呼び出し元に届かないので、ここで表示と調査用のログに分けて残す。
+            _enemyError = e.Message;
+            GD.PushError($"敵の進行でエラー：{e}");
+        }
+
+        _enemyRunning = false;
+        OnStateChanged();
+    }
+
+    private void RenderEnemyError()
+    {
+        if (_enemyError is null)
+        {
+            return;
+        }
+
+        var banner = Widgets.Panel(Widgets.Box(new Color("#3a1f22f0"), Palette.Error, radius: 6, margin: 10)).Place(383, 404, 600, 60);
+        var row = Widgets.Row(12);
+        var message = Widgets.WrappedLabel($"敵の進行でエラー：{_enemyError}", 13, Palette.Error);
+        message.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(message);
+        var back = Widgets.Button("流派を選び直す", fontSize: 13);
+        back.Pressed += _changeStyle;
+        row.AddChild(back);
+        banner.AddChild(row);
+        _board.AddChild(banner);
+    }
 
     private void OpenModal(Modal modal)
     {
