@@ -9,7 +9,7 @@ namespace ThroneOfSuccession.Game.Screens;
 
 /// <summary>
 /// 開発用パネル：乱数の種と、両陣営の待機効果（キー・期限）、ターン内の履歴（支払ったマナのID）、使えるマナ・プールのID、袋の残り数、当ターン抽選分。
-/// 敵マナ欄は本画面に出さないので、敵側の状態はここで見る。表示だけで入力は受けない。
+/// 本画面の敵マナ欄（<see cref="EnemyManaPanel"/>）より詳しく、敵側のマナもIDで見られる。表示だけで入力は受けない。
 /// 作るかどうかは戦闘画面が開発ビルドか（<see cref="OS.IsDebugBuild"/>）で決める。
 /// </summary>
 public partial class DevPanel : PanelContainer
