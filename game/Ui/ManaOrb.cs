@@ -4,8 +4,8 @@ using ThroneOfSuccession.Core.Combat;
 namespace ThroneOfSuccession.Game.Ui;
 
 /// <summary>
-/// マナ1個・コストの枠1つの玉（M4-UI-001：円形・属性色、持越は角型枠、選択は金枠＋識別を隠さないチェック、袋の引き済みは中抜き）。
-/// 表示だけで入力は受けない（押せる玉はボタンの子にする）。
+/// マナ1個・コストの枠1つの玉（M4-UI-001：円形・属性色、持越は角型枠、選択は金枠＋識別を隠さないチェック、袋の引き済み・敵の使用済みは中抜き）。
+/// 表示だけで入力は受けない（押せる玉はボタンの子にする。使用済みの玉は表示名を出すため指したときだけ反応する）。
 /// </summary>
 public partial class ManaOrb : Control
 {
@@ -45,6 +45,19 @@ public partial class ManaOrb : Control
     {
         var orb = Create(Palette.Of(color), diameter);
         orb._isGhost = drawn;
+        return orb;
+    }
+
+    /// <summary>
+    /// 使用済みの実マナの玉（支払いに使ったもの）。中抜きで、持ち越し分なら角型枠を残す。
+    /// 見た目は袋の引き済みと同じ中抜きだが意味が違うので、指したときの表示名は「使用済み」にする。
+    /// </summary>
+    public static ManaOrb ForUsed(Mana mana, float diameter)
+    {
+        var orb = Create(Palette.Of(mana.Color), diameter, carried: mana.IsCarried);
+        orb._isGhost = true;
+        orb.TooltipText = "使用済み";
+        orb.MouseFilter = MouseFilterEnum.Pass;
         return orb;
     }
 

@@ -13,7 +13,7 @@ namespace ThroneOfSuccession.Game.Screens;
 /// <summary>
 /// 英雄と敵1体の戦闘画面（M4-UI-001 の一部）。戦闘の進め役（<see cref="BattleSession"/>）を1つ持ち、操作のたびに表示を状態から描き直す。
 /// ルールの判断（使えるか・どの支払いが合法か・保存できるか・敵が何をするか）は core に聞き、ここでは表示と入力だけを扱う。
-/// 配置は承認済みモック（戦闘）の 1366×768 の座標に合わせ、敵マナ欄・刻印は出さない。
+/// 配置は承認済みモック（戦闘）の 1366×768 の座標に合わせ、刻印は出さない。
 /// </summary>
 public partial class BattleScreen : Control
 {
@@ -114,6 +114,7 @@ public partial class BattleScreen : Control
         Widgets.ClearChildren(_board);
         RenderHeader();
         RenderEnemy();
+        RenderEnemyMana();
         RenderPendingEffects();
         RenderManaTray();
         RenderBag();
@@ -192,6 +193,9 @@ public partial class BattleScreen : Control
         var portrait = ArtView.Create(AssetIds.Portrait(_enemy.Id), $"{_enemy.Name}\n（立ち絵）").Place(566, 168, 234, 296);
         _board.AddChild(portrait);
     }
+
+    /// <summary>右上の敵マナ欄（当ターン・持越）。待機効果パネルの上、敵HPバーより右に置く。</summary>
+    private void RenderEnemyMana() => _board.AddChild(EnemyManaPanel.Create(_session).Place(1124, 12, 218, 86));
 
     private void RenderPendingEffects()
     {
