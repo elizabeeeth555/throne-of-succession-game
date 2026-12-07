@@ -6,10 +6,13 @@ using Side = ThroneOfSuccession.Core.Combat.Side;
 namespace ThroneOfSuccession.Game.Screens;
 
 /// <summary>
-/// 戦闘画面右上の敵マナ欄（M4-UI-001「右上敵マナ当ターン・持越固定領域＋抽選順」）。通常戦闘・王戦で共通の部品。
-/// 当ターンは敵が直近の自ターンに引いたマナを抽選順に並べ、もう持っていないもの（使った・消滅した）は中抜きにする。
-/// 持越は持ち越し分（プールと、自ターン中ならプールから移った使えるマナ）を角型枠で出し、空きはプール上限まで空枠で示す。
-/// 表示だけで、ルールの判断はせず <see cref="BattleSession"/> の状態とログを読むだけにする（開発用パネルと同じ読み取り）。
+/// 戦闘画面右上の敵マナ欄（M4-UI-001「右上敵マナ当ターン・持越固定領域」）。通常戦闘・王戦で共通の部品。
+/// 当ターンは敵の手番中だけ、その自ターンに引いたマナを引いた順に並べ、支払いに使ったものは「使用済み」の中抜きにする。
+/// 英雄の手番中（戦闘開始直後を含む）は「—」（敵の使えるマナは自ターン終了で消えるため）。
+/// 持越は角型枠で、英雄の手番中は敵のプール、敵の手番中はプールから移った使えるマナ（使った分は中抜き）を出し、空きはプール上限まで空枠で示す。
+/// 表示だけで、ルールの判断はせず <see cref="BattleSession"/> の状態・<see cref="Combatant.TurnRecord"/>・ログを読むだけにする
+/// （開発用パネルと同じものを読むが、手番での表示の切り替えはこの部品で決める）。
+/// 行は縦に並べるだけなので、後から SPEC の「抽選順」（敵の順列）の行を下に足せる。
 /// </summary>
 internal static class EnemyManaPanel
 {
@@ -18,51 +21,73 @@ internal static class EnemyManaPanel
     public static PanelContainer Create(BattleSession session)
     {
         var enemy = session.Battle.Get(Side.Enemy);
+        // 敵ターン中に決着したら手番は敵のまま残るので、その時点の状態をそのまま出す。
+        var started = session.Battle.ActiveSide == Side.Enemy
+            ? session.Log.OfType<TurnStartedEntry>().LastOrDefault(e => e.Side == Side.Enemy)
+            : null;
         var panel = Widgets.Panel(Widgets.Box(new Color("#121a24c4"), new Color("#465363"), radius: 7, margin: 10));
         var column = Widgets.Column(3);
         column.AddChild(Widgets.Label("敵マナ", 13, Palette.Gold));
-        column.AddChild(Line("当ターン", DrawnOrbs(session, enemy)));
-        column.AddChild(Line("持越", CarriedOrbs(enemy)));
+        column.AddChild(Line("当ターン", started is null ? [] : DrawnOrbs(started, enemy)));
+        column.AddChild(Line("持越", started is null ? PoolOrbs(enemy) : CarriedOrbs(started, enemy)));
         panel.AddChild(column);
         return panel;
     }
 
     /// <summary>
-    /// 当ターン抽選分。直近の自ターン開始で引いたマナに、自ターン中に効果で追加で引いたもの（使えるマナ・支払い・プールのうち持ち越しでないもの）を足し、
-    /// IDの順（引いた順）に並べる。使えるマナにもプールにも残っていないものは中抜き。
+    /// 敵の手番中の当ターン抽選分。自ターン開始で引いた順（<see cref="TurnStartedEntry.Drawn"/>）のまま並べ、
+    /// 自ターンの途中で引いたもの（使えるマナ・支払い済みのうち持ち越しでなく開始時に無いもの）を後ろに足す。
+    /// 支払いの記録（<see cref="TurnRecord.Plays"/> の <see cref="PlayRecord.Paid"/>）にあるものを使用済みにする。持ち越し分は入れない。
     /// </summary>
-    private static IEnumerable<Control> DrawnOrbs(BattleSession session, Combatant enemy)
+    private static IEnumerable<Control> DrawnOrbs(TurnStartedEntry started, Combatant enemy)
     {
-        var started = session.Log.OfType<TurnStartedEntry>().LastOrDefault(e => e.Side == Side.Enemy);
-        if (started is null)
-        {
-            return [];
-        }
-
-        var held = enemy.AvailableMana.Concat(enemy.Pool).Select(m => m.Id).ToHashSet();
-        var paid = enemy.TurnRecord.Plays.SelectMany(p => p.Paid);
+        var paid = Paid(enemy);
         return started.Drawn
-            .Concat(enemy.AvailableMana)
-            .Concat(paid)
-            .Concat(enemy.Pool)
-            .Where(m => !m.IsCarried)
+            .Concat(enemy.AvailableMana.Where(m => !m.IsCarried))
+            .Concat(paid.Where(m => !m.IsCarried))
             .DistinctBy(m => m.Id)
-            .OrderBy(m => m.Id.Value)
-            .Select(m => (Control)ManaOrb.ForBag(m.Color, OrbDiameter, drawn: !held.Contains(m.Id)))
+            .Select(m => Orb(m, paid))
             .ToArray();
     }
 
-    /// <summary>持ち越し分（角型枠）と、プール上限までの空枠。</summary>
-    private static IEnumerable<Control> CarriedOrbs(Combatant enemy)
+    /// <summary>
+    /// 敵の手番中の持越。自ターン開始でプールから移った持ち越し分（<see cref="TurnStartedEntry.Carried"/>）を角型枠で並べ、
+    /// 支払いの記録にあるものは角型枠のまま使用済みにする。このときプールは空。
+    /// </summary>
+    private static IEnumerable<Control> CarriedOrbs(TurnStartedEntry started, Combatant enemy)
     {
-        var carried = enemy.Pool.Concat(enemy.AvailableMana.Where(m => m.IsCarried)).ToArray();
-        var orbs = carried.Select(m => (Control)ManaOrb.ForMana(m with { IsCarried = true }, OrbDiameter)).ToList();
-        for (var i = carried.Length; i < enemy.MaxPoolSize; i++)
+        var paid = Paid(enemy);
+        var carried = started.Carried
+            .Concat(enemy.AvailableMana.Where(m => m.IsCarried))
+            .Concat(paid.Where(m => m.IsCarried))
+            .DistinctBy(m => m.Id)
+            .ToArray();
+        return WithEmptySlots(carried.Select(m => Orb(m, paid)), carried.Length, enemy.MaxPoolSize);
+    }
+
+    /// <summary>英雄の手番中の持越。敵が次の自ターンへ持ち越すプールを角型枠で出す。</summary>
+    private static IEnumerable<Control> PoolOrbs(Combatant enemy) =>
+        WithEmptySlots(
+            enemy.Pool.Select(m => (Control)ManaOrb.ForMana(m with { IsCarried = true }, OrbDiameter)),
+            enemy.Pool.Count,
+            enemy.MaxPoolSize);
+
+    /// <summary>この自ターンに支払ったマナ（IDで照合する）。</summary>
+    private static IReadOnlyList<Mana> Paid(Combatant enemy) => enemy.TurnRecord.Plays.SelectMany(p => p.Paid).ToArray();
+
+    private static Control Orb(Mana mana, IReadOnlyList<Mana> paid) =>
+        paid.Any(p => p.Id == mana.Id) ? ManaOrb.ForUsed(mana, OrbDiameter) : ManaOrb.ForMana(mana, OrbDiameter);
+
+    /// <summary>玉の後ろに、プール上限までの空枠（角型枠）を足す。上限0で玉もなければ行は「—」になる。</summary>
+    private static IEnumerable<Control> WithEmptySlots(IEnumerable<Control> orbs, int count, int maxPoolSize)
+    {
+        var list = orbs.ToList();
+        for (var i = count; i < maxPoolSize; i++)
         {
-            orbs.Add(ManaOrb.EmptySlot(OrbDiameter, carriedFrame: true));
+            list.Add(ManaOrb.EmptySlot(OrbDiameter, carriedFrame: true));
         }
 
-        return orbs;
+        return list;
     }
 
     /// <summary>見出し（幅をそろえる）と玉の並び。玉がなければ「—」。玉が多ければ折り返す。</summary>
