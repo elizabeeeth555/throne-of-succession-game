@@ -116,6 +116,9 @@ public sealed class RunState
     /// <summary>現在地。ランの開始直後（まだどのマスにも入っていない）は null。</summary>
     public MapNodeId? Current => _route.Count == 0 ? null : _route[^1];
 
+    /// <summary>今選べる次のマス（現在地から接続された次のマス）。マップを選ぶ段階でなければ空。</summary>
+    public IReadOnlyList<MapNode> Choices => Phase == RunPhase.Map ? Map.NextOf(Current) : [];
+
     /// <summary>今いるマスで確定した内容。ランの開始直後は null。</summary>
     public Encounter? CurrentEncounter { get; private set; }
 
@@ -154,6 +157,12 @@ public sealed class RunState
         var map = RunMap.Generate(encounters, random);
         return new RunState(hero, kit, map, random.GetState());
     }
+
+    /// <summary>
+    /// そのマスが閉じているか：まだ入っておらず、現在地からもう入れない（選ばなかった枝のマスなど。M4-MAP-001）。入ったマスは閉じていない。
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">マップにない位置の場合。</exception>
+    public bool IsClosed(MapNodeId id) => !_route.Contains(id) && !Map.CanReach(Current, id);
 
     /// <summary>
     /// 現在地から接続された次のマスへ入る。入った時点で、戦闘のマスは敵と戦闘の種を、それ以外のマスはイベントの種を確定して記録する。
