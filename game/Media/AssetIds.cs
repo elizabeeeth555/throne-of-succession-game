@@ -26,6 +26,9 @@ public static class AssetIds
     /// <summary>敵の立ち絵。</summary>
     public static string Portrait(EnemyId enemy) => $"portrait.{enemy.Value}";
 
+    /// <summary>英雄の立ち絵（容姿のキーごと）。</summary>
+    public static string HeroPortrait(string appearance) => $"portrait.{appearance}";
+
     /// <summary>カード絵（種類ごと。強化しても同じ絵）。</summary>
     public static string CardArt(CardId card) => $"card.{card.Value}";
 }

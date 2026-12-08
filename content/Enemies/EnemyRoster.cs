@@ -21,7 +21,7 @@ public static class EnemyRoster
 
     public static EnemyId AshBellPriest { get; } = new("ash_bell_priest");
 
-    public static EnemyId FirstKing { get; } = new("first_king");
+    public static EnemyId FirstKing => EnemyCatalog.FirstKing.Id;
 
     /// <summary>
     /// マップの敵の候補（M4-ENEMY-001〜003）：初戦は衛兵固定、序盤01〜04は衛兵／呪術師、中盤05〜08は通常敵4種、終盤09〜13は呪術師／守衛／処刑人、
@@ -43,7 +43,7 @@ public static class EnemyRoster
         [RustExecutioner] = "赤錆の処刑人",
         [BlackGlassGuard] = "黒玻璃の近衛",
         [AshBellPriest] = "灰鐘の司祭",
-        [FirstKing] = "初代王",
+        [FirstKing] = EnemyCatalog.FirstKing.Name,
     };
 
     /// <summary>敵の表示名。</summary>

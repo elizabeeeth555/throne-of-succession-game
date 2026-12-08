@@ -49,4 +49,18 @@ public class EnemyRosterTests
         Assert.Same(EnemyCatalog.SootBladeSentry, definition);
         Assert.True(isSubstitute);
     }
+
+    [Fact]
+    public void 王は戦闘での定義を持ち代えずに王として戦う()
+    {
+        var (definition, isSubstitute) = EnemyCatalog.ForBattle(EnemyRoster.Encounters.King);
+
+        Assert.False(isSubstitute);
+        Assert.Same(EnemyCatalog.FirstKing, definition);
+        Assert.Equal("初代王", definition.Name);
+        Assert.Equal(EnemyRoster.NameOf(definition.Id), definition.Name);
+
+        // HPはM4-ENEMY-003の48。
+        Assert.Equal(48, definition.Setup.Hp);
+    }
 }
