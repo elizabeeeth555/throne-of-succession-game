@@ -99,6 +99,36 @@ public sealed class RunMap
     }
 
     /// <summary>
+    /// <paramref name="from"/> から1回以上の移動で <paramref name="to"/> へ入れるか。選ばなかった枝のマスや、通り過ぎた行のマスへは入れない。
+    /// </summary>
+    /// <param name="from">起点。ランの開始直後（まだどのマスにも入っていない）は null。</param>
+    /// <param name="to">行き先。</param>
+    /// <exception cref="KeyNotFoundException">マップにない位置の場合。</exception>
+    public bool CanReach(MapNodeId? from, MapNodeId to)
+    {
+        Get(to); // マップにない位置なら例外にする。
+        var frontier = new Queue<MapNode>(NextOf(from));
+        var seen = new HashSet<MapNodeId>();
+        while (frontier.TryDequeue(out var node))
+        {
+            if (node.Id == to)
+            {
+                return true;
+            }
+
+            if (seen.Add(node.Id))
+            {
+                foreach (var next in NextOf(node.Id))
+                {
+                    frontier.Enqueue(next);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// マップを生成する。乱数は行の昇順・枝の昇順に、抽選のあるマスごとに消費する
     /// （03・11＝通常イベントの種類、05・07＝通常戦か通常イベントか〈イベントならその種類〉、10＝エリートの敵）。
     /// 01・04・08・12が固定の通常戦なので、05・07の抽選と合わせて通過する通常戦は4〜6回になる。

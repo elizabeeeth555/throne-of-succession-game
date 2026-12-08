@@ -1,6 +1,5 @@
 using Godot;
 using ThroneOfSuccession.Content.Enemies;
-using ThroneOfSuccession.Content.Heroes;
 using ThroneOfSuccession.Content.Text;
 using ThroneOfSuccession.Core.Combat;
 using ThroneOfSuccession.Game.Media;
@@ -29,29 +28,32 @@ public partial class BattleScreen : Control
     private Modal? _modal;
     private LogDialog? _logDialog;
     private DevPanel? _devPanel;
-    private Action _rematch = () => { };
-    private Action _changeStyle = () => { };
+    private Action<Battle> _finished = _ => { };
+    private Action _abandon = () => { };
     private bool _battleEndNotified;
+    private bool _left;
     private bool _renderQueued;
     private bool _enemyRunning;
     private string? _enemyError;
 
+    /// <param name="hero">英雄の戦闘開始時の条件（ランの今のHP・デッキ・恒久袋から作ったもの）。</param>
+    /// <param name="heroMaxHp">英雄の最大HP（HPのバーの表示に使う）。</param>
     /// <param name="style">英雄の流派。</param>
+    /// <param name="enemy">戦う敵。</param>
     /// <param name="seed">戦闘の乱数の種。</param>
-    /// <param name="rematch">再戦（同じ流派・新しい種）を選んだときに呼ぶ。</param>
-    /// <param name="changeStyle">流派の選び直しを選んだときに呼ぶ。</param>
-    public static BattleScreen Create(CardStyle style, ulong seed, Action rematch, Action changeStyle)
+    /// <param name="finished">決着の表示から先へ進むときに、決着した戦闘で呼ぶ。</param>
+    /// <param name="abandon">敵の進行でエラーが出て戦闘を続けられないとき、ランをやめるを選んだら呼ぶ。</param>
+    public static BattleScreen Create(
+        CombatantSetup hero, int heroMaxHp, CardStyle style, EnemyDefinition enemy, ulong seed, Action<Battle> finished, Action abandon)
     {
-        var enemy = EnemyCatalog.SootBladeSentry;
-        var hero = HeroLoadout.CreateSetup(HeroLoadout.StarterHand(style));
         var screen = new BattleScreen
         {
             _session = new BattleSession(hero, enemy.Setup, enemy.Strategy, seed),
             _enemy = enemy,
             _style = style,
-            _heroMaxHp = hero.Hp,
-            _rematch = rematch,
-            _changeStyle = changeStyle,
+            _heroMaxHp = heroMaxHp,
+            _finished = finished,
+            _abandon = abandon,
         };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         screen._board = new Control { MouseFilter = MouseFilterEnum.Ignore };
@@ -440,7 +442,7 @@ public partial class BattleScreen : Control
             while (!Battle.IsOver && Battle.ActiveSide == Side.Enemy)
             {
                 await ToSignal(GetTree().CreateTimer(EnemyStepSeconds), SceneTreeTimer.SignalName.Timeout);
-                // 待つ間に画面が閉じられた（流派の選び直しなど）なら、もう進めない。
+                // 待つ間に画面が閉じられた（ランをやめたなど）なら、もう進めない。
                 if (!IsInstanceValid(this) || !IsInsideTree())
                 {
                     return;
@@ -500,7 +502,7 @@ public partial class BattleScreen : Control
         QueueRender();
     }
 
-    /// <summary>決着の表示。暗幕で戦闘の画面を止め、再戦・流派の選び直し・ログを選べる。</summary>
+    /// <summary>決着の表示。暗幕で戦闘の画面を止め、先へ進む（勝てばマップへ、負ければランの終わりへ）かログを選べる。</summary>
     private void RenderResult()
     {
         if (Battle.Winner is not { } winner)
@@ -513,17 +515,15 @@ public partial class BattleScreen : Control
         result.AddCenteredLabel(won ? "勝利" : "敗北", 36, won ? Palette.Gold : Palette.Error);
         result.AddCenteredLabel(won ? $"{_enemy.Name}を倒した" : $"{_enemy.Name}に倒された", 14, Palette.Text);
         result.AddCenteredLabel($"ターン {_session.Turn}　乱数の種 {_session.Seed}", 12, Palette.Muted);
-        var (changeStyle, rematch) = result.AddActions("流派を選び直す", "再戦");
-        // 画面の切り替えは1回だけにする（二重に押されても戦闘を2つ作らない）。
-        void Leave(Action next)
+        var next = Widgets.Button(won ? "マップへ戻る" : "ランを終える", primary: true);
+        next.CustomMinimumSize = new Vector2(0, 40);
+        // 結果の反映と画面の切り替えは1回だけにする（二重に押されても、描き直した後に押されても2回反映しない）。
+        next.Pressed += () =>
         {
-            changeStyle.Disabled = true;
-            rematch.Disabled = true;
-            next();
-        }
-
-        changeStyle.Pressed += () => Leave(_changeStyle);
-        rematch.Pressed += () => Leave(_rematch);
+            next.Disabled = true;
+            Leave(() => _finished(Battle));
+        };
+        result.Content.AddChild(next);
         var log = Widgets.Button("戦闘ログを見る", fontSize: 13);
         log.Pressed += OpenLog;
         result.Content.AddChild(log);
@@ -542,15 +542,27 @@ public partial class BattleScreen : Control
         var message = Widgets.WrappedLabel($"敵の進行でエラー：{_enemyError}", 13, Palette.Error);
         message.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(message);
-        var back = Widgets.Button("流派を選び直す", fontSize: 13);
+        var back = Widgets.Button("ランをやめる", fontSize: 13);
         back.Pressed += () =>
         {
             back.Disabled = true;
-            _changeStyle();
+            Leave(_abandon);
         };
         row.AddChild(back);
         banner.AddChild(row);
         _board.AddChild(banner);
+    }
+
+    /// <summary>戦闘の画面から出る通知（決着の反映・ランをやめる）を、この画面で1回だけ行う。</summary>
+    private void Leave(Action notify)
+    {
+        if (_left)
+        {
+            return;
+        }
+
+        _left = true;
+        notify();
     }
 
     private void OpenModal(Modal modal)

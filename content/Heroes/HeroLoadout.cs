@@ -1,56 +1,60 @@
 using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Core.Combat;
+using ThroneOfSuccession.Core.Run;
 
 namespace ThroneOfSuccession.Content.Heroes;
 
 /// <summary>
-/// 英雄の戦闘での条件と初期手札（M4-RUN-001・M4-BAT-001・M4-BAT-002）。
+/// 英雄の流派ごとの初期構成（M4-RUN-001）：初期デッキと初期刻印。
+/// HP・袋・抽選数・プール上限はランの状態（<see cref="RunState"/>）が持ち、戦闘の条件は <see cref="RunState.CreateHeroSetup"/> で作る。
 /// </summary>
 public static class HeroLoadout
 {
-    /// <summary>英雄が常時保持する手札の枚数（M4-BAT-001「英雄・王は固定5枚を常時保持」）。</summary>
-    public const int HandSize = 5;
+    /// <summary>刻印の条件「同調」（M4-INS-001）。色は刻印ごとに持つ。</summary>
+    public static InscriptionConditionId Attunement { get; } = new("attunement");
 
-    private const int Hp = 40;
-    private const int DrawCount = 3;
-    private const int MaxPoolSize = 2;
+    /// <summary>力の初期刻印の効果：即時通常ダメージ1（M4-RUN-001）。</summary>
+    public static InscriptionEffectId StarterDamage { get; } = new("starter_damage");
 
-    private static readonly IReadOnlyList<ManaColor> Bag = Array.AsReadOnly(
-    [
-        ManaColor.Red, ManaColor.Red, ManaColor.Red,
-        ManaColor.Blue, ManaColor.Blue, ManaColor.Blue,
-        ManaColor.Yellow, ManaColor.Yellow, ManaColor.Yellow,
-    ]);
+    /// <summary>護の初期刻印の効果：バリア1（M4-RUN-001）。</summary>
+    public static InscriptionEffectId StarterBarrier { get; } = new("starter_barrier");
+
+    /// <summary>技の初期刻印の効果：次カードの正のダメージ／バリア1加算（M4-RUN-001）。</summary>
+    public static InscriptionEffectId StarterNextCardBonus { get; } = new("starter_next_card_bonus");
 
     /// <summary>
-    /// 流派の初期手札：基本攻撃2枚・基本防御1枚・基本補助1枚＋流派のカード1枚（力＝強撃、護＝受け流し、技＝分岐術。M4-RUN-001）。
-    /// 個体IDはこの順に1〜5。どれも強化していない。
+    /// 流派の初期構成。デッキは基本攻撃2枚・基本防御1枚・基本補助1枚＋流派のカード1枚（力＝強撃、護＝受け流し、技＝分岐術）の編成順、
+    /// 刻印は同調（流派の色）＋流派の専用弱効果（M4-RUN-001）。
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">流派が力・護・技でない場合（共通は英雄の流派ではない）。</exception>
-    public static IReadOnlyList<CardInstance> StarterHand(CardStyle style)
+    public static StarterKit Kit(CardStyle style)
     {
-        var styleCard = style switch
+        var (styleCard, color, effect) = style switch
         {
-            CardStyle.Power => CardCatalog.PowerStrike,
-            CardStyle.Guard => CardCatalog.Parry,
-            CardStyle.Technique => CardCatalog.BranchArt,
+            CardStyle.Power => (CardCatalog.PowerStrike, ManaColor.Red, StarterDamage),
+            CardStyle.Guard => (CardCatalog.Parry, ManaColor.Blue, StarterBarrier),
+            CardStyle.Technique => (CardCatalog.BranchArt, ManaColor.Yellow, StarterNextCardBonus),
             _ => throw new ArgumentOutOfRangeException(nameof(style), style, "英雄の流派は力・護・技のいずれかです。"),
         };
 
-        CardDefinition[] definitions = [CardCatalog.BasicAttack, CardCatalog.BasicAttack, CardCatalog.BasicDefense, CardCatalog.BasicSupport, styleCard];
-        return Array.AsReadOnly(definitions.Select((d, i) => new CardInstance(new CardInstanceId(i + 1), d, isUpgraded: false)).ToArray());
+        CardDefinition[] deck = [CardCatalog.BasicAttack, CardCatalog.BasicAttack, CardCatalog.BasicDefense, CardCatalog.BasicSupport, styleCard];
+        return new StarterKit([.. deck.Select(d => d.Id)], new Inscription(Attunement, color, effect));
     }
 
-    /// <summary>手札から英雄の戦闘開始時の条件を作る：HP40・袋は赤3青3黄3・抽選3・プール2（M4-RUN-001・M4-BAT-002）。</summary>
-    /// <exception cref="ArgumentException">手札がちょうど <see cref="HandSize"/> 枚でない場合。</exception>
-    public static CombatantSetup CreateSetup(IReadOnlyList<CardInstance> hand)
+    /// <summary>
+    /// 流派の英雄。名前・容姿の抽選（M4-RUN-001）は英雄選択の画面で扱うので、ここでは流派ごとに決まった名前と容姿のキーを使う。
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">流派が力・護・技でない場合。</exception>
+    public static Hero CreateHero(CardStyle style)
     {
-        ArgumentNullException.ThrowIfNull(hand);
-        if (hand.Count != HandSize)
+        var key = style switch
         {
-            throw new ArgumentException($"英雄の手札は{HandSize}枚です（{hand.Count}枚が指定されました）。", nameof(hand));
-        }
+            CardStyle.Power => "power",
+            CardStyle.Guard => "guard",
+            CardStyle.Technique => "technique",
+            _ => throw new ArgumentOutOfRangeException(nameof(style), style, "英雄の流派は力・護・技のいずれかです。"),
+        };
 
-        return new CombatantSetup(Hp, Array.AsReadOnly<Playable>([.. hand]), Bag, DrawCount, MaxPoolSize);
+        return new Hero(style, "英雄", $"hero_{key}");
     }
 }

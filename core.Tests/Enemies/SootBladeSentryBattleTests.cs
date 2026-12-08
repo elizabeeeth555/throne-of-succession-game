@@ -1,7 +1,7 @@
 using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Content.Enemies;
-using ThroneOfSuccession.Content.Heroes;
 using ThroneOfSuccession.Core.Combat;
+using ThroneOfSuccession.Core.Tests.Run;
 
 namespace ThroneOfSuccession.Core.Tests.Enemies;
 
@@ -18,8 +18,8 @@ public class SootBladeSentryBattleTests
         { CardStyle.Technique, "branch_art" },
     };
 
-    /// <summary>英雄の条件：流派の初期手札と、英雄の値（HP40・袋は赤3青3黄3・抽選3・プール2）。</summary>
-    private static CombatantSetup Hero(CardStyle style) => HeroLoadout.CreateSetup(HeroLoadout.StarterHand(style));
+    /// <summary>英雄の条件：流派の初期構成でランを始めたときの値（初期デッキ・HP40・袋は赤3青3黄3・抽選3・プール2）。</summary>
+    private static CombatantSetup Hero(CardStyle style) => RunTestSupport.HeroSetup(style);
 
     [Theory]
     [MemberData(nameof(Styles))]

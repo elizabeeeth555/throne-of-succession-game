@@ -27,4 +27,20 @@ public static class EnemyCatalog
             DrawCount: 1,
             MaxPoolSize: 0),
         new SootBladeSentryStrategy());
+
+    /// <summary>戦闘での定義があるすべての敵。</summary>
+    public static IReadOnlyList<EnemyDefinition> All { get; } = Array.AsReadOnly(new[] { SootBladeSentry });
+
+    private static readonly Dictionary<EnemyId, EnemyDefinition> ById = All.ToDictionary(d => d.Id);
+
+    /// <summary>IDから戦闘での定義を引く。まだ定義のない敵は null。</summary>
+    public static EnemyDefinition? Find(EnemyId id) => ById.GetValueOrDefault(id);
+
+    /// <summary>
+    /// マップの戦闘で実際に戦う敵の定義。戦闘での定義がまだない敵（<see cref="EnemyRoster"/> にIDと名前だけある敵）は、
+    /// 初戦固定の敵（煤刃の衛兵）の定義で代えて戦う。
+    /// </summary>
+    /// <returns>戦う敵の定義と、代えたか。</returns>
+    public static (EnemyDefinition Definition, bool IsSubstitute) ForBattle(EnemyId id) =>
+        Find(id) is { } definition ? (definition, false) : (SootBladeSentry, true);
 }

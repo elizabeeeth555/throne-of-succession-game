@@ -1,16 +1,24 @@
 using Godot;
+using ThroneOfSuccession.Content.Cards;
+using ThroneOfSuccession.Content.Enemies;
+using ThroneOfSuccession.Content.Heroes;
 using ThroneOfSuccession.Core.Combat;
+using ThroneOfSuccession.Core.Run;
 using ThroneOfSuccession.Game.Screens;
 using ThroneOfSuccession.Game.Ui;
 
 namespace ThroneOfSuccession.Game;
 
 /// <summary>
-/// 起動時の画面。流派の選択と戦闘の画面を切り替え、戦闘ごとに乱数の種を作って渡す（乱数は core の外から渡す方針）。
+/// 起動時の画面。流派の選択・マップ・戦闘の画面を切り替える。ランの状態を1つ持ち、操作をランへ伝えてから、ランの段階に合う画面を出す。
+/// ランの乱数の種はここで作って渡し（乱数は core の外から渡す方針）、戦闘の種はマスに入った時点でランが確定したものを使う。
 /// </summary>
 public partial class Main : Control
 {
     private Control? _screen;
+    private RunState? _run;
+
+    private RunState Run => _run ?? throw new InvalidOperationException("ランが始まっていません。");
 
     public override void _Ready()
     {
@@ -24,19 +32,74 @@ public partial class Main : Control
         ShowStyleSelect(null);
     }
 
-    private void ShowStyleSelect(CardStyle? initial) => Show(StyleSelectScreen.Create(initial, style => Defer(() => StartBattle(style))));
+    private void ShowStyleSelect(CardStyle? initial) => Show(StyleSelectScreen.Create(initial, style => Defer(() => StartRun(style))));
 
-    private void StartBattle(CardStyle style) =>
+    /// <summary>選んだ流派の初期構成でランを始め、マップを出す（M4-RUN-001。選択確定後は追加確認なしでマップへ）。</summary>
+    private void StartRun(CardStyle style)
+    {
+        _run = RunState.Start(HeroLoadout.CreateHero(style), HeroLoadout.Kit(style), EnemyRoster.Encounters, NewSeed());
+        ShowMap();
+    }
+
+    private void ShowMap() =>
+        Show(MapScreen.Create(
+            Run,
+            enter: id => Defer(() => Enter(id)),
+            startBattle: () => Defer(StartBattle),
+            passEvent: () => Defer(PassEvent),
+            leave: () => Defer(LeaveRun)));
+
+    private void Enter(MapNodeId id)
+    {
+        Run.MoveTo(id, EnemyRoster.Encounters);
+        ShowMap();
+    }
+
+    /// <summary>今のマスの戦闘を、ランの今のHP・デッキ・恒久袋と、マスに入った時点で確定した敵と種で始める（M4-RUN-002）。</summary>
+    private void StartBattle()
+    {
+        var encounter = Run.CurrentEncounter!;
+        var (enemy, _) = EnemyCatalog.ForBattle(encounter.Enemy!.Value);
         Show(BattleScreen.Create(
-            style,
-            NewSeed(),
-            rematch: () => Defer(() => StartBattle(style)),
-            changeStyle: () => Defer(() => ShowStyleSelect(style))));
+            Run.CreateHeroSetup(CardCatalog.Get),
+            RunState.MaxHp,
+            Run.Hero.Style,
+            enemy,
+            encounter.Seed,
+            finished: battle => Defer(() => FinishBattle(battle)),
+            abandon: () => Defer(Retire)));
+    }
+
+    /// <summary>決着した戦闘をランへ反映してマップへ戻る（ランが終わったら、マップの上にランの終わりを出す）。</summary>
+    private void FinishBattle(Battle battle)
+    {
+        Run.FinishBattle(battle);
+        ShowMap();
+    }
+
+    private void PassEvent()
+    {
+        Run.FinishEvent();
+        ShowMap();
+    }
+
+    private void Retire()
+    {
+        Run.Retire();
+        ShowMap();
+    }
+
+    private void LeaveRun()
+    {
+        var style = Run.Hero.Style;
+        _run = null;
+        ShowStyleSelect(style);
+    }
 
     /// <summary>画面の切り替えは、押されたボタンの処理が終わってから行う（押されたボタンを含む画面を、その処理中に解放しない）。</summary>
     private static void Defer(Action action) => Callable.From(action).CallDeferred();
 
-    /// <summary>戦闘ごとに変える乱数の種。種は画面に出すので、同じ種で経過を再現できる。</summary>
+    /// <summary>ランごとに変える乱数の種。</summary>
     private static ulong NewSeed() => (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
 
     private void Show(Control screen)
