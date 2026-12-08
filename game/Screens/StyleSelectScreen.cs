@@ -1,4 +1,5 @@
 using Godot;
+using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Content.Heroes;
 using ThroneOfSuccession.Core.Combat;
 using ThroneOfSuccession.Game.Text;
@@ -19,7 +20,7 @@ public partial class StyleSelectScreen : Control
     private CardStyle? _selected;
     private Action<CardStyle> _onStart = _ => { };
 
-    /// <param name="initial">最初から選んでおく流派（選び直しのとき直前の流派）。</param>
+    /// <param name="initial">最初から選んでおく流派（ランを終えて戻ったときは直前の流派）。</param>
     /// <param name="onStart">開始を押したときに、選んだ流派で呼ぶ。</param>
     public static StyleSelectScreen Create(CardStyle? initial, Action<CardStyle> onStart)
     {
@@ -47,7 +48,7 @@ public partial class StyleSelectScreen : Control
             AddChild(candidate);
         }
 
-        _start = Widgets.Button("この流派で戦う →", primary: true, fontSize: 17).Place(583, 580, 200, 50);
+        _start = Widgets.Button("この流派で始める →", primary: true, fontSize: 17).Place(583, 580, 200, 50);
         _start.Pressed += () =>
         {
             if (_selected is { } style)
@@ -73,7 +74,7 @@ public partial class StyleSelectScreen : Control
         column.AddChild(Widgets.Label($"英雄（{GameText.Style(style)}）", 22, Palette.Gold));
         column.AddChild(Widgets.Label("HP 40　袋 赤3・青3・黄3", 13, Palette.Muted));
         column.AddChild(Widgets.Label("初期デッキ", 13, Palette.Muted));
-        foreach (var card in HeroLoadout.StarterHand(style))
+        foreach (var card in HeroLoadout.Kit(style).Deck.Select(CardCatalog.Get))
         {
             var label = Widgets.Label($"・{card.Name}", 15);
             if (card.Style == style)

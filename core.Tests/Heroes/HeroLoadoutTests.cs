@@ -2,72 +2,77 @@ using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Content.Enemies;
 using ThroneOfSuccession.Content.Heroes;
 using ThroneOfSuccession.Core.Combat;
+using ThroneOfSuccession.Core.Run;
+using static ThroneOfSuccession.Core.Tests.Run.RunTestSupport;
 
 namespace ThroneOfSuccession.Core.Tests.Heroes;
 
-// 英雄の初期構成（M4-RUN-001「最大・初期HP40、初期袋は赤3青3黄3。共通カード4枚＋流派固有1枚」、
-// M4-BAT-001「英雄・王は固定5枚を常時保持」、M4-BAT-002「英雄の通常抽選3個、プール最大2」）
+// 英雄の初期構成（M4-RUN-001「共通カード4枚＋流派固有1枚」「初期刻印：力＝同調（赤）＋即時通常ダメージ1、護＝同調（青）＋バリア1、
+// 技＝同調（黄）＋次カードの正のダメージ／バリア1加算」、M4-BAT-001「英雄・王は固定5枚を常時保持」、M4-BAT-002「英雄の通常抽選3個、プール最大2」）
 public class HeroLoadoutTests
 {
     // 期待値はSPECの文から独立に書く。
-    public static TheoryData<CardStyle, string> StyleCards { get; } = new()
+    public static TheoryData<CardStyle, string, ManaColor, string> Styles { get; } = new()
     {
-        { CardStyle.Power, "power_strike" },
-        { CardStyle.Guard, "parry" },
-        { CardStyle.Technique, "branch_art" },
+        { CardStyle.Power, "power_strike", ManaColor.Red, "starter_damage" },
+        { CardStyle.Guard, "parry", ManaColor.Blue, "starter_barrier" },
+        { CardStyle.Technique, "branch_art", ManaColor.Yellow, "starter_next_card_bonus" },
     };
 
     [Theory]
-    [MemberData(nameof(StyleCards))]
-    public void 初期手札は共通4枚と流派のカード1枚(CardStyle style, string styleCardId)
+    [MemberData(nameof(Styles))]
+    public void 初期デッキは共通4枚と流派のカード1枚で初期刻印は同調と流派の効果(CardStyle style, string styleCardId, ManaColor color, string effect)
     {
-        var hand = HeroLoadout.StarterHand(style);
+        var kit = HeroLoadout.Kit(style);
 
-        Assert.Equal(
-            ["basic_attack", "basic_attack", "basic_defense", "basic_support", styleCardId],
-            hand.Select(c => c.Definition.Id.Value));
-        Assert.All(hand, c => Assert.False(c.IsUpgraded));
-        Assert.Equal([1, 2, 3, 4, 5], hand.Select(c => c.Id.Value));
+        Assert.Equal(["basic_attack", "basic_attack", "basic_defense", "basic_support", styleCardId], kit.Deck.Select(c => c.Value));
+        Assert.Equal(new Inscription(new InscriptionConditionId("attunement"), color, new InscriptionEffectId(effect)), kit.Inscription);
+    }
+
+    [Fact]
+    public void 初期デッキのカードはすべてカタログにある()
+    {
+        foreach (var style in new[] { CardStyle.Power, CardStyle.Guard, CardStyle.Technique })
+        {
+            Assert.All(HeroLoadout.Kit(style).Deck, id => CardCatalog.Get(id));
+        }
     }
 
     [Fact]
     public void 共通は流派として選べない()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.StarterHand(CardStyle.Common));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.StarterHand((CardStyle)99));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.Kit(CardStyle.Common));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.Kit((CardStyle)99));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.CreateHero(CardStyle.Common));
+    }
+
+    [Theory]
+    [InlineData(CardStyle.Power)]
+    [InlineData(CardStyle.Guard)]
+    [InlineData(CardStyle.Technique)]
+    public void 英雄は流派ごとに作れる(CardStyle style)
+    {
+        var hero = HeroLoadout.CreateHero(style);
+
+        Assert.Equal(style, hero.Style);
     }
 
     [Fact]
-    public void 英雄の条件はSPECどおり()
+    public void ランの初期構成から作る英雄の条件はSPECどおり()
     {
-        var hand = HeroLoadout.StarterHand(CardStyle.Power);
-
-        var setup = HeroLoadout.CreateSetup(hand);
+        var setup = HeroSetup(CardStyle.Power);
 
         Assert.Equal(40, setup.Hp);
-        Assert.Equal(hand, setup.Playables);
+        Assert.Equal(
+            ["basic_attack", "basic_attack", "basic_defense", "basic_support", "power_strike"],
+            setup.Playables.Cast<CardInstance>().Select(c => c.Definition.Id.Value));
+        Assert.Equal([1, 2, 3, 4, 5], setup.Playables.Cast<CardInstance>().Select(c => c.Id.Value));
+        Assert.All(setup.Playables.Cast<CardInstance>(), c => Assert.False(c.IsUpgraded));
         Assert.Equal(
             [ManaColor.Red, ManaColor.Red, ManaColor.Red, ManaColor.Blue, ManaColor.Blue, ManaColor.Blue, ManaColor.Yellow, ManaColor.Yellow, ManaColor.Yellow],
             setup.BagComposition.Order());
         Assert.Equal(3, setup.DrawCount);
         Assert.Equal(2, setup.MaxPoolSize);
-    }
-
-    [Fact]
-    public void 手札の枚数は5枚()
-    {
-        Assert.Equal(5, HeroLoadout.HandSize);
-    }
-
-    [Theory]
-    [InlineData(4)]
-    [InlineData(6)]
-    [InlineData(0)]
-    public void 手札がちょうど5枚でなければ条件を作れない(int count)
-    {
-        var hand = Enumerable.Range(1, count).Select(i => new CardInstance(new(i), CardCatalog.BasicAttack, isUpgraded: false)).ToArray();
-
-        Assert.Throws<ArgumentException>(() => HeroLoadout.CreateSetup(hand));
     }
 
     [Theory]
@@ -76,12 +81,31 @@ public class HeroLoadoutTests
     [InlineData(CardStyle.Technique)]
     public void 初期構成で戦闘を始められ英雄が先に3個引く(CardStyle style)
     {
-        var setup = HeroLoadout.CreateSetup(HeroLoadout.StarterHand(style));
-
-        var battle = new Battle(setup, EnemyCatalog.SootBladeSentry.Setup, new DeterministicRandom(1));
+        var battle = new Battle(HeroSetup(style), EnemyCatalog.SootBladeSentry.Setup, new DeterministicRandom(1));
 
         Assert.Equal(Side.Hero, battle.ActiveSide);
         Assert.Equal(3, battle.Hero.AvailableMana.Count);
         Assert.Equal(5, battle.Hero.Playables.Count);
+    }
+
+    [Fact]
+    public void 二戦目の英雄の条件はランの今のHPから始まる()
+    {
+        var run = Start();
+        MoveNext(run);
+        Clear(run, hpLoss: 15);
+        while (run.Phase != RunPhase.Battle)
+        {
+            MoveNext(run);
+            if (run.Phase == RunPhase.Event)
+            {
+                Clear(run);
+            }
+        }
+
+        var setup = run.CreateHeroSetup(CardCatalog.Get);
+
+        Assert.Equal(27, setup.Hp);
+        Assert.Equal(run.Bag.Select(m => m.Color), setup.BagComposition);
     }
 }

@@ -131,7 +131,7 @@ public class RunMapTests
             Assert.All(map.Nodes.Where(n => n.Kind is not (MapNodeKind.EliteBattle or MapNodeKind.KingBattle)), n => Assert.Null(n.Enemy));
         }
 
-        Assert.Equal([EliteA, EliteB], elites.OrderBy(e => e.Value));
+        Assert.Equal(new HashSet<EnemyId> { EliteA, EliteB }, elites);
     }
 
     [Fact]

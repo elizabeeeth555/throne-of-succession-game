@@ -1,4 +1,5 @@
 using ThroneOfSuccession.Core.Combat;
+using ThroneOfSuccession.Core.Run;
 
 namespace ThroneOfSuccession.Game.Text;
 
@@ -12,6 +13,21 @@ internal static class GameText
         CardStyle.Technique => "技",
         CardStyle.Common => "共通",
         _ => throw new ArgumentOutOfRangeException(nameof(style), style, null),
+    };
+
+    /// <summary>マスの種類（M4-MAP-001）。</summary>
+    public static string NodeKind(MapNodeKind kind) => kind switch
+    {
+        MapNodeKind.NormalBattle => "通常戦",
+        MapNodeKind.EliteBattle => "エリート戦",
+        MapNodeKind.KingBattle => "王戦",
+        MapNodeKind.CardAcquisition => "カード獲得",
+        MapNodeKind.ManaWorkshop => "マナ工房",
+        MapNodeKind.InscriptionWorkshop => "刻印工房",
+        MapNodeKind.Merchant => "行商人",
+        MapNodeKind.HealingSpring => "治癒の泉",
+        MapNodeKind.KingsGate => "王門の支度場",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
     public static string Kind(CardKind kind) => kind switch
