@@ -4,7 +4,7 @@ namespace ThroneOfSuccession.Content.Cards;
 
 /// <summary>
 /// 次のカードへの加算だけを付けるカードの共通効果：即時効果を持たず、次のカードの正のダメージ・バリアに加算する待機効果（<see cref="NextCardBonusPending"/>）だけを付ける。
-/// 同名の待機効果が残っている間は使えない（M4-BAT-004）。基本補助と増幅が、待機効果のキーと加算量だけを変えて使う。
+/// 同名の待機効果が残っている間は使えない（M4-BAT-004）。派生型（基本補助など）が、待機効果のキーと加算量だけを変えて使う。
 /// </summary>
 public abstract class NextCardBonusEffect : IPendingEffectSource
 {

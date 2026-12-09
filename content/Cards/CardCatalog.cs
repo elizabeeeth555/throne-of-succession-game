@@ -31,12 +31,12 @@ public static class CardCatalog
         new BasicSupportEffect(bonus: (2, 3)));
 
     /// <summary>
-    /// 増幅の通常版（CARD-005：次のカード1枚の正のダメージ・バリアに＋6）。初代王のデッキ（M4-ENEMY-003）で使う。
-    /// 王は流派に属さないので流派は技（M4-CARD-001の増幅の分類）に合わせる。
+    /// 増幅（M4-CARD-001：次の正の直接ダメージの基礎値を1.5倍→強化後1.8倍〈切り捨て〉、次の自ターン終了まで。バリアは対象外）。
+    /// 初代王のデッキ（M4-ENEMY-003）では通常版を使う。王は流派に属さないので、流派は M4-CARD-001 の分類（技）に合わせる。
     /// </summary>
     public static CardDefinition Amplify { get; } = new(
         new CardId("amplify"), "増幅", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any],
-        new AmplifyEffect(bonus: (6, 6)));
+        new AmplifyEffect(multiplierPercent: (150, 180)));
 
     public static CardDefinition Parry { get; } = new(
         new CardId("parry"), "受け流し", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue],

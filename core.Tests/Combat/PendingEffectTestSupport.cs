@@ -20,6 +20,13 @@ internal sealed record AddingPending(string KeyValue, int Addition, bool Consume
         value.BaseAmount > 0 ? new(Addition, Consume) : OutgoingModification.None;
 }
 
+/// <summary>持ち主が出す正の値（ダメージ・バリア）に決めた倍率（百分率）をかける。消費はしない。</summary>
+internal sealed record MultiplyingPending(string KeyValue, int MultiplierPercent) : TestPending(KeyValue)
+{
+    public override OutgoingModification ModifyOutgoing(OutgoingValue value) =>
+        value.BaseAmount > 0 ? new(Addition: 0, Consume: false, MultiplierPercent) : OutgoingModification.None;
+}
+
 /// <summary>持ち主の次の使用で、値の修正によらず消費する。</summary>
 internal sealed record ConsumedByPlayPending(string KeyValue) : TestPending(KeyValue)
 {

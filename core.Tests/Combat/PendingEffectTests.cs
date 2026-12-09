@@ -162,7 +162,85 @@ public class PendingEffectTests
         Assert.Empty(battle.Hero.PendingEffects);
     }
 
+    [Fact]
+    public void 持ち主の次の自ターン終了が期限の待機効果は付けた自ターンの終了では残り次の自ターンの終了で消える()
+    {
+        var card = Card(10, new PendingSourceEffect(Watch, immediateBarrier: 0, () => new TestPending(Watch, PendingEffectExpiry.OwnerNextTurnEnd)));
+        var battle = HeroTurn([card], [ManaColor.Red]);
+        PlayRed(battle, card);
+
+        // 付けた自ターンの終了 → 相手ターンの終了（次の自ターン開始）では残る。
+        battle.EndTurn([]);
+        Assert.Single(battle.Hero.PendingEffects);
+        battle.EndTurn([]);
+        Assert.Single(battle.Hero.PendingEffects);
+
+        // 次の自ターンの終了で消える。
+        battle.EndTurn([]);
+        Assert.Empty(battle.Hero.PendingEffects);
+    }
+
+    [Fact]
+    public void 持ち主の次の自ターン終了が期限の待機効果は相手ターンに付いたなら直後の自ターンの終了で消える()
+    {
+        var card = Card(10, new PendingSourceEffect(Watch, immediateBarrier: 0, () => new TestPending(Watch, PendingEffectExpiry.OwnerNextTurnEnd)));
+        var battle = new BattleStateBuilder
+        {
+            Hero = new() { Hand = Hand() },
+            Enemy = new() { Hand = [.. Hand(), card], Available = [ManaColor.Red] },
+            ActiveSide = Side.Enemy,
+            Random = new ScriptedRandom(),
+        }.Build();
+        PlayRed(battle, card);
+
+        // 敵の自ターンに付けたものは、敵の次の自ターンの終了まで残る。英雄の自ターンの終了では消えない。
+        battle.EndTurn([]);
+        battle.EndTurn([]);
+        Assert.Single(battle.Enemy.PendingEffects);
+        battle.EndTurn([]);
+        Assert.Empty(battle.Enemy.PendingEffects);
+    }
+
+    [Fact]
+    public void 途中の状態から組み立てた戦闘に最初から付いている次の自ターン終了が期限の待機効果は今の自ターンの終了で消える()
+    {
+        var battle = HeroTurn([], [], heroPending: [new TestPending(Watch, PendingEffectExpiry.OwnerNextTurnEnd)]);
+
+        battle.EndTurn([]);
+
+        Assert.Empty(battle.Hero.PendingEffects);
+    }
+
     // ---- 値の修正と消費 ----
+
+    [Fact]
+    public void 待機効果の倍率は基礎値にかけて端数を切り捨て加算はその後に足す()
+    {
+        var battle = HeroTurn(
+            [],
+            [ManaColor.Red],
+            heroPending: [new AddingPending(Watch, 3, Consume: false), new MultiplyingPending(SecondStage, 125)]);
+
+        battle.Play(new(Red1Damage6.Id, Ids(battle, ManaColor.Red)));
+
+        // 付けた順によらず倍率が先：6×1.25＝7.5→7、＋3＝10（加算が先なら (6＋3)×1.25＝11）。
+        Assert.Equal(Hp - 10, battle.Enemy.Hp);
+    }
+
+    [Fact]
+    public void 待機効果の倍率が複数あれば付けた順に1つずつかけてそれぞれ切り捨てる()
+    {
+        var battle = HeroTurn(
+            [],
+            [ManaColor.Blue],
+            heroPending: [new MultiplyingPending(Watch, 150), new MultiplyingPending(SecondStage, 150)]);
+
+        battle.Play(new(Blue1Barrier6.Id, Ids(battle, ManaColor.Blue)));
+
+        // バリアにもかかる：6×1.5＝9、9×1.5＝13.5→13。
+        Assert.Equal(13, battle.Hero.Barrier);
+        Assert.Equal(13, battle.Hero.TurnRecord.BarrierGained);
+    }
 
     [Fact]
     public void 待機効果の加算は基礎値の後バリアの吸収の前に入る()

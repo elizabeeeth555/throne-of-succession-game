@@ -29,7 +29,7 @@ public sealed class TraitContext : ResolutionContext
     internal bool HasOperated { get; private set; }
 
     /// <summary>
-    /// 特性の持ち主がバリアを得る。カード・固有行動の本体によらない値なので、次のカードへの加算（基本補助・増幅など）は乗らない。
+    /// 特性の持ち主がバリアを得る。カード・固有行動の本体によらない値なので、次のカードへの修正（基本補助の加算など）は乗らない。
     /// 得た量はターン内の履歴の合計にも足す。既に勝敗が決まっていれば何もしない。
     /// </summary>
     /// <exception cref="InvalidOperationException">呼び出しが終わった後に呼んだ場合。</exception>

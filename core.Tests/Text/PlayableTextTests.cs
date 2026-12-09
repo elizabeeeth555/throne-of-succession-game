@@ -27,7 +27,8 @@ public class PlayableTextTests
         { "parry", true, "バリア5。次の敵ターンに直接攻撃を吸収したら、次の自ターンに1個追加で引く" },
         { "branch_art", false, "任意枠が赤：8ダメージ／青：バリア7／黄：4ダメージ＋バリア3＋1個引く" },
         { "branch_art", true, "任意枠が赤：11ダメージ／青：バリア10／黄：6ダメージ＋バリア4＋1個引く" },
-        { "amplify", false, "次のカードのダメージ・バリア+6" },
+        { "amplify", false, "次のダメージを1.5倍（切り捨て）。次の自ターン終了まで" },
+        { "amplify", true, "次のダメージを1.8倍（切り捨て）。次の自ターン終了まで" },
     };
 
     [Theory]
@@ -95,7 +96,7 @@ public class PlayableTextTests
     public void 待機効果の短い名前()
     {
         Assert.Equal("基本補助", PendingEffectText.Describe(new BasicSupportPending(2)));
-        Assert.Equal("増幅", PendingEffectText.Describe(new AmplifyPending(6)));
+        Assert.Equal("増幅", PendingEffectText.Describe(new AmplifyPending(150)));
         Assert.Equal("受け流しの監視", PendingEffectText.Describe(new ParryWatchPending()));
         Assert.Equal("受け流しの追加抽選", PendingEffectText.Describe(new ParryExtraDrawPending()));
         Assert.Throws<NotSupportedException>(() => PendingEffectText.Describe(new TestPending("test_pending")));

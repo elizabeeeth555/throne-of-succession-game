@@ -103,7 +103,8 @@ public class FirstKingTests
         var played = RunKingTurn(battle);
 
         Assert.Equal(["amplify", "heavy_blow"], played);
-        Assert.Equal(40 - (11 + 6), battle.Hero.Hp);
+        // 11×1.5＝16.5→16。
+        Assert.Equal(40 - 16, battle.Hero.Hp);
     }
 
     [Fact]

@@ -84,9 +84,9 @@ public class RoyalCommandTests
         Play(battle, Amplify, ManaColor.Yellow, ManaColor.Yellow);
         Play(battle, Slash, ManaColor.Red);
 
-        // 号令のバリアはカード本体の値ではないので、増幅の+6は斬撃のダメージにだけ乗る。
+        // 号令は補助を挟んでも発動する。増幅はバリアを対象にしないので、斬撃のダメージだけが5×1.5＝7.5→7になる。
         Assert.Equal(3 + 2, battle.Enemy.Barrier);
-        Assert.Equal(100 - (5 + 6), battle.Hero.Hp);
+        Assert.Equal(100 - 7, battle.Hero.Hp);
     }
 
     [Fact]
