@@ -109,6 +109,11 @@ public sealed class BattleSession
     private void AddPlayed(Side side, PlayRecord record, Snapshot before)
     {
         _log.Add(new PlayedEntry(side, record.Used, record.Paid, record.BodyDamage));
+        foreach (var trait in record.Triggered)
+        {
+            _log.Add(new TraitTriggeredEntry(side, trait));
+        }
+
         AddStateChanges(before);
     }
 

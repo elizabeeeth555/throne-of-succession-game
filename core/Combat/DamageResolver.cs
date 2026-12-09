@@ -12,21 +12,16 @@ internal static class DamageResolver
     /// <param name="target">受ける陣営。</param>
     /// <param name="baseAmount">効果が確定した基礎値。</param>
     /// <param name="context">ダメージの文脈。</param>
-    /// <param name="addition">与える側の待機効果による、加算の段で足す量の合計（<see cref="PendingEffect.ModifyOutgoing"/>）。</param>
-    public static DamageResult Calculate(Combatant target, int baseAmount, DamageContext context, int addition = 0)
+    /// <param name="modification">与える側の待機効果による修正（<see cref="PendingEffect.ModifyOutgoing"/>）。修正しないなら null。</param>
+    public static DamageResult Calculate(Combatant target, int baseAmount, DamageContext context, OutgoingTotal? modification = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentOutOfRangeException.ThrowIfNegative(baseAmount);
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentOutOfRangeException.ThrowIfNegative(addition);
 
         // 基礎値：カード固有の値は効果が確定して渡す。
-        var amount = baseAmount;
-
-        // 倍率（切り捨て）：倍率で修正する効果を入れるときに、加算より前のここに置く。今は倍率で修正する効果がない。
-
-        // 加算：別名の効果は併用でき、合計を足す（M4-BAT-004）。
-        amount += addition;
+        // 倍率（切り捨て）→ 加算：別名の効果は併用できる（M4-BAT-004）。
+        var amount = modification?.Apply(baseAmount) ?? baseAmount;
 
         // 無効化：受けるダメージを無効にする効果を入れるときに、ここに置く。今は無効化しない。
         var nullified = 0;
@@ -43,10 +38,32 @@ internal static class DamageResolver
     }
 
     /// <summary>ダメージ1件を計算して受ける陣営に適用し、結果を返す。</summary>
-    public static DamageResult Apply(Combatant target, int baseAmount, DamageContext context, int addition = 0)
+    public static DamageResult Apply(Combatant target, int baseAmount, DamageContext context, OutgoingTotal? modification = null)
     {
-        var result = Calculate(target, baseAmount, context, addition);
+        var result = Calculate(target, baseAmount, context, modification);
         target.ApplyDamage(result);
         return result;
+    }
+}
+
+/// <summary>
+/// 出す値1件への、待機効果の修正の合計。計算の順番は M4-BAT-004「倍率強化を先に計算し加算型を後に適用」：
+/// 基礎値に倍率を待機効果を付けた順に1つずつかけ（それぞれ端数は切り捨て）、その後で加算の合計を足す。
+/// </summary>
+/// <param name="MultiplierPercents">倍率の段でかける倍率（百分率）。付けた順。</param>
+/// <param name="Addition">加算の段で足す量の合計。</param>
+internal sealed record OutgoingTotal(IReadOnlyList<int> MultiplierPercents, int Addition)
+{
+    /// <summary>基礎値に修正を適用した値。</summary>
+    public int Apply(int baseAmount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(baseAmount);
+        var amount = baseAmount;
+        foreach (var percent in MultiplierPercents)
+        {
+            amount = (int)((long)amount * percent / 100);
+        }
+
+        return amount + Addition;
     }
 }

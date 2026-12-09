@@ -14,6 +14,7 @@ internal static class LogText
     {
         TurnStartedEntry e => ($"ターン{e.Turn}　{sideName(e.Side)}の手番　引いた：{GameText.ManaList(e.Drawn)}{(e.Carried.Count > 0 ? $"　持越：{GameText.ManaList(e.Carried)}" : "")}", true),
         PlayedEntry e => ($"{sideName(e.Side)}：{PlayableText.Name(e.Used)}（支払い：{GameText.ManaList(e.Paid)}）{Damage(e.BodyDamage)}", false),
+        TraitTriggeredEntry e => ($"{sideName(e.Side)}の「{TraitText.Name(e.Trait)}」が発動", false),
         VitalsChangedEntry e => ($"{sideName(e.Side)}　{Vitals(e)}", false),
         PendingEffectAddedEntry e => ($"{sideName(e.Owner)}に待機効果「{PendingEffectText.Describe(e.Effect)}」（{GameText.Expiry(e.Effect.Expiry)}）", false),
         PendingEffectRemovedEntry e => ($"{sideName(e.Owner)}の待機効果「{PendingEffectText.Describe(e.Effect)}」が消えた", false),

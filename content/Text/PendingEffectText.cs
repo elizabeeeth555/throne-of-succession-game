@@ -14,6 +14,7 @@ public static class PendingEffectText
         return effect switch
         {
             BasicSupportPending => "基本補助",
+            AmplifyPending => "増幅",
             ParryWatchPending => "受け流しの監視",
             ParryExtraDrawPending => "受け流しの追加抽選",
             _ => throw new NotSupportedException($"{effect.GetType().Name} の名前は作れません。"),

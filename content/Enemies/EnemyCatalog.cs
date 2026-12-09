@@ -16,12 +16,6 @@ public static class EnemyCatalog
     private static readonly EnemyAction SootBladeSentryGuard = new(
         new EnemyActionId("soot_blade_sentry.guard"), CardKind.Defense, [CostSlot.Blue], new FixedEffect(damage: default, barrier: (3, 3)));
 
-    private static readonly EnemyAction FirstKingStrike = new(
-        new EnemyActionId("first_king.strike"), CardKind.Attack, [CostSlot.Red], new FixedEffect(damage: (6, 6), barrier: default));
-
-    private static readonly EnemyAction FirstKingGuard = new(
-        new EnemyActionId("first_king.guard"), CardKind.Defense, [CostSlot.Blue], new FixedEffect(damage: default, barrier: (3, 3)));
-
     /// <summary>煤刃の衛兵。HP23・袋は赤2青2・抽選1／プール0・赤1：6ダメージ、青1：バリア3（M4-ENEMY-001）。</summary>
     public static EnemyDefinition SootBladeSentry { get; } = new(
         new EnemyId("soot_blade_sentry"),
@@ -35,24 +29,33 @@ public static class EnemyCatalog
         new SootBladeSentryStrategy());
 
     /// <summary>
-    /// 初代王（王戦の敵）。HPはM4-ENEMY-003の48。行動・袋・抽選数・プール上限・行動の選び方は煤刃の衛兵と同じ値で、
-    /// M4-ENEMY-003のデッキ（斬撃・重撃・結界・基本防御・増幅）・袋・王の号令・汎用ボスAIは扱わない。
+    /// 初代王（王戦の敵。M4-ENEMY-003）。HP48・袋は赤3青3黄3・抽選3／プール2。手札は斬撃・重撃・結界・基本防御・増幅（通常版）の5枚で、
+    /// 刻印・カード強化はない。特性「王の号令」（防御カードの後の最初の攻撃カードでバリア2）を持ち、行動は汎用ボスAI（<see cref="BossStrategy"/>）で選ぶ。
     /// </summary>
     public static EnemyDefinition FirstKing { get; } = new(
         new EnemyId("first_king"),
         "初代王",
         new CombatantSetup(
             Hp: 48,
-            Playables: Array.AsReadOnly<Playable>([FirstKingStrike, FirstKingGuard]),
-            BagComposition: Array.AsReadOnly([ManaColor.Red, ManaColor.Red, ManaColor.Blue, ManaColor.Blue]),
-            DrawCount: 1,
-            MaxPoolSize: 0),
-        new SootBladeSentryStrategy());
+            Playables: KingHand([CardCatalog.Slash, CardCatalog.HeavyBlow, CardCatalog.Ward, CardCatalog.BasicDefense, CardCatalog.Amplify]),
+            BagComposition: Array.AsReadOnly([
+                ManaColor.Red, ManaColor.Red, ManaColor.Red,
+                ManaColor.Blue, ManaColor.Blue, ManaColor.Blue,
+                ManaColor.Yellow, ManaColor.Yellow, ManaColor.Yellow,
+            ]),
+            DrawCount: 3,
+            MaxPoolSize: 2,
+            Traits: Array.AsReadOnly<ICombatantTrait>([new RoyalCommandTrait(barrier: 2)])),
+        new BossStrategy());
 
     /// <summary>戦闘での定義があるすべての敵。</summary>
     public static IReadOnlyList<EnemyDefinition> All { get; } = Array.AsReadOnly(new[] { SootBladeSentry, FirstKing });
 
     private static readonly Dictionary<EnemyId, EnemyDefinition> ById = All.ToDictionary(d => d.Id);
+
+    /// <summary>王の手札。強化しない個体を、並べた順に個体ID 1 から作る（個体IDは陣営の中で一意であればよい）。</summary>
+    private static IReadOnlyList<Playable> KingHand(CardDefinition[] cards) =>
+        Array.AsReadOnly<Playable>([.. cards.Select((card, i) => new CardInstance(new CardInstanceId(i + 1), card, isUpgraded: false))]);
 
     /// <summary>IDから戦闘での定義を引く。まだ定義のない敵は null。</summary>
     public static EnemyDefinition? Find(EnemyId id) => ById.GetValueOrDefault(id);

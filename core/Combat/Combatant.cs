@@ -9,12 +9,14 @@ namespace ThroneOfSuccession.Core.Combat;
 /// <param name="BagComposition">マナ袋の初期構成兼補充用構成。</param>
 /// <param name="DrawCount">自ターン開始時に袋から引く個数（抽選数）。</param>
 /// <param name="MaxPoolSize">自ターン終了時にマナプールへ保存できる最大個数（プール上限）。</param>
+/// <param name="Traits">陣営の特性（王の号令など。M4-ENEMY-003）。null なら持たない。</param>
 public sealed record CombatantSetup(
     int Hp,
     IReadOnlyList<Playable> Playables,
     IReadOnlyList<ManaColor> BagComposition,
     int DrawCount,
-    int MaxPoolSize);
+    int MaxPoolSize,
+    IReadOnlyList<ICombatantTrait>? Traits = null);
 
 /// <summary>
 /// 戦闘中の陣営1つの状態。外部からは読み取りだけで、更新は <see cref="Battle"/> の操作を通して行う。
@@ -44,15 +46,22 @@ public sealed class Combatant
             throw new ArgumentException("使えるものに同じIDのものがあります。", nameof(setup));
         }
 
+        if (setup.Traits?.Any(t => t is null) == true)
+        {
+            throw new ArgumentException("特性に null があります。", nameof(setup));
+        }
+
         Hp = setup.Hp;
         DrawCount = setup.DrawCount;
         MaxPoolSize = setup.MaxPoolSize;
         // 公開コレクションはキャストで書き換えられないよう、読み取り専用のビューで公開する。
         Playables = Array.AsReadOnly(setup.Playables.ToArray());
+        Traits = Array.AsReadOnly((setup.Traits ?? []).ToArray());
         Bag = new ManaBag(setup.BagComposition);
         AvailableMana = _availableMana.AsReadOnly();
         Pool = _pool.AsReadOnly();
         PendingEffects = _pendingEffects.AsReadOnly();
+        TurnRecord = new TurnRecord();
     }
 
     /// <summary>
@@ -115,6 +124,29 @@ public sealed class Combatant
         }
     }
 
+    /// <summary>
+    /// 陣営の状態をそのまま写した別の陣営を作る（<see cref="Battle.Fork"/>）。写した後は、どちらを変えてももう一方は変わらない。
+    /// 待機効果・使えるもの・特性は不変の値なので、同じものを共有する。
+    /// </summary>
+    private Combatant(Combatant source)
+    {
+        Hp = source.Hp;
+        Barrier = source.Barrier;
+        DrawCount = source.DrawCount;
+        MaxPoolSize = source.MaxPoolSize;
+        Playables = source.Playables;
+        Traits = source.Traits;
+        Bag = source.Bag.Copy();
+        _used.UnionWith(source._used);
+        _availableMana.AddRange(source._availableMana);
+        _pool.AddRange(source._pool);
+        _pendingEffects.AddRange(source._pendingEffects);
+        AvailableMana = _availableMana.AsReadOnly();
+        Pool = _pool.AsReadOnly();
+        PendingEffects = _pendingEffects.AsReadOnly();
+        TurnRecord = source.TurnRecord.Copy();
+    }
+
     /// <summary>残りHP。0未満にはならない。</summary>
     public int Hp { get; private set; }
 
@@ -122,6 +154,9 @@ public sealed class Combatant
 
     /// <summary>使えるもの（手札のカード、または固有行動）。ドローはなく、戦闘中は変わらない。</summary>
     public IReadOnlyList<Playable> Playables { get; }
+
+    /// <summary>陣営の特性（持つ順に誘発させる）。戦闘中は変わらない。</summary>
+    public IReadOnlyList<ICombatantTrait> Traits { get; }
 
     /// <summary>自ターン開始時に袋から引く個数（抽選数）。</summary>
     public int DrawCount { get; }
@@ -141,7 +176,10 @@ public sealed class Combatant
     public IReadOnlyList<PendingEffect> PendingEffects { get; }
 
     /// <summary>直近の自ターンの履歴。次の自ターン開始で消す。</summary>
-    public TurnRecord TurnRecord { get; } = new();
+    public TurnRecord TurnRecord { get; }
+
+    /// <summary>状態をそのまま写した別の陣営を作る。</summary>
+    internal Combatant Copy() => new(this);
 
     /// <summary>このキーの待機効果が付いているか。</summary>
     public bool HasPendingEffect(PendingEffectKey key) => _pendingEffects.Exists(e => e.Key == key);

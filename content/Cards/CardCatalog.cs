@@ -30,6 +30,14 @@ public static class CardCatalog
         new CardId("basic_support"), "基本補助", CardKind.Support, CardStyle.Common, [CostSlot.Yellow],
         new BasicSupportEffect(bonus: (2, 3)));
 
+    /// <summary>
+    /// 増幅（M4-CARD-001：次の正の直接ダメージの基礎値を1.5倍→強化後1.8倍〈切り捨て〉、次の自ターン終了まで。バリアは対象外）。
+    /// 初代王のデッキ（M4-ENEMY-003）では通常版を使う。王は流派に属さないので、流派は M4-CARD-001 の分類（技）に合わせる。
+    /// </summary>
+    public static CardDefinition Amplify { get; } = new(
+        new CardId("amplify"), "増幅", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any],
+        new AmplifyEffect(multiplierPercent: (150, 180)));
+
     public static CardDefinition Parry { get; } = new(
         new CardId("parry"), "受け流し", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue],
         new ParryEffect(barrier: (3, 5)));
@@ -43,7 +51,7 @@ public static class CardCatalog
 
     /// <summary>すべての定義。</summary>
     public static IReadOnlyList<CardDefinition> All { get; } =
-        Array.AsReadOnly(new[] { BasicAttack, BasicDefense, BasicSupport, Slash, HeavyBlow, Ward, PowerStrike, Parry, BranchArt });
+        Array.AsReadOnly(new[] { BasicAttack, BasicDefense, BasicSupport, Slash, HeavyBlow, Ward, PowerStrike, Parry, BranchArt, Amplify });
 
     private static readonly Dictionary<CardId, CardDefinition> ById = All.ToDictionary(d => d.Id);
 

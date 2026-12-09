@@ -91,6 +91,7 @@ internal static class GameText
     {
         PendingEffectExpiry.OwnerNextTurnStart => "持ち主の次の自ターン開始まで",
         PendingEffectExpiry.NextOpponentTurnEnd => "直後の相手ターン終了まで",
+        PendingEffectExpiry.OwnerNextTurnEnd => "持ち主の次の自ターン終了まで",
         _ => throw new ArgumentOutOfRangeException(nameof(expiry), expiry, null),
     };
 }

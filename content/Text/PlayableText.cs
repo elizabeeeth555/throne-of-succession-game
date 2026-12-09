@@ -1,3 +1,4 @@
+using System.Globalization;
 using ThroneOfSuccession.Content.Cards;
 using ThroneOfSuccession.Core.Combat;
 
@@ -30,7 +31,8 @@ public static class PlayableText
         return playable.Effect switch
         {
             FixedEffect e => Values(e.Damage.Get(upgraded), e.Barrier.Get(upgraded), extraDraw: 0),
-            BasicSupportEffect e => $"次のカードのダメージ・バリア+{e.Bonus.Get(upgraded)}",
+            NextCardBonusEffect e => $"次のカードのダメージ・バリア+{e.Bonus.Get(upgraded)}",
+            AmplifyEffect e => $"次のダメージを{Multiplier(e.MultiplierPercent.Get(upgraded))}倍（切り捨て）。次の自ターン終了まで",
             ParryEffect e => $"バリア{e.Barrier.Get(upgraded)}。次の敵ターンに直接攻撃を吸収したら、次の自ターンに1個追加で引く",
             BranchArtEffect e => $"任意枠が赤：{Branch(e.Red, upgraded)}／青：{Branch(e.Blue, upgraded)}／黄：{Branch(e.Yellow, upgraded)}",
             var effect => throw new NotSupportedException($"{effect.GetType().Name} の効果の文は作れません。"),
@@ -50,6 +52,10 @@ public static class PlayableText
             ? $"{SlotName(cost[0])}{cost.Count}"
             : string.Join("＋", cost.Select(SlotName));
     }
+
+    /// <summary>百分率の倍率を「1.5」の形にする。</summary>
+    private static string Multiplier(int percent) =>
+        (percent / 100m).ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string Branch(BranchOutcome outcome, bool upgraded) =>
         Values(outcome.Damage.Get(upgraded), outcome.Barrier.Get(upgraded), outcome.ExtraDraw);

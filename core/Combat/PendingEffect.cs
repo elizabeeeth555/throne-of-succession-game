@@ -8,6 +8,12 @@ public enum PendingEffectExpiry
 
     /// <summary>直後の相手ターンの終了で失効する（持ち主の自ターンに付けたなら、その次の相手ターンの終了）。</summary>
     NextOpponentTurnEnd,
+
+    /// <summary>
+    /// 持ち主の次の自ターンの終了で失効する（持ち主の自ターンに付けたなら、その自ターンは越えて、次の自ターンの終了）。
+    /// 付けた自ターンの終了では失効しない。
+    /// </summary>
+    OwnerNextTurnEnd,
 }
 
 /// <summary>待機効果が修正する、出す値の種類。</summary>
@@ -32,10 +38,12 @@ public readonly record struct OutgoingValue(OutgoingValueKind Kind, int BaseAmou
 /// <summary>
 /// 待機効果1つによる、出す値の修正。値の修正と「この待機効果を消費するか」は別々に返す（修正しなくても消費する効果、修正しても消費しない効果がある）。
 /// 消費する場合は、修正した値を適用した直後に取り除く。
+/// 計算の順番は M4-BAT-004「倍率強化を先に計算し加算型を後に適用」：基礎値に倍率をかけ（端数は切り捨て）、その後で加算を足す。
 /// </summary>
-/// <param name="Addition">加算の段（M4-BAT-004「倍率強化を先に計算し加算型を後に適用」）で足す量。</param>
+/// <param name="Addition">加算の段で足す量。</param>
 /// <param name="Consume">この値を出したことで消費するか。</param>
-public readonly record struct OutgoingModification(int Addition, bool Consume)
+/// <param name="MultiplierPercent">倍率の段でかける倍率（百分率。150 なら1.5倍）。倍率で修正しないなら null。</param>
+public readonly record struct OutgoingModification(int Addition, bool Consume, int? MultiplierPercent = null)
 {
     /// <summary>修正も消費もしない。</summary>
     public static OutgoingModification None => default;
@@ -62,7 +70,7 @@ public abstract record PendingEffect
     internal int AddedInPlay { get; init; }
 
     /// <summary>
-    /// 持ち主が出す値（ダメージ・バリア）を修正するか。計算の加算の段で足す（M4-BAT-004）。状態は変えない。
+    /// 持ち主が出す値（ダメージ・バリア）を修正するか。倍率の段でかけ、加算の段で足す（M4-BAT-004）。状態は変えない。
     /// </summary>
     public virtual OutgoingModification ModifyOutgoing(OutgoingValue value) => OutgoingModification.None;
 

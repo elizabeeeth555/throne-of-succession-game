@@ -36,6 +36,9 @@ public sealed class ManaBag
         _contents.AddRange(contents);
     }
 
+    /// <summary>補充用構成も中身も同じ別の袋を作る。</summary>
+    internal ManaBag Copy() => new(_refillComposition, _contents);
+
     /// <summary>袋に残っているマナの個数。</summary>
     public int RemainingCount => _contents.Count;
 

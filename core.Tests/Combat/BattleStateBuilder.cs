@@ -60,6 +60,9 @@ internal sealed record CombatantState
     /// <summary>付いている待機効果。</summary>
     public IReadOnlyList<PendingEffect> PendingEffects { get; init; } = [];
 
+    /// <summary>陣営の特性。</summary>
+    public IReadOnlyList<ICombatantTrait> Traits { get; init; } = [];
+
     internal Combatant Build(ref int nextId)
     {
         var available = new List<Mana>();
@@ -80,7 +83,7 @@ internal sealed record CombatantState
         }
 
         return new Combatant(
-            new CombatantSetup(Hp, Hand, BagComposition, DrawCount, MaxPoolSize),
+            new CombatantSetup(Hp, Hand, BagComposition, DrawCount, MaxPoolSize, Traits),
             Hp,
             Barrier,
             available,

@@ -49,6 +49,11 @@ public sealed class Battle
     private int _playSerial;
     private bool _isResolvingPlay;
 
+    // 手番の陣営の自ターンが始まった時点の使用の通し番号。これ以下の番号で付いた待機効果は、今の自ターンより前（または自ターン開始の時点）に付いたもの
+    // （期限が「持ち主の次の自ターン終了」の待機効果を、付けた自ターンの終了では失効させないために使う）。
+    // 途中の状態から組み立てた戦闘では0で、最初から付いている待機効果は今の自ターンより前に付いたものとして扱う。
+    private int _turnStartPlaySerial;
+
     /// <summary>戦闘を開始し、先手の英雄の自ターンを始める（マナを引く）。</summary>
     public Battle(CombatantSetup hero, CombatantSetup enemy, Random random)
     {
@@ -108,6 +113,19 @@ public sealed class Battle
         _nextManaId = ids.Length == 0 ? 1 : ids.Max() + 1;
     }
 
+    /// <summary>今の状態をそのまま写した戦闘（<see cref="Fork"/>）を作る。</summary>
+    private Battle(Battle source, Random random)
+    {
+        Hero = source.Hero.Copy();
+        Enemy = source.Enemy.Copy();
+        ActiveSide = source.ActiveSide;
+        Winner = source.Winner;
+        _random = random;
+        _nextManaId = source._nextManaId;
+        _playSerial = source._playSerial;
+        _turnStartPlaySerial = source._turnStartPlaySerial;
+    }
+
     public Combatant Hero { get; }
 
     public Combatant Enemy { get; }
@@ -134,6 +152,19 @@ public sealed class Battle
     /// 待機効果はこの後に <see cref="PendingEffect.OnDamageTaken"/> で受け取る。敵の特性の受け取り方は、その仕組みを入れるときに決める。
     /// </summary>
     internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
+
+    /// <summary>
+    /// 今の状態をそのまま写した別の戦闘を作る。敵の行動の選び方が、共通の状態遷移で仮に使ってみるために使う（M4-ENEMY-003）。
+    /// 写した後は、どちらを操作してももう一方は変わらない。この戦闘の乱数は写さず、渡された乱数を使う
+    /// （写した戦闘で引くマナ・候補は本当の次回の抽選結果とは別物になり、仮の実行で非公開の未来を覗けない）。
+    /// 通知の受け手（イベント）は写さない。
+    /// </summary>
+    /// <param name="random">写した戦闘で使う乱数。</param>
+    internal Battle Fork(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        return new Battle(this, random);
+    }
 
     /// <summary>手番の陣営がこの要求でカード・固有行動を使えるか。判定だけで、状態も乱数も変えない。</summary>
     /// <exception cref="InvalidOperationException">候補を出すカードで、乱数が <see cref="DeterministicRandom"/> でない場合。</exception>
@@ -209,6 +240,8 @@ public sealed class Battle
         }
 
         Active.EndTurn(saved);
+        // 手番の陣営の待機効果のうち、次の自ターンの終了が期限で、今の自ターンより前に付いたもの（今終えた自ターンが「次の自ターン」）を失効させる。
+        Active.RemovePendingEffects(e => e.Expiry == PendingEffectExpiry.OwnerNextTurnEnd && e.AddedInPlay <= _turnStartPlaySerial);
         // 相手の待機効果のうち、直後の相手ターン（今終えた自ターン）の終了が期限のものを失効させる。
         Opponent.RemovePendingEffects(e => e.Expiry == PendingEffectExpiry.NextOpponentTurnEnd);
         ActiveSide = Other(ActiveSide);
@@ -287,9 +320,9 @@ public sealed class Battle
             throw new InvalidOperationException("戦闘は決着しています。");
         }
 
-        // 与える側の待機効果の修正は加算の段に入り、消費するものは適用した直後に取り除く。
+        // 与える側の待機効果の修正は倍率・加算の段に入り、消費するものは適用した直後に取り除く。
         var modification = CollectModifications(context.Source, new OutgoingValue(OutgoingValueKind.Damage, amount, body, context));
-        var result = DamageResolver.Apply(Get(target), amount, context, modification.Addition);
+        var result = DamageResolver.Apply(Get(target), amount, context, modification.Total);
         RemovePendingEffects(context.Source, modification.Consumed);
         Winner = DecideWinner(Hero.Hp, Enemy.Hp);
 
@@ -319,7 +352,7 @@ public sealed class Battle
     internal void GainBarrier(Side side, int amount, Usage? body)
     {
         var modification = CollectModifications(side, new OutgoingValue(OutgoingValueKind.Barrier, amount, body, Damage: null));
-        var gained = amount + modification.Addition;
+        var gained = modification.Total.Apply(amount);
         var combatant = Get(side);
         combatant.GainBarrier(gained);
         combatant.TurnRecord.AddBarrierGained(gained);
@@ -438,13 +471,44 @@ public sealed class Battle
         ResolveBody(usage);
         ConsumeByPlay(usage);
 
-        // 強化マナ（支払い順）・カード使用後の誘発・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
+        // 強化マナ（支払い順）・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
         if (!TryEnterStage(ResolutionStage.EnhancedMana) || !TryEnterStage(ResolutionStage.AfterPlayTriggers))
         {
             return;
         }
 
+        ResolveAfterPlayTriggers(usage);
         TryEnterStage(ResolutionStage.Inscriptions);
+    }
+
+    /// <summary>
+    /// カード使用後の誘発：使った陣営の特性を持つ順に呼ぶ。途中で決着したら、残りは呼ばない。
+    /// 状態を変えた（誘発した）特性は、その使用の記録に残す。
+    /// </summary>
+    private void ResolveAfterPlayTriggers(Usage usage)
+    {
+        var user = usage.User;
+        foreach (var trait in user.Traits)
+        {
+            if (IsOver)
+            {
+                return;
+            }
+
+            var context = new TraitContext(this, usage.UserSide);
+            try
+            {
+                trait.OnAfterPlay(usage, context);
+            }
+            finally
+            {
+                context.Close();
+                if (context.HasOperated)
+                {
+                    user.TurnRecord.AddTriggeredTrait(trait);
+                }
+            }
+        }
     }
 
     private void ResolveBody(Usage usage)
@@ -486,10 +550,11 @@ public sealed class Battle
     private PendingEffect[] ReactingPendingEffects(Combatant owner) =>
         [.. owner.PendingEffects.Where(e => !_isResolvingPlay || e.AddedInPlay != _playSerial)];
 
-    /// <summary>陣営が出す値1件への、待機効果の修正（加算の合計）と、この値で消費する待機効果を集める。状態は変えない。</summary>
-    /// <exception cref="InvalidOperationException">待機効果が負の加算を返した場合。</exception>
-    private (int Addition, PendingEffect[] Consumed) CollectModifications(Side owner, OutgoingValue value)
+    /// <summary>陣営が出す値1件への、待機効果の修正（倍率と加算の合計）と、この値で消費する待機効果を集める。状態は変えない。</summary>
+    /// <exception cref="InvalidOperationException">待機効果が負の加算・負の倍率を返した場合。</exception>
+    private (OutgoingTotal Total, PendingEffect[] Consumed) CollectModifications(Side owner, OutgoingValue value)
     {
+        var multipliers = new List<int>();
         var addition = 0;
         var consumed = new List<PendingEffect>();
         foreach (var effect in ReactingPendingEffects(Get(owner)))
@@ -500,6 +565,16 @@ public sealed class Battle
                 throw new InvalidOperationException($"待機効果 {effect.Key} が負の加算を返しました。");
             }
 
+            if (modification.MultiplierPercent is { } percent)
+            {
+                if (percent < 0)
+                {
+                    throw new InvalidOperationException($"待機効果 {effect.Key} が負の倍率を返しました。");
+                }
+
+                multipliers.Add(percent);
+            }
+
             addition += modification.Addition;
             if (modification.Consume)
             {
@@ -507,7 +582,7 @@ public sealed class Battle
             }
         }
 
-        return (addition, [.. consumed]);
+        return (new OutgoingTotal(multipliers.AsReadOnly(), addition), [.. consumed]);
     }
 
     private void RemovePendingEffects(Side owner, IReadOnlyList<PendingEffect> effects)
@@ -555,6 +630,7 @@ public sealed class Battle
     /// </summary>
     private void StartTurn(Side side)
     {
+        _turnStartPlaySerial = _playSerial;
         var combatant = Get(side);
         var drawn = new List<Mana>(combatant.DrawCount);
         for (var i = 0; i < combatant.DrawCount; i++)
