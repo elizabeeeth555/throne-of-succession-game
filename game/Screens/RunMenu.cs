@@ -25,6 +25,20 @@ public partial class RunMenu : Modal
         return menu;
     }
 
+    /// <summary>
+    /// メニューを経ずに、リタイアの確認だけを出す（戦闘の敵エラー時の「ランをやめる」など、実質リタイアになる経路用）。
+    /// 確認の文言と挙動はメニューのリタイアと同じ。
+    /// </summary>
+    /// <param name="onCancel">「やめる」を押したときに呼ぶ（確認を閉じるのは呼び出し側）。</param>
+    /// <param name="onRetire">リタイアを確定したときに1回だけ呼ぶ。</param>
+    public static RunMenu CreateRetireConfirm(Action onCancel, Action onRetire)
+    {
+        var menu = new RunMenu { _onRetire = onRetire };
+        menu.Build(360);
+        menu.ShowRetireConfirm(back: onCancel);
+        return menu;
+    }
+
     private void ShowMain()
     {
         Widgets.ClearChildren(Content);
@@ -37,20 +51,25 @@ public partial class RunMenu : Modal
             "最後の自動保存の地点（ラン開始直後・戦闘開始前・マップに戻ったとき）から再開します。戦闘中・イベント中の進行は保存されません。",
             "中断する",
             _onSuspend));
-        AddItem("リタイア", primary: false, () => ShowConfirm(
-            "リタイア",
-            "このランを終えて結果画面へ進みます。リタイアすると、このランは再開できなくなります。",
-            "リタイアする",
-            _onRetire));
+        AddItem("リタイア", primary: false, () => ShowRetireConfirm(back: ShowMain));
     }
 
-    private void ShowConfirm(string title, string message, string confirmText, Action action)
+    private void ShowRetireConfirm(Action back) => ShowConfirm(
+        "リタイア",
+        "このランを終えて結果画面へ進みます。リタイアすると、このランは再開できなくなります。",
+        "リタイアする",
+        _onRetire,
+        back);
+
+    /// <param name="back">「やめる」を押したときに呼ぶ（省略時はメニューの一覧へ戻る）。</param>
+    private void ShowConfirm(string title, string message, string confirmText, Action action, Action? back = null)
     {
+        back ??= ShowMain;
         Widgets.ClearChildren(Content);
         AddCenteredLabel(title, 22, Palette.Gold);
         AddCenteredLabel(message, 14, Palette.Text);
         var (cancel, confirm) = AddActions("やめる", confirmText);
-        cancel.Pressed += () => Callable.From(ShowMain).CallDeferred();
+        cancel.Pressed += () => Callable.From(back).CallDeferred();
         confirm.Pressed += () =>
         {
             cancel.Disabled = true;

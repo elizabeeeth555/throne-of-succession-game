@@ -556,6 +556,16 @@ public partial class BattleScreen : Control
         OpenModal(RunMenu.Create(onResume: CloseModal, onSuspend: () => Leave(_suspend), onRetire: () => Leave(_abandon)));
     }
 
+    private void OpenRetireConfirm()
+    {
+        if (_modal is not null || _left)
+        {
+            return;
+        }
+
+        OpenModal(RunMenu.CreateRetireConfirm(onCancel: CloseModal, onRetire: () => Leave(_abandon)));
+    }
+
     private void OpenLog()
     {
         if (_logDialog is not null)
@@ -622,11 +632,8 @@ public partial class BattleScreen : Control
         message.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(message);
         var back = Widgets.Button("ランをやめる", fontSize: 13);
-        back.Pressed += () =>
-        {
-            back.Disabled = true;
-            Leave(_abandon);
-        };
+        // 実質リタイア（結果はリタイア扱い・保存は消える）なので、ラン中メニューのリタイアと同じ確認を通す。
+        back.Pressed += OpenRetireConfirm;
         row.AddChild(back);
         banner.AddChild(row);
         _board.AddChild(banner);
