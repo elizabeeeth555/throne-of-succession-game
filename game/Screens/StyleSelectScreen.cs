@@ -10,6 +10,7 @@ namespace ThroneOfSuccession.Game.Screens;
 /// <summary>
 /// 流派の選択（力・護・技）。同じ候補を再クリックで解除、別の候補で選択変更、未選択では開始できない（M4-RUN-001 の選択の振る舞い）。
 /// 英雄の名前・容姿の生成は扱わない。
+/// 中断したランの保存データがあれば「続きから」を置く（M4-RUN-004。タイトルの画面ができるまでの置き場所）。
 /// </summary>
 public partial class StyleSelectScreen : Control
 {
@@ -19,12 +20,20 @@ public partial class StyleSelectScreen : Control
     private Button _start = null!;
     private CardStyle? _selected;
     private Action<CardStyle> _onStart = _ => { };
+    private ContinueOption? _continue;
+    private bool _acted;
+
+    /// <summary>「続きから」の表示。</summary>
+    /// <param name="Note">ボタンの下に出す文（再開できるときは中断したランの概要、できないときは理由）。</param>
+    /// <param name="OnContinue">「続きから」を押したときに呼ぶ。再開できないときは null で、ボタンを押せなくする。</param>
+    public sealed record ContinueOption(string Note, Action? OnContinue);
 
     /// <param name="initial">最初から選んでおく流派（ランを終えて戻ったときは直前の流派）。</param>
     /// <param name="onStart">開始を押したときに、選んだ流派で呼ぶ。</param>
-    public static StyleSelectScreen Create(CardStyle? initial, Action<CardStyle> onStart)
+    /// <param name="continueOption">「続きから」の表示。保存データがなければ null で、何も置かない。</param>
+    public static StyleSelectScreen Create(CardStyle? initial, Action<CardStyle> onStart, ContinueOption? continueOption)
     {
-        var screen = new StyleSelectScreen { _selected = initial, _onStart = onStart };
+        var screen = new StyleSelectScreen { _selected = initial, _onStart = onStart, _continue = continueOption };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         screen.Build();
         return screen;
@@ -51,15 +60,43 @@ public partial class StyleSelectScreen : Control
         _start = Widgets.Button("この流派で始める →", primary: true, fontSize: 17).Place(583, 580, 200, 50);
         _start.Pressed += () =>
         {
-            if (_selected is { } style)
+            // 二重に押されても、「続きから」と合わせて開始は1回だけにする。
+            if (_selected is { } style && !_acted)
             {
-                // 二重に押されても開始は1回だけにする。
+                _acted = true;
                 _start.Disabled = true;
                 _onStart(style);
             }
         };
         AddChild(_start);
+        BuildContinue();
         UpdateSelection();
+    }
+
+    private void BuildContinue()
+    {
+        if (_continue is not { } option)
+        {
+            return;
+        }
+
+        var button = Widgets.Button("続きから", fontSize: 16).Place(583, 650, 200, 44);
+        button.Disabled = option.OnContinue is null;
+        button.Pressed += () =>
+        {
+            if (option.OnContinue is { } onContinue && !_acted)
+            {
+                _acted = true;
+                button.Disabled = true;
+                _start.Disabled = true;
+                onContinue();
+            }
+        };
+        AddChild(button);
+
+        var note = Widgets.Label(option.Note, 13, option.OnContinue is null ? Palette.Error : Palette.Muted).Place(0, 700, 1366, 20);
+        note.HorizontalAlignment = HorizontalAlignment.Center;
+        AddChild(note);
     }
 
     private static Button CreateCandidate(CardStyle style)
@@ -108,6 +145,6 @@ public partial class StyleSelectScreen : Control
             button.AddThemeStyleboxOverride("pressed", hover);
         }
 
-        _start.Disabled = _selected is null;
+        _start.Disabled = _selected is null || _acted;
     }
 }

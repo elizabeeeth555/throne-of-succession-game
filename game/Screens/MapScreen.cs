@@ -12,6 +12,7 @@ namespace ThroneOfSuccession.Game.Screens;
 /// 移動できるか・枝が閉じたかはランの状態（<see cref="RunState.Choices"/>・<see cref="RunState.IsClosed"/>）に聞き、ここでは表示と入力だけを扱う。
 /// 霧・ズーム・ドラッグ・王情報の閲覧（M4-MAP-002）は扱わない。
 /// ランの段階に応じて、マスに入った後の案内（戦闘の開始・戦闘以外のマスの通過・王門の支度場から王戦へ）を上に重ねて出す。
+/// ラン中メニュー（<see cref="RunMenu"/>）は案内を出している間も開ける。
 /// ランが終わった後はこの画面ではなく結果画面（<see cref="ResultScreen"/>）を出す。
 /// </summary>
 public partial class MapScreen : Control
@@ -30,6 +31,8 @@ public partial class MapScreen : Control
     private Action _startBattle = () => { };
     private Action _passEvent = () => { };
     private Action _proceedToKing = () => { };
+    private Action _suspend = () => { };
+    private Action _retire = () => { };
     private bool _acted;
 
     private enum NodeState
@@ -55,9 +58,21 @@ public partial class MapScreen : Control
     /// <param name="startBattle">戦闘のマスに入った後、戦闘を始めるときに呼ぶ。</param>
     /// <param name="passEvent">戦闘以外のマスに入った後、通過するときに呼ぶ。</param>
     /// <param name="proceedToKing">王門の支度場に入った後、王戦へ進むときに呼ぶ。</param>
-    public static MapScreen Create(RunState run, Action<MapNodeId> enter, Action startBattle, Action passEvent, Action proceedToKing)
+    /// <param name="suspend">ラン中メニューで中断を確定したときに呼ぶ。</param>
+    /// <param name="retire">ラン中メニューでリタイアを確定したときに呼ぶ。</param>
+    public static MapScreen Create(
+        RunState run, Action<MapNodeId> enter, Action startBattle, Action passEvent, Action proceedToKing, Action suspend, Action retire)
     {
-        var screen = new MapScreen { _run = run, _enter = enter, _startBattle = startBattle, _passEvent = passEvent, _proceedToKing = proceedToKing };
+        var screen = new MapScreen
+        {
+            _run = run,
+            _enter = enter,
+            _startBattle = startBattle,
+            _passEvent = passEvent,
+            _proceedToKing = proceedToKing,
+            _suspend = suspend,
+            _retire = retire,
+        };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         screen.Build();
         return screen;
@@ -86,6 +101,11 @@ public partial class MapScreen : Control
         BuildLegend();
         BuildHeroPanel();
         BuildOverlay();
+
+        // 案内の暗幕より上に置き、案内を出している間もメニューを開けるようにする。
+        var menu = Widgets.Button("メニュー", fontSize: 13).Place(1252, 26, 90, 34);
+        menu.Pressed += OpenMenu;
+        AddChild(menu);
     }
 
     private void BuildHeader()
@@ -101,7 +121,7 @@ public partial class MapScreen : Control
         progressLabel.HorizontalAlignment = HorizontalAlignment.Center;
         AddChild(progressLabel);
 
-        var gold = Widgets.Label($"所持金 {_run.Gold}", 15).Place(1142, 34, 200, 24);
+        var gold = Widgets.Label($"所持金 {_run.Gold}", 15).Place(1032, 34, 200, 24);
         gold.HorizontalAlignment = HorizontalAlignment.Right;
         AddChild(gold);
     }
@@ -203,6 +223,37 @@ public partial class MapScreen : Control
                 AddEventNotice();
                 break;
         }
+    }
+
+    private void OpenMenu()
+    {
+        if (_acted)
+        {
+            return;
+        }
+
+        RunMenu? menu = null;
+        menu = RunMenu.Create(
+            onResume: () =>
+            {
+                RemoveChild(menu);
+                menu!.QueueFree();
+            },
+            onSuspend: () => Act(_suspend),
+            onRetire: () => Act(_retire));
+        AddChild(menu);
+    }
+
+    /// <summary>この画面から先へ進む通知を1回だけ行う（案内のボタンとメニューのどちらから押されても）。</summary>
+    private void Act(Action action)
+    {
+        if (_acted)
+        {
+            return;
+        }
+
+        _acted = true;
+        action();
     }
 
     /// <summary>選べるマスの詳細。入るかやめるかを選ぶ。</summary>
