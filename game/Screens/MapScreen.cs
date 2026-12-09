@@ -11,7 +11,8 @@ namespace ThroneOfSuccession.Game.Screens;
 /// 簡易のマップ画面（M4-MAP-001）：マスと接続線、現在地、選べる次のマス、通過したマスと閉じたマスを表示し、選んだマスへ入る。
 /// 移動できるか・枝が閉じたかはランの状態（<see cref="RunState.Choices"/>・<see cref="RunState.IsClosed"/>）に聞き、ここでは表示と入力だけを扱う。
 /// 霧・ズーム・ドラッグ・王情報の閲覧（M4-MAP-002）は扱わない。
-/// ランの段階に応じて、マスに入った後の案内（戦闘の開始・戦闘以外のマスの通過・王門への到達・ランの終わり）を上に重ねて出す。
+/// ランの段階に応じて、マスに入った後の案内（戦闘の開始・戦闘以外のマスの通過・王門の支度場から王戦へ）を上に重ねて出す。
+/// ランが終わった後はこの画面ではなく結果画面（<see cref="ResultScreen"/>）を出す。
 /// </summary>
 public partial class MapScreen : Control
 {
@@ -28,7 +29,7 @@ public partial class MapScreen : Control
     private Action<MapNodeId> _enter = _ => { };
     private Action _startBattle = () => { };
     private Action _passEvent = () => { };
-    private Action _leave = () => { };
+    private Action _proceedToKing = () => { };
     private bool _acted;
 
     private enum NodeState
@@ -53,10 +54,10 @@ public partial class MapScreen : Control
     /// <param name="enter">次のマスを選んで入ると決めたときに、そのマスで呼ぶ。</param>
     /// <param name="startBattle">戦闘のマスに入った後、戦闘を始めるときに呼ぶ。</param>
     /// <param name="passEvent">戦闘以外のマスに入った後、通過するときに呼ぶ。</param>
-    /// <param name="leave">王門に到達した後やランが終わった後、流派の選択へ戻るときに呼ぶ。</param>
-    public static MapScreen Create(RunState run, Action<MapNodeId> enter, Action startBattle, Action passEvent, Action leave)
+    /// <param name="proceedToKing">王門の支度場に入った後、王戦へ進むときに呼ぶ。</param>
+    public static MapScreen Create(RunState run, Action<MapNodeId> enter, Action startBattle, Action passEvent, Action proceedToKing)
     {
-        var screen = new MapScreen { _run = run, _enter = enter, _startBattle = startBattle, _passEvent = passEvent, _leave = leave };
+        var screen = new MapScreen { _run = run, _enter = enter, _startBattle = startBattle, _passEvent = passEvent, _proceedToKing = proceedToKing };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         screen.Build();
         return screen;
@@ -187,7 +188,7 @@ public partial class MapScreen : Control
         AddChild(panel);
     }
 
-    /// <summary>ランの段階に応じた案内を重ねる。次のマスを選ぶ段階では何も重ねない。</summary>
+    /// <summary>ランの段階に応じた案内を重ねる。次のマスを選ぶ段階（とランの終わり）では何も重ねない。</summary>
     private void BuildOverlay()
     {
         switch (_run.Phase)
@@ -201,9 +202,6 @@ public partial class MapScreen : Control
             case RunPhase.Event:
                 AddEventNotice();
                 break;
-            case RunPhase.Ended:
-                AddEndNotice();
-                break;
         }
     }
 
@@ -216,7 +214,7 @@ public partial class MapScreen : Control
         }
 
         var modal = Modal.Create(420);
-        modal.AddCenteredLabel($"{RowText(node.Id.Row)}　{GameText.NodeKind(node.Kind)}", 22, Palette.Gold);
+        modal.AddCenteredLabel(NodeTitle(node), 22, Palette.Gold);
         if (node.Kind == MapNodeKind.EliteBattle && node.Enemy is { } elite)
         {
             modal.AddCenteredLabel($"敵：{EnemyRoster.NameOf(elite)}", 15, Palette.Text);
@@ -250,7 +248,7 @@ public partial class MapScreen : Control
         var node = _run.Map.Get(encounter.Node);
         var enemy = encounter.Enemy!.Value;
         var modal = Modal.Create(440);
-        modal.AddCenteredLabel($"{RowText(node.Id.Row)}　{GameText.NodeKind(node.Kind)}", 22, Palette.Gold);
+        modal.AddCenteredLabel(NodeTitle(node), 22, Palette.Gold);
         modal.AddCenteredLabel($"{EnemyRoster.NameOf(enemy)}が立ちはだかる", 16, Palette.Text);
         if (EnemyCatalog.ForBattle(enemy).IsSubstitute)
         {
@@ -265,7 +263,7 @@ public partial class MapScreen : Control
     {
         var node = _run.Map.Get(_run.Current!.Value);
         var modal = Modal.Create(420);
-        modal.AddCenteredLabel($"{RowText(node.Id.Row)}　{GameText.NodeKind(node.Kind)}", 22, Palette.Gold);
+        modal.AddCenteredLabel(NodeTitle(node), 22, Palette.Gold);
         modal.AddCenteredLabel("準備中", 16, Palette.Muted);
         AddSingleAction(modal, "通過する", _passEvent);
         AddChild(modal);
@@ -276,23 +274,12 @@ public partial class MapScreen : Control
         var modal = Modal.Create(460);
         modal.AddCenteredLabel($"{RowText(RunMap.LastRow)}　{GameText.NodeKind(MapNodeKind.KingsGate)}", 22, Palette.Gold);
         modal.AddCenteredLabel("王門の支度場に到達した", 16, Palette.Text);
-        modal.AddCenteredLabel("王戦は準備中", 13, Palette.Muted);
-        AddSingleAction(modal, "流派の選択へ戻る", _leave);
-        AddChild(modal);
-    }
-
-    private void AddEndNotice()
-    {
-        var modal = Modal.Create(420);
-        var (title, color) = _run.Outcome switch
+        if (_run.Map.NextOf(_run.Current).FirstOrDefault(n => n.Kind == MapNodeKind.KingBattle)?.Enemy is { } king)
         {
-            RunOutcome.Victory => ("勝利", Palette.Gold),
-            RunOutcome.Retired => ("ランをやめた", Palette.Muted),
-            _ => ("敗北", Palette.Error),
-        };
-        modal.AddCenteredLabel(title, 32, color);
-        modal.AddCenteredLabel($"撃破 {_run.Defeated}", 14, Palette.Text);
-        AddSingleAction(modal, "流派の選択へ戻る", _leave);
+            modal.AddCenteredLabel($"この先で{EnemyRoster.NameOf(king)}が待つ", 13, Palette.Muted);
+        }
+
+        AddSingleAction(modal, "王戦へ進む", _proceedToKing);
         AddChild(modal);
     }
 
@@ -374,7 +361,10 @@ public partial class MapScreen : Control
         return new Vector2(FirstColumnX + ((id.Row - 1) * ColumnStep), y);
     }
 
-    private static string RowText(int row) => row > RunMap.LastRow ? "王戦" : $"{row:00}";
+    private static string RowText(int row) => GameText.Row(row);
+
+    /// <summary>案内の見出し：番号と種類（王戦は「王戦」だけ）。</summary>
+    private static string NodeTitle(MapNode node) => node.Id.Row > RunMap.LastRow ? RowText(node.Id.Row) : $"{RowText(node.Id.Row)}　{GameText.NodeKind(node.Kind)}";
 
     /// <summary>マスに書く文字：番号と種類（王戦は「王戦」だけ）。</summary>
     private static string NodeText(MapNode node) => node.Id.Row > RunMap.LastRow ? RowText(node.Id.Row) : $"{RowText(node.Id.Row)}\n{GameText.NodeKind(node.Kind)}";

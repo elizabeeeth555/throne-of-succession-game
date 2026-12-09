@@ -116,7 +116,7 @@ public class SootBladeSentryBattleTests
     }
 
     /// <summary>英雄の操作を1つ進める。使える最初のカードを色枠を先に満たす支払いで使い、なければ未使用の当ターン抽選分を前から保存して自ターンを終える。</summary>
-    private static void HeroStep(Battle battle)
+    internal static void HeroStep(Battle battle)
     {
         var hero = battle.Hero;
         foreach (var card in hero.Playables)

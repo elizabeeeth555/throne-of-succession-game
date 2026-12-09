@@ -30,6 +30,22 @@ internal static class GameText
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
+    /// <summary>マスの番号（例：「08」。王戦のマスは「王戦」）。</summary>
+    public static string Row(int row) => row > RunMap.LastRow ? "王戦" : $"{row:00}";
+
+    /// <summary>ランの終わり方（M4-RUN-003。相打ちは敗北として扱い、相打ちであることを添える）。</summary>
+    public static string Outcome(RunOutcome outcome) => outcome switch
+    {
+        RunOutcome.Victory => "勝利",
+        RunOutcome.Defeat => "敗北",
+        RunOutcome.MutualDefeat => "敗北（相打ち）",
+        RunOutcome.Retired => "リタイア",
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null),
+    };
+
+    /// <summary>プレイ時間（例：「0:12:34」。時間・分・秒で、1秒未満は切り捨て）。</summary>
+    public static string PlayTime(TimeSpan time) => $"{(long)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}";
+
     public static string Kind(CardKind kind) => kind switch
     {
         CardKind.Attack => "攻撃",
