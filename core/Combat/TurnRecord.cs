@@ -17,6 +17,9 @@ public sealed record PlayRecord(
 {
     /// <summary>使ったものの種類（固定。実際に与えた効果によらない）。</summary>
     public CardKind Kind => Used.Kind;
+
+    /// <summary>この使用の「カード使用後の誘発」の段で誘発した、使った陣営の特性（誘発した順）。</summary>
+    public IReadOnlyList<ICombatantTrait> Triggered { get; init; } = [];
 }
 
 /// <summary>
@@ -58,6 +61,27 @@ public sealed class TurnRecord
 
         var last = _plays[^1];
         _plays[^1] = last with { BodyDamage = Array.AsReadOnly([.. last.BodyDamage, result]) };
+    }
+
+    /// <summary>最後に記録した使用の後に誘発した特性を足す。誘発は使用の解決中なので、解決中の使用は常に最後の記録になる。</summary>
+    /// <exception cref="InvalidOperationException">使用の記録がない場合。</exception>
+    internal void AddTriggeredTrait(ICombatantTrait trait)
+    {
+        if (_plays.Count == 0)
+        {
+            throw new InvalidOperationException("誘発を記録する使用がありません。");
+        }
+
+        var last = _plays[^1];
+        _plays[^1] = last with { Triggered = Array.AsReadOnly([.. last.Triggered, trait]) };
+    }
+
+    /// <summary>同じ記録を持つ別の履歴を作る（記録は不変の値なので共有する）。</summary>
+    internal TurnRecord Copy()
+    {
+        var copy = new TurnRecord { BarrierGained = BarrierGained };
+        copy._plays.AddRange(_plays);
+        return copy;
     }
 
     /// <summary>バリアを得た量を合計に足す。</summary>

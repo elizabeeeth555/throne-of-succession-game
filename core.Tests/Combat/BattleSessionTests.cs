@@ -53,6 +53,26 @@ public class BattleSessionTests
         Assert.Equal(first.Battle.Hero.AvailableMana, second.Battle.Hero.AvailableMana);
     }
 
+    /// <summary>使うたびにバリア1を得る特性。</summary>
+    private sealed class BarrierOnPlayTrait : ICombatantTrait
+    {
+        public void OnAfterPlay(Usage usage, TraitContext context) => context.GainBarrier(1);
+    }
+
+    [Fact]
+    public void 使用の後に特性が誘発したら使用の記録の次に誘発を記録する()
+    {
+        var trait = new BarrierOnPlayTrait();
+        var session = Create(hero: Hero() with { Traits = [trait] });
+
+        Assert.True(session.TryPlayHero(RedCard(session)));
+
+        var entries = session.Log.Skip(1).ToArray();
+        Assert.IsType<PlayedEntry>(entries[0]);
+        Assert.Equal(new TraitTriggeredEntry(Side.Hero, trait), entries[1]);
+        Assert.Contains(new VitalsChangedEntry(Side.Hero, CombatTestSupport.Hp, CombatTestSupport.Hp, 0, 1), entries);
+    }
+
     [Fact]
     public void 英雄がカードを使うと使用と支払いとHPの増減を記録する()
     {

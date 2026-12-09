@@ -27,6 +27,7 @@ public class PlayableTextTests
         { "parry", true, "バリア5。次の敵ターンに直接攻撃を吸収したら、次の自ターンに1個追加で引く" },
         { "branch_art", false, "任意枠が赤：8ダメージ／青：バリア7／黄：4ダメージ＋バリア3＋1個引く" },
         { "branch_art", true, "任意枠が赤：11ダメージ／青：バリア10／黄：6ダメージ＋バリア4＋1個引く" },
+        { "amplify", false, "次のカードのダメージ・バリア+6" },
     };
 
     [Theory]
@@ -94,8 +95,44 @@ public class PlayableTextTests
     public void 待機効果の短い名前()
     {
         Assert.Equal("基本補助", PendingEffectText.Describe(new BasicSupportPending(2)));
+        Assert.Equal("増幅", PendingEffectText.Describe(new AmplifyPending(6)));
         Assert.Equal("受け流しの監視", PendingEffectText.Describe(new ParryWatchPending()));
         Assert.Equal("受け流しの追加抽選", PendingEffectText.Describe(new ParryExtraDrawPending()));
         Assert.Throws<NotSupportedException>(() => PendingEffectText.Describe(new TestPending("test_pending")));
+    }
+
+    [Fact]
+    public void 王の号令の名前と効果の文と状態の文()
+    {
+        var command = new RoyalCommandTrait(barrier: 2);
+        var battle = new BattleStateBuilder
+        {
+            ActiveSide = Side.Enemy,
+            Enemy = new() { Traits = [command], Available = [ManaColor.Blue] },
+        }.Build();
+
+        Assert.Equal("王の号令", TraitText.Name(command));
+        Assert.Equal("防御カードの後、最初の攻撃カードでバリア2（1ターン1回）", TraitText.Describe(command));
+        Assert.Equal("防御カード待ち", TraitText.State(command, battle.Enemy));
+
+        battle.Play(new(TestCards.Blue1Barrier6.Id, CombatTestSupport.Ids(battle, ManaColor.Blue)));
+        Assert.Equal("次の攻撃カードで発動", TraitText.State(command, battle.Enemy));
+    }
+
+    [Fact]
+    public void 文を作れない特性は例外()
+    {
+        var unknown = new UnknownTrait();
+
+        Assert.Throws<NotSupportedException>(() => TraitText.Name(unknown));
+        Assert.Throws<NotSupportedException>(() => TraitText.Describe(unknown));
+        Assert.Null(TraitText.State(unknown, CombatTestSupport.Create().Hero));
+    }
+
+    private sealed class UnknownTrait : ICombatantTrait
+    {
+        public void OnAfterPlay(Usage usage, TraitContext context)
+        {
+        }
     }
 }

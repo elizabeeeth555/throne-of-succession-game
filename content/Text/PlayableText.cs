@@ -30,7 +30,7 @@ public static class PlayableText
         return playable.Effect switch
         {
             FixedEffect e => Values(e.Damage.Get(upgraded), e.Barrier.Get(upgraded), extraDraw: 0),
-            BasicSupportEffect e => $"次のカードのダメージ・バリア+{e.Bonus.Get(upgraded)}",
+            NextCardBonusEffect e => $"次のカードのダメージ・バリア+{e.Bonus.Get(upgraded)}",
             ParryEffect e => $"バリア{e.Barrier.Get(upgraded)}。次の敵ターンに直接攻撃を吸収したら、次の自ターンに1個追加で引く",
             BranchArtEffect e => $"任意枠が赤：{Branch(e.Red, upgraded)}／青：{Branch(e.Blue, upgraded)}／黄：{Branch(e.Yellow, upgraded)}",
             var effect => throw new NotSupportedException($"{effect.GetType().Name} の効果の文は作れません。"),

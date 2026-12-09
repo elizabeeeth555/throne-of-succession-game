@@ -108,6 +108,18 @@ public sealed class Battle
         _nextManaId = ids.Length == 0 ? 1 : ids.Max() + 1;
     }
 
+    /// <summary>今の状態をそのまま写した戦闘（<see cref="Fork"/>）を作る。</summary>
+    private Battle(Battle source, Random random)
+    {
+        Hero = source.Hero.Copy();
+        Enemy = source.Enemy.Copy();
+        ActiveSide = source.ActiveSide;
+        Winner = source.Winner;
+        _random = random;
+        _nextManaId = source._nextManaId;
+        _playSerial = source._playSerial;
+    }
+
     public Combatant Hero { get; }
 
     public Combatant Enemy { get; }
@@ -134,6 +146,19 @@ public sealed class Battle
     /// 待機効果はこの後に <see cref="PendingEffect.OnDamageTaken"/> で受け取る。敵の特性の受け取り方は、その仕組みを入れるときに決める。
     /// </summary>
     internal event Action<DamageContext, DamageResult, Side>? DamageTaken;
+
+    /// <summary>
+    /// 今の状態をそのまま写した別の戦闘を作る。敵の行動の選び方が、共通の状態遷移で仮に使ってみるために使う（M4-ENEMY-003）。
+    /// 写した後は、どちらを操作してももう一方は変わらない。この戦闘の乱数は写さず、渡された乱数を使う
+    /// （写した戦闘で引くマナ・候補は本当の次回の抽選結果とは別物になり、仮の実行で非公開の未来を覗けない）。
+    /// 通知の受け手（イベント）は写さない。
+    /// </summary>
+    /// <param name="random">写した戦闘で使う乱数。</param>
+    internal Battle Fork(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        return new Battle(this, random);
+    }
 
     /// <summary>手番の陣営がこの要求でカード・固有行動を使えるか。判定だけで、状態も乱数も変えない。</summary>
     /// <exception cref="InvalidOperationException">候補を出すカードで、乱数が <see cref="DeterministicRandom"/> でない場合。</exception>
@@ -438,13 +463,44 @@ public sealed class Battle
         ResolveBody(usage);
         ConsumeByPlay(usage);
 
-        // 強化マナ（支払い順）・カード使用後の誘発・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
+        // 強化マナ（支払い順）・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
         if (!TryEnterStage(ResolutionStage.EnhancedMana) || !TryEnterStage(ResolutionStage.AfterPlayTriggers))
         {
             return;
         }
 
+        ResolveAfterPlayTriggers(usage);
         TryEnterStage(ResolutionStage.Inscriptions);
+    }
+
+    /// <summary>
+    /// カード使用後の誘発：使った陣営の特性を持つ順に呼ぶ。途中で決着したら、残りは呼ばない。
+    /// 状態を変えた（誘発した）特性は、その使用の記録に残す。
+    /// </summary>
+    private void ResolveAfterPlayTriggers(Usage usage)
+    {
+        var user = usage.User;
+        foreach (var trait in user.Traits)
+        {
+            if (IsOver)
+            {
+                return;
+            }
+
+            var context = new TraitContext(this, usage.UserSide);
+            try
+            {
+                trait.OnAfterPlay(usage, context);
+            }
+            finally
+            {
+                context.Close();
+                if (context.HasOperated)
+                {
+                    user.TurnRecord.AddTriggeredTrait(trait);
+                }
+            }
+        }
     }
 
     private void ResolveBody(Usage usage)

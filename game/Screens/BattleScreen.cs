@@ -167,21 +167,38 @@ public partial class BattleScreen : Control
         top.AddChild(barrier);
         _board.AddChild(top);
 
-        // 固有行動（コストの玉＋効果の文）。モックの公開行動の並びに合わせ、中央に寄せる。
+        // 使えるもの（コストの玉＋名前と効果の文）。モックの公開行動の並びに合わせ、中央に寄せる。
+        // 王の手札のカードは名前を添え、敵の手番の間は使用済みを暗くする（固有行動は何度でも使えるので暗くならない。
+        // 英雄の手番の間、敵の使用済みは前の敵ターンのものなので出さない）。
         const float width = 164;
         const float gap = 10;
-        var actions = enemy.Playables;
-        var left = 683 - (actions.Count * width + (actions.Count - 1) * gap) / 2;
-        for (var i = 0; i < actions.Count; i++)
+        var playables = enemy.Playables;
+        var left = 683 - (playables.Count * width + (playables.Count - 1) * gap) / 2;
+        for (var i = 0; i < playables.Count; i++)
         {
-            var action = actions[i];
-            var box = Widgets.Panel(Widgets.Box(Palette.PanelBg, Palette.PanelBorder, margin: 8)).Place(left + i * (width + gap), 104, width, 52);
+            var playable = playables[i];
+            var box = Widgets.Panel(Widgets.Box(Palette.PanelBg, Palette.PanelBorder, margin: 8)).Place(left + i * (width + gap), 104, width, 56);
+            if (Battle.ActiveSide == Side.Enemy && enemy.IsUsed(playable.Key))
+            {
+                box.Modulate = new Color(1, 1, 1, 0.4f);
+            }
+
             var row = Widgets.Row(6);
-            var text = Widgets.Label(PlayableText.Describe(action), 13);
+            var text = Widgets.Column(0);
             text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            text.VerticalAlignment = VerticalAlignment.Center;
+            text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            if (playable is CardInstance card)
+            {
+                text.AddChild(Widgets.Label(card.Name, 13));
+                text.AddChild(Widgets.WrappedLabel(PlayableText.Describe(card), 10, Palette.Muted));
+            }
+            else
+            {
+                text.AddChild(Widgets.Label(PlayableText.Describe(playable), 13));
+            }
+
             row.AddChild(text);
-            foreach (var slot in action.Cost)
+            foreach (var slot in playable.Cost)
             {
                 var orb = ManaOrb.ForSlot(slot, 15);
                 orb.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -192,8 +209,37 @@ public partial class BattleScreen : Control
             _board.AddChild(box);
         }
 
+        RenderEnemyTraits();
+
         var portrait = ArtView.Create(AssetIds.Portrait(_enemy.Id), $"{_enemy.Name}\n（立ち絵）").Place(566, 168, 234, 296);
         _board.AddChild(portrait);
+    }
+
+    /// <summary>
+    /// 敵の特性（王の号令など）と、その今の状態。状態は敵の手番の間だけ出す（英雄の手番の間、敵の履歴は前の敵ターンのもの）。
+    /// </summary>
+    private void RenderEnemyTraits()
+    {
+        var enemy = Battle.Enemy;
+        if (enemy.Traits.Count == 0)
+        {
+            return;
+        }
+
+        var panel = Widgets.Panel(Widgets.Box(new Color("#121a24c4"), new Color("#7b6c48"), radius: 7, margin: 10)).Place(323, 172, 230, 96);
+        var column = Widgets.Column(3);
+        foreach (var trait in enemy.Traits)
+        {
+            column.AddChild(Widgets.Label($"特性「{TraitText.Name(trait)}」", 13, Palette.Gold));
+            column.AddChild(Widgets.WrappedLabel(TraitText.Describe(trait), 11));
+            if (!Battle.IsOver && Battle.ActiveSide == Side.Enemy && TraitText.State(trait, enemy) is { } state)
+            {
+                column.AddChild(Widgets.Label($"状態：{state}", 11, Palette.BarrierText));
+            }
+        }
+
+        panel.AddChild(column);
+        _board.AddChild(panel);
     }
 
     /// <summary>右上の敵マナ欄（当ターン・持越）。待機効果パネルの上、敵HPバーより右に置く。</summary>

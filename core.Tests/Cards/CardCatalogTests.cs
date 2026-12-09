@@ -24,6 +24,9 @@ public class CardCatalogTests
         { "basic_support", "基本補助", CardKind.Support, CardStyle.Common, [CostSlot.Yellow] },
         { "parry", "受け流し", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue] },
         { "branch_art", "分岐術", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any] },
+
+        // 初代王のデッキの増幅（通常版。M4-ENEMY-003・CARD-005）。流派はM4-CARD-001の増幅の分類（技）。
+        { "amplify", "増幅", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any] },
     };
 
     [Theory]
