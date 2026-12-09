@@ -30,6 +30,7 @@ public partial class BattleScreen : Control
     private DevPanel? _devPanel;
     private Action<Battle> _finished = _ => { };
     private Action _abandon = () => { };
+    private Action _suspend = () => { };
     private bool _battleEndNotified;
     private bool _left;
     private bool _renderQueued;
@@ -42,9 +43,17 @@ public partial class BattleScreen : Control
     /// <param name="enemy">戦う敵。</param>
     /// <param name="seed">戦闘の乱数の種。</param>
     /// <param name="finished">決着の表示から先へ進むときに、決着した戦闘で呼ぶ。</param>
-    /// <param name="abandon">敵の進行でエラーが出て戦闘を続けられないとき、ランをやめるを選んだら呼ぶ。</param>
+    /// <param name="abandon">ランをやめる（リタイア）と決めたときに呼ぶ：ラン中メニューのリタイア、または敵の進行でエラーが出て戦闘を続けられないときの「ランをやめる」。</param>
+    /// <param name="suspend">ラン中メニューで中断を確定したときに呼ぶ（戦闘の途中は保存しないので、再開は戦闘開始前から）。</param>
     public static BattleScreen Create(
-        CombatantSetup hero, int heroMaxHp, CardStyle style, EnemyDefinition enemy, ulong seed, Action<Battle> finished, Action abandon)
+        CombatantSetup hero,
+        int heroMaxHp,
+        CardStyle style,
+        EnemyDefinition enemy,
+        ulong seed,
+        Action<Battle> finished,
+        Action abandon,
+        Action suspend)
     {
         var screen = new BattleScreen
         {
@@ -54,6 +63,7 @@ public partial class BattleScreen : Control
             _heroMaxHp = heroMaxHp,
             _finished = finished,
             _abandon = abandon,
+            _suspend = suspend,
         };
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         screen._board = new Control { MouseFilter = MouseFilterEnum.Ignore };
@@ -124,6 +134,7 @@ public partial class BattleScreen : Control
         RenderHand();
         RenderEndTurn();
         RenderLogButton();
+        RenderMenuButton();
         RenderEnemyError();
         RenderResult();
         _devPanel?.Refresh(_session, SideName);
@@ -523,6 +534,38 @@ public partial class BattleScreen : Control
         _board.AddChild(button);
     }
 
+    /// <summary>
+    /// ラン中メニューのボタン。英雄の操作を受け付ける間か、敵の進行のエラーで止まっている間だけ開ける
+    /// （敵ターンの進行中・決着後・別の画面を開いている間は開かない）。
+    /// </summary>
+    private void RenderMenuButton()
+    {
+        var button = Widgets.Button("メニュー", fontSize: 12).Place(1257, 372, 85, 33);
+        button.Disabled = !(AcceptsHeroInput || (_enemyError is not null && _modal is null && _logDialog is null)) || _left;
+        button.Pressed += OpenMenu;
+        _board.AddChild(button);
+    }
+
+    private void OpenMenu()
+    {
+        if (_modal is not null || _left)
+        {
+            return;
+        }
+
+        OpenModal(RunMenu.Create(onResume: CloseModal, onSuspend: () => Leave(_suspend), onRetire: () => Leave(_abandon)));
+    }
+
+    private void OpenRetireConfirm()
+    {
+        if (_modal is not null || _left)
+        {
+            return;
+        }
+
+        OpenModal(RunMenu.CreateRetireConfirm(onCancel: CloseModal, onRetire: () => Leave(_abandon)));
+    }
+
     private void OpenLog()
     {
         if (_logDialog is not null)
@@ -589,11 +632,8 @@ public partial class BattleScreen : Control
         message.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(message);
         var back = Widgets.Button("ランをやめる", fontSize: 13);
-        back.Pressed += () =>
-        {
-            back.Disabled = true;
-            Leave(_abandon);
-        };
+        // 実質リタイア（結果はリタイア扱い・保存は消える）なので、ラン中メニューのリタイアと同じ確認を通す。
+        back.Pressed += OpenRetireConfirm;
         row.AddChild(back);
         banner.AddChild(row);
         _board.AddChild(banner);

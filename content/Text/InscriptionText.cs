@@ -19,6 +19,13 @@ public static class InscriptionText
         [HeroLoadout.StarterNextCardBonus] = "次カードの正のダメージ／バリア1加算",
     };
 
+    /// <summary>刻印の条件・効果がどちらも文を持つか（<see cref="Describe"/> で出せるか）。</summary>
+    public static bool CanDescribe(Inscription inscription)
+    {
+        ArgumentNullException.ThrowIfNull(inscription);
+        return Conditions.ContainsKey(inscription.Condition) && Effects.ContainsKey(inscription.Effect);
+    }
+
     /// <exception cref="NotSupportedException">文を持たない条件・効果の場合。</exception>
     public static string Describe(Inscription inscription)
     {

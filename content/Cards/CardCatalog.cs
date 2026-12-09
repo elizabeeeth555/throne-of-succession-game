@@ -55,6 +55,9 @@ public static class CardCatalog
 
     private static readonly Dictionary<CardId, CardDefinition> ById = All.ToDictionary(d => d.Id);
 
+    /// <summary>種類IDの定義があるか。</summary>
+    public static bool Contains(CardId id) => ById.ContainsKey(id);
+
     /// <summary>種類IDから定義を引く。</summary>
     /// <exception cref="KeyNotFoundException">カタログにない種類IDの場合。</exception>
     public static CardDefinition Get(CardId id) =>

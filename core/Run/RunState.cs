@@ -65,21 +65,29 @@ public sealed class RunState
     private const int StartingManaPerColor = 3;
 
     private readonly List<RunCard> _deck;
-    private readonly List<RunCard> _reserve = [];
+    private readonly List<RunCard> _reserve;
     private readonly List<PermanentMana> _bag;
     private readonly List<MapNodeId> _route = [];
     private RandomState _randomState;
 
-    private RunState(Hero hero, StarterKit kit, RunMap map, RandomState randomState)
+    private RunState(
+        Hero hero,
+        int hp,
+        int gold,
+        IEnumerable<RunCard> deck,
+        IEnumerable<RunCard> reserve,
+        IEnumerable<PermanentMana> bag,
+        Inscription inscription,
+        RunMap map,
+        RandomState randomState)
     {
         Hero = hero;
-        Hp = MaxHp;
-        Gold = StartingGold;
-        _deck = [.. kit.Deck.Select((card, i) => new RunCard(new CardInstanceId(i + 1), card, IsUpgraded: false))];
-        _bag = [.. new[] { ManaColor.Red, ManaColor.Blue, ManaColor.Yellow }
-            .SelectMany(color => Enumerable.Repeat(color, StartingManaPerColor))
-            .Select((color, i) => new PermanentMana(new PermanentManaId(i + 1), color))];
-        Inscription = kit.Inscription;
+        Hp = hp;
+        Gold = gold;
+        _deck = [.. deck];
+        _reserve = [.. reserve];
+        _bag = [.. bag];
+        Inscription = inscription;
         Map = map;
         _randomState = randomState;
         Phase = RunPhase.Map;
@@ -155,7 +163,91 @@ public sealed class RunState
 
         var random = new DeterministicRandom(seed);
         var map = RunMap.Generate(encounters, random);
-        return new RunState(hero, kit, map, random.GetState());
+        var deck = kit.Deck.Select((card, i) => new RunCard(new CardInstanceId(i + 1), card, IsUpgraded: false));
+        var bag = new[] { ManaColor.Red, ManaColor.Blue, ManaColor.Yellow }
+            .SelectMany(color => Enumerable.Repeat(color, StartingManaPerColor))
+            .Select((color, i) => new PermanentMana(new PermanentManaId(i + 1), color));
+        return new RunState(hero, MaxHp, StartingGold, deck, [], bag, kit.Inscription, map, random.GetState());
+    }
+
+    /// <summary>
+    /// 保存地点の値からランを戻す（M4-RUN-004）。値はそのまま使い、敵・イベント・抽選は引き直さない。
+    /// 保存地点（マップを選ぶ段階・戦闘の開始前）として成り立たない値の組は、壊れた保存データとして受け付けない。
+    /// </summary>
+    /// <exception cref="InvalidDataException">値の組がランの状態として成り立たない場合。</exception>
+    internal static RunState Restore(
+        Hero hero,
+        int hp,
+        int gold,
+        IReadOnlyList<RunCard> deck,
+        IReadOnlyList<RunCard> reserve,
+        IReadOnlyList<PermanentMana> bag,
+        Inscription inscription,
+        RunMap map,
+        IReadOnlyList<MapNodeId> route,
+        Encounter? encounter,
+        EnemyId? lastNormalEnemy,
+        int defeated,
+        TimeSpan playTime,
+        RunPhase phase,
+        RandomState randomState,
+        EncounterTable encounters)
+    {
+        Check(hp is >= 1 and <= MaxHp, $"HPが範囲外です：{hp}");
+        Check(gold >= 0, $"所持金が負です：{gold}");
+        Check(deck.Count == StarterKit.DeckSize, $"デッキが{StarterKit.DeckSize}枚ではありません：{deck.Count}枚");
+        var cards = deck.Concat(reserve).ToArray();
+        Check(cards.All(c => c.Id.Value > 0 && c.Card != default), "カードの個体IDまたは種類IDが正しくありません。");
+        Check(cards.Select(c => c.Id).Distinct().Count() == cards.Length, "同じ個体IDのカードがあります。");
+        Check(bag.Count > 0, "恒久袋が空です。");
+        Check(bag.All(m => m.Id.Value > 0 && Enum.IsDefined(m.Color)), "恒久袋のマナの個体IDまたは色が正しくありません。");
+        Check(bag.Select(m => m.Id).Distinct().Count() == bag.Count, "同じ個体IDのマナがあります。");
+        Check(inscription.Condition != default && inscription.Effect != default, "刻印の条件または効果のIDが指定されていません。");
+        Check(inscription.ConditionColor is null || Enum.IsDefined(inscription.ConditionColor.Value), "刻印の色が正しくありません。");
+        Check(playTime >= TimeSpan.Zero, "プレイ時間が負です。");
+        Check(randomState.IsValid, "乱数の状態がすべて0です。");
+        Check(phase is RunPhase.Map or RunPhase.Battle, $"保存地点ではない段階です：{phase}");
+
+        MapNodeId? previous = null;
+        foreach (var id in route)
+        {
+            Check(map.NextOf(previous).Any(n => n.Id == id), $"道順が接続されていません：{id}");
+            previous = id;
+        }
+
+        var battles = route.Count(id => map.Get(id).IsBattle);
+        if (previous is not { } current)
+        {
+            Check(phase == RunPhase.Map && encounter is null && lastNormalEnemy is null && defeated == 0, "出発前の状態が正しくありません。");
+        }
+        else
+        {
+            var node = map.Get(current);
+            Check(encounter is not null && encounter.Node == current, "今いるマスの確定内容がないか、現在地と合いません。");
+            var enemyIsValid = node.Kind switch
+            {
+                MapNodeKind.NormalBattle => encounter!.Enemy is { } enemy && IsNormalCandidate(enemy, current.Row, encounters),
+                MapNodeKind.EliteBattle or MapNodeKind.KingBattle => encounter!.Enemy == node.Enemy,
+                _ => encounter!.Enemy is null,
+            };
+            Check(enemyIsValid, $"マス {current} の敵が正しくありません。");
+            Check(phase == RunPhase.Battle ? node.IsBattle : node.Kind != MapNodeKind.KingBattle, $"マス {current} と段階（{phase}）が合いません。");
+            Check(lastNormalEnemy is { } last && IsNormalCandidate(last, row: null, encounters), "直前の通常戦の敵が正しくありません。");
+
+            // マップを選ぶ段階では入った戦闘にすべて勝っている（負けたらランは終わる）。戦闘の開始前は今の戦闘がまだ数えられていない。
+            Check(defeated == battles - (phase == RunPhase.Battle ? 1 : 0), $"撃破数が道順と合いません：{defeated}");
+        }
+
+        var run = new RunState(hero, hp, gold, deck, reserve, bag, inscription, map, randomState)
+        {
+            CurrentEncounter = encounter,
+            LastNormalEnemy = lastNormalEnemy,
+            Defeated = defeated,
+            PlayTime = playTime,
+            Phase = phase,
+        };
+        run._route.AddRange(route);
+        return run;
     }
 
     /// <summary>
@@ -276,6 +368,22 @@ public sealed class RunState
         ArgumentOutOfRangeException.ThrowIfLessThan(elapsed, TimeSpan.Zero);
         RequireNotEnded();
         PlayTime += elapsed;
+    }
+
+    /// <summary>通常戦の敵の候補か。<paramref name="row"/> を指定すればその行の候補（01は初戦固定の敵）、null ならどこかの区間の候補。</summary>
+    private static bool IsNormalCandidate(EnemyId enemy, int? row, EncounterTable encounters) => row switch
+    {
+        1 => enemy == encounters.FirstEnemy,
+        { } r => encounters.NormalCandidates(r).Contains(enemy),
+        null => enemy == encounters.FirstEnemy || encounters.Early.Concat(encounters.Middle).Concat(encounters.Late).Contains(enemy),
+    };
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new InvalidDataException(message);
+        }
     }
 
     private EnemyId ChooseNormalEnemy(int row, EncounterTable encounters, Random random)
