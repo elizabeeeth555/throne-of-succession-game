@@ -117,7 +117,7 @@ public partial class Main : Control
         ShowRun();
     }
 
-    /// <summary>保存地点から再開する（M4-RUN-004）。戻したランの段階に合う画面をそのまま出す（戦闘開始前なら戦闘を始める案内から）。</summary>
+    /// <summary>保存地点から再開する（M4-RUN-004）。戻したランの段階に合う画面をそのまま出す（戦闘開始前なら戦闘画面へ直接入る。#50）。</summary>
     private void ResumeRun(RunState run)
     {
         _run = run;
@@ -126,24 +126,26 @@ public partial class Main : Control
     }
 
     /// <summary>
-    /// ランの段階に合う画面を出す：終わっていれば結果画面、それ以外はマップ（戦闘のマスでは戦闘を始める案内が重なる）。
-    /// 出す前に保存データを今の段階に合わせる。
+    /// ランの段階に合う画面を出す：終わっていれば結果画面、戦闘の開始待ちなら戦闘画面（開始の案内は挟まない。#50）、
+    /// それ以外はマップ（戦闘以外のマスではイベント画面が重なる）。出す前に保存データを今の段階に合わせる（戦闘開始前の保存もここで行う）。
     /// </summary>
     private void ShowRun()
     {
         UpdateSave();
-        if (Run.Phase == RunPhase.Ended)
+        switch (Run.Phase)
         {
-            ShowResult();
-            return;
+            case RunPhase.Ended:
+                ShowResult();
+                return;
+            case RunPhase.Battle:
+                StartBattle();
+                return;
         }
 
         Show(MapScreen.Create(
             Run,
             enter: id => Defer(() => Enter(id)),
-            startBattle: () => Defer(StartBattle),
             passEvent: () => Defer(PassEvent),
-            proceedToKing: () => Defer(ProceedToKing),
             suspend: () => Defer(Suspend),
             retire: () => Defer(Retire)));
     }
@@ -188,15 +190,6 @@ public partial class Main : Control
         ShowRun();
     }
 
-    /// <summary>王門の支度場を終え、その次の王戦のマスへ入る（M4-MAP-001。支度場の次は王戦のマスだけ）。</summary>
-    private void ProceedToKing()
-    {
-        CountPlayTime();
-        Run.FinishEvent();
-        Run.MoveTo(Run.Choices.Single(n => n.Kind == MapNodeKind.KingBattle).Id, EnemyRoster.Encounters);
-        ShowRun();
-    }
-
     /// <summary>今のマスの戦闘を、ランの今のHP・デッキ・恒久袋と、マスに入った時点で確定した敵と種で始める（M4-RUN-002）。</summary>
     private void StartBattle()
     {
@@ -221,6 +214,7 @@ public partial class Main : Control
         ShowRun();
     }
 
+    /// <summary>戦闘以外のマスを通過してマップへ戻る（王門の支度場も同じ。通過後は王戦のマスを他のマスと同じく選んで入る）。</summary>
     private void PassEvent()
     {
         CountPlayTime();
