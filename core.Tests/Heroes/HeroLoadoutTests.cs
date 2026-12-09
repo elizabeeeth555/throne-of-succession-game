@@ -43,18 +43,16 @@ public class HeroLoadoutTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.Kit(CardStyle.Common));
         Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.Kit((CardStyle)99));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeroLoadout.CreateHero(CardStyle.Common));
     }
 
-    [Theory]
-    [InlineData(CardStyle.Power)]
-    [InlineData(CardStyle.Guard)]
-    [InlineData(CardStyle.Technique)]
-    public void 英雄は流派ごとに作れる(CardStyle style)
+    [Fact]
+    public void 名前と容姿の抽選のもとから3人の候補を作れる()
     {
-        var hero = HeroLoadout.CreateHero(style);
+        var selection = HeroSelection.Generate(HeroLoadout.Looks, seed: 1);
 
-        Assert.Equal(style, hero.Style);
+        Assert.Equal([CardStyle.Power, CardStyle.Guard, CardStyle.Technique], selection.Candidates.Select(c => c.Style));
+        Assert.All(selection.Candidates, c => Assert.Contains(c.Name, HeroLoadout.Looks.Names));
+        Assert.All(selection.Candidates, c => Assert.Contains(c.Appearance, HeroLoadout.Looks.Appearances));
     }
 
     [Fact]

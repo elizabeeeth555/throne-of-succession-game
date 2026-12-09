@@ -195,7 +195,7 @@ public partial class MapScreen : Control
         var panel = Widgets.Panel(Widgets.Box(Palette.PanelBg, Palette.PanelBorder, radius: 8, margin: 14)).Place(24, 580, 1318, 160);
         var column = Widgets.Column(6);
         var title = Widgets.Row(16);
-        title.AddChild(Widgets.Label($"英雄（{GameText.Style(_run.Hero.Style)}）", 16));
+        title.AddChild(Widgets.Label($"{_run.Hero.Name}（{GameText.Style(_run.Hero.Style)}）", 16));
         title.AddChild(Widgets.Label($"HP {_run.Hp} / {RunState.MaxHp}", 15));
         title.AddChild(Widgets.Bar(_run.Hp, RunState.MaxHp, Palette.HeroHp, 200));
         column.AddChild(title);

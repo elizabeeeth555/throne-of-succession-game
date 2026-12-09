@@ -13,16 +13,16 @@ using ThroneOfSuccession.Game.Ui;
 namespace ThroneOfSuccession.Game;
 
 /// <summary>
-/// 起動時の画面。流派の選択・マップ・戦闘・結果の画面を切り替える。ランの状態を1つ持ち、操作をランへ伝えてから、ランの段階に合う画面を出す。
-/// ランの乱数の種はここで作って渡し（乱数は core の外から渡す方針）、戦闘の種はマスに入った時点でランが確定したものを使う。
+/// 起動時の画面。タイトル・英雄選択・マップ・戦闘・結果の画面を切り替える。ランの状態を1つ持ち、操作をランへ伝えてから、ランの段階に合う画面を出す。
+/// 英雄の候補の抽選とランの乱数の種はここで作って渡し（乱数は core の外から渡す方針）、戦闘の種はマスに入った時点でランが確定したものを使う。
 /// <para>
-/// プレイ時間（M4-RUN-003）は、ランの開始（流派の選択の確定）から結果画面を出すまでの実時間を、画面（マップ・戦闘）を区別せずに数える。
+/// プレイ時間（M4-RUN-003）は、ランの開始（英雄選択の確定）から結果画面を出すまでの実時間を、画面（マップ・戦闘）を区別せずに数える。
 /// ランへの操作を伝える直前と保存の直前に、前回から経った時間をランへ加える（<see cref="RunState.AddPlayTime"/>）ので、ランを終える操作の直前までが含まれる。
-/// 中断してから再開するまで（流派の選択に戻っている間）は数えない。
+/// 中断してから再開するまで（タイトルに戻っている間）は数えない。
 /// </para>
 /// <para>
 /// 自動保存（M4-RUN-004）：ランの段階が変わって画面を出し直すたびに、core の決まり（<see cref="RunSave.ActionFor"/>）に従って保存データを上書き・維持・削除する。
-/// 中断はランを手放して流派の選択へ戻るだけで、再開は最後の保存地点から行う。
+/// 中断はランを手放してタイトルへ戻るだけで、再開は最後の保存地点から行う（タイトルの「続きから」）。
 /// </para>
 /// </summary>
 public partial class Main : Control
@@ -44,17 +44,25 @@ public partial class Main : Control
         var background = new ColorRect { Color = Palette.Background, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(background);
-        ShowStyleSelect(null);
+        ShowTitle();
     }
 
-    private void ShowStyleSelect(CardStyle? initial) =>
-        Show(StyleSelectScreen.Create(initial, style => Defer(() => StartRun(style)), LoadContinueOption()));
+    /// <summary>タイトルを出す（M4-RUN-001）。出すたびに保存データを読み直し、「続きから」の有効／無効を決める。</summary>
+    private void ShowTitle() =>
+        Show(TitleScreen.Create(onNewRun: () => Defer(ShowHeroSelect), LoadContinueOption()));
+
+    /// <summary>
+    /// 英雄選択を出す（M4-RUN-001）。候補はここで一度だけ抽選し、選択を変えても引き直さない。
+    /// 保存データはここでは消さず、ランを始めたときの自動保存で上書きする。
+    /// </summary>
+    private void ShowHeroSelect() =>
+        Show(HeroSelectScreen.Create(HeroSelection.Generate(HeroLoadout.Looks, NewSeed()), hero => Defer(() => StartRun(hero))));
 
     /// <summary>
     /// 保存データを読み、「続きから」の表示を作る。保存データがなければ null。読めない・壊れている・版が違う保存データは、理由を出して押せない「続きから」にする
     /// （新しいランに置き換えたり、例外で止めたりしない。保存データは新しいランを始めたときに上書きされる）。
     /// </summary>
-    private StyleSelectScreen.ContinueOption? LoadContinueOption()
+    private TitleScreen.ContinueOption? LoadContinueOption()
     {
         string? text;
         try
@@ -95,13 +103,16 @@ public partial class Main : Control
             { Row: > RunMap.LastRow } current => GameText.Row(current.Row),
             { } current => $"{GameText.Row(current.Row)} / {RunMap.LastRow}",
         };
-        return $"中断したラン：英雄（{GameText.Style(run.Hero.Style)}）　進行 {progress}　HP {run.Hp} / {RunState.MaxHp}";
+        return $"中断したラン：{run.Hero.Name}（{GameText.Style(run.Hero.Style)}）　進行 {progress}　HP {run.Hp} / {RunState.MaxHp}";
     }
 
-    /// <summary>選んだ流派の初期構成でランを始め、マップを出す（M4-RUN-001。選択確定後は追加確認なしでマップへ）。</summary>
-    private void StartRun(CardStyle style)
+    /// <summary>
+    /// 選んだ英雄とその流派の初期構成でランを始め、マップを出す（M4-RUN-001。選択確定後は追加確認なしでマップへ）。
+    /// 英雄の名前・容姿はランの状態に入り、ラン開始直後の自動保存から保存される。
+    /// </summary>
+    private void StartRun(Hero hero)
     {
-        _run = RunState.Start(HeroLoadout.CreateHero(style), HeroLoadout.Kit(style), EnemyRoster.Encounters, NewSeed());
+        _run = RunState.Start(hero, HeroLoadout.Kit(hero.Style), EnemyRoster.Encounters, NewSeed());
         _playClock.Restart();
         ShowRun();
     }
@@ -167,7 +178,7 @@ public partial class Main : Control
     {
         _playClock.Reset();
         _run = null;
-        ShowStyleSelect(null);
+        ShowTitle();
     }
 
     private void Enter(MapNodeId id)
@@ -225,23 +236,22 @@ public partial class Main : Control
     }
 
     /// <summary>
-    /// 結果画面を出す（M4-RUN-003）。タイトルの画面はまだないので、「タイトルへ戻る」は流派を選んでいない流派の選択へ、
-    /// 「新しいランを始める」は直前の流派を選んだ流派の選択（英雄選択）へ、どちらも追加確認なしで遷移する。
+    /// 結果画面を出す（M4-RUN-003）。「タイトルへ戻る」はタイトルへ、「新しいランを始める」は新しい候補の英雄選択へ、どちらも追加確認なしで遷移する
+    /// （ランが終わった時点で保存データは削除済みなので、破棄の確認は要らない）。
     /// </summary>
     private void ShowResult()
     {
         _playClock.Reset();
-        var style = Run.Hero.Style;
         Show(ResultScreen.Create(
             Run,
-            toTitle: () => Defer(() => LeaveRun(null)),
-            newRun: () => Defer(() => LeaveRun(style))));
+            toTitle: () => Defer(() => LeaveRun(ShowTitle)),
+            newRun: () => Defer(() => LeaveRun(ShowHeroSelect))));
     }
 
-    private void LeaveRun(CardStyle? initial)
+    private void LeaveRun(Action next)
     {
         _run = null;
-        ShowStyleSelect(initial);
+        next();
     }
 
     /// <summary>前回加えてから経った時間をランのプレイ時間へ加える。ランへの操作を伝える直前に呼ぶ。</summary>
@@ -258,7 +268,7 @@ public partial class Main : Control
     /// <summary>画面の切り替えは、押されたボタンの処理が終わってから行う（押されたボタンを含む画面を、その処理中に解放しない）。</summary>
     private static void Defer(Action action) => Callable.From(action).CallDeferred();
 
-    /// <summary>ランごとに変える乱数の種。</summary>
+    /// <summary>ランごと・英雄選択ごとに変える乱数の種。</summary>
     private static ulong NewSeed() => (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
 
     private void Show(Control screen)
