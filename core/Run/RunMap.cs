@@ -56,6 +56,9 @@ public sealed class RunMap
 
     private static readonly MapNodeKind[] NormalEvents = [MapNodeKind.CardAcquisition, MapNodeKind.ManaWorkshop, MapNodeKind.InscriptionWorkshop];
 
+    /// <summary>行（01〜王戦）ごとの枝の数。<see cref="Generate"/> の形と合わせる。</summary>
+    private static readonly int[] LaneCounts = [1, 3, 3, 3, 1, 2, 2, 1, 1, 2, 2, 1, 1, 1];
+
     private readonly Dictionary<MapNodeId, MapNode> _byId;
 
     internal RunMap(IEnumerable<MapNode> nodes)
@@ -183,6 +186,65 @@ public sealed class RunMap
 
         return new RunMap(nodes);
     }
+
+    /// <summary>
+    /// 保存したマスの一覧からマップを戻す（M4-RUN-004）。<see cref="Generate"/> が作りうる形（行ごとの枝の数・各位置のマスの種類・敵の有無と候補）に
+    /// 合わない一覧は、壊れた保存データとして受け付けない。
+    /// </summary>
+    /// <exception cref="InvalidDataException">マップの形として正しくない場合。</exception>
+    internal static RunMap Restore(IReadOnlyList<MapNode> nodes, EncounterTable encounters)
+    {
+        ArgumentNullException.ThrowIfNull(nodes);
+        ArgumentNullException.ThrowIfNull(encounters);
+        if (nodes.Count != LaneCounts.Sum() || nodes.Select(n => n.Id).Distinct().Count() != nodes.Count)
+        {
+            throw new InvalidDataException("マスの数が合わないか、同じ位置のマスがあります。");
+        }
+
+        foreach (var node in nodes)
+        {
+            var (row, lane) = (node.Id.Row, node.Id.Lane);
+            if (row < 1 || row > KingRow || lane < 0 || lane >= LaneCounts[row - 1])
+            {
+                throw new InvalidDataException($"マップにない位置のマスがあります：{node.Id}");
+            }
+
+            if (!Enum.IsDefined(node.Kind) || !IsAllowedKind(node.Id, node.Kind))
+            {
+                throw new InvalidDataException($"マス {node.Id} の種類が正しくありません：{node.Kind}");
+            }
+
+            var enemyIsValid = node.Kind switch
+            {
+                MapNodeKind.EliteBattle => node.Enemy is { } elite && encounters.Elites.Contains(elite),
+                MapNodeKind.KingBattle => node.Enemy == encounters.King,
+                _ => node.Enemy is null,
+            };
+            if (!enemyIsValid)
+            {
+                throw new InvalidDataException($"マス {node.Id} の敵が正しくありません。");
+            }
+        }
+
+        return new RunMap(nodes);
+    }
+
+    /// <summary>その位置に置けるマスの種類か。<see cref="Generate"/> の形と合わせる。</summary>
+    private static bool IsAllowedKind(MapNodeId id, MapNodeKind kind) => (id.Row, id.Lane) switch
+    {
+        (1 or 4 or 8 or 12, _) => kind == MapNodeKind.NormalBattle,
+        (2, 0) => kind == MapNodeKind.CardAcquisition,
+        (2, 1) or (6, 0) => kind == MapNodeKind.ManaWorkshop,
+        (2, 2) or (6, 1) => kind == MapNodeKind.InscriptionWorkshop,
+        (3 or 11, _) => NormalEvents.Contains(kind),
+        (5 or 7, _) => kind == MapNodeKind.NormalBattle || NormalEvents.Contains(kind),
+        (9, _) => kind == MapNodeKind.Merchant,
+        (10, 0) => kind == MapNodeKind.EliteBattle,
+        (10, 1) => kind == MapNodeKind.HealingSpring,
+        (LastRow, _) => kind == MapNodeKind.KingsGate,
+        (KingRow, _) => kind == MapNodeKind.KingBattle,
+        _ => false,
+    };
 
     private IReadOnlyList<MapNode> RowNodes(int row) => Array.AsReadOnly(Nodes.Where(n => n.Id.Row == row).ToArray());
 
