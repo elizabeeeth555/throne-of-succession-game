@@ -1,6 +1,6 @@
 # SPEC — 継戦の王座の確定仕様
 
-> **注記：** 本文の「実装：実装済み／未実装」などの実装状態は旧Web版（[旧repo](https://github.com/elizabeeeth555/throne-of-succession)）に対するもの。Godot版では未着手。計測仕様（TEL-001／002）は[旧repoの該当ファイル](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)を参照。
+> **注記：** 本文の「実装：実装済み／未実装」などの実装状態は、M4項目はこのrepo（Godot版）、M1・M2項目は旧Web版（[旧repo](https://github.com/elizabeeeth555/throne-of-succession)）に対するもの。計測仕様（TEL-001／002）は[旧repoの該当ファイル](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md)を参照。
 
 > **確定仕様の正本**。M1試遊で採用した数値はM1にのみ適用する。実装対象の仕様には不変ID・対象スコープ・実装状態（実装済み／未実装）を付ける。実装対象でない合意済み設計原則は別節に置く。過去版はGit履歴、未決案は[MEMO](MEMO.md)、全体計画は[ROADMAP](ROADMAP.md)、実装・レビュー・公開の事実はコード／PRを参照。
 
@@ -344,7 +344,7 @@
 
 ### M4-RUN-001 ランの開始と初期構成
 対象スコープ：M4第1段階  
-実装：未実装
+実装：実装済み
 
 - 一人の英雄でマップを進み、王戦に挑む。30分程度は設計目標であり合格条件ではない。次世代継承、王化、恒久成長、実績、図鑑、ラン履歴は対象外。
 - タイトルに「新しいランを始める」「続きから」「設定」。中断データがある場合のみ続きから有効。既存ランの破棄を伴う新規開始は確認する。
