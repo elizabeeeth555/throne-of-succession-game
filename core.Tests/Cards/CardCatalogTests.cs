@@ -4,7 +4,7 @@ using ThroneOfSuccession.Core.Tests.Combat;
 
 namespace ThroneOfSuccession.Core.Tests.Cards;
 
-// M4-CARD-001（SPEC 2ee547931eb20b4b6a9d303197b7e54aadaacd47）の6種と、M4-BAT-004のうち種類の固定・本体解決まで
+// M4-CARD-001の実装済みの10種（数値だけの6種と、効果のある4種）の定義と、M4-BAT-004のうち種類の固定・本体解決まで
 public class CardCatalogTests
 {
     // SPECの表をそのまま写した期待値。コード側の定義とは独立に書く。種類IDは採用した構造案（Issue #14）の一覧による。
@@ -18,14 +18,14 @@ public class CardCatalogTests
         { "power_strike", "強撃", CardKind.Attack, CardStyle.Power, [CostSlot.Red, CostSlot.Any], 9, 12, 0, 0 },
     };
 
-    // 数値だけではないカード（M4-CARD-001、SPEC 23d66fb0f89f83eaca378e779b5107bbb8d8d739）。効果の値は各カードのテストで確かめる。
+    // 数値だけではないカード（M4-CARD-001）。効果の値は各カードのテストで確かめる。
     public static TheoryData<string, string, CardKind, CardStyle, CostSlot[]> EffectCardTable { get; } = new()
     {
         { "basic_support", "基本補助", CardKind.Support, CardStyle.Common, [CostSlot.Yellow] },
         { "parry", "受け流し", CardKind.Defense, CardStyle.Guard, [CostSlot.Blue] },
         { "branch_art", "分岐術", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any] },
 
-        // 初代王のデッキの増幅（通常版。M4-ENEMY-003・CARD-005）。流派はM4-CARD-001の増幅の分類（技）。
+        // 初代王のデッキの増幅（通常版。M4-ENEMY-003）。流派はM4-CARD-001の増幅の分類（技）。
         { "amplify", "増幅", CardKind.Support, CardStyle.Technique, [CostSlot.Yellow, CostSlot.Any] },
     };
 

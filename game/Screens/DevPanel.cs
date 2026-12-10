@@ -53,8 +53,17 @@ public partial class DevPanel : PanelContainer
             .Select(c => $"{GameText.Color(c)}{bag.CountOf(c)}"));
         Add($"袋 残り{bag.RemainingCount}（{colors}）");
 
-        var drawn = session.Log.OfType<TurnStartedEntry>().LastOrDefault(e => e.Side == side)?.Drawn ?? [];
-        Add($"当ターン抽選 {Ids(drawn)}");
+        // 当ターンの抽選は手番の側だけ。手番でない側の最後の記録は前ターンの抽選なので出さない。
+        if (side == session.Battle.ActiveSide)
+        {
+            var drawn = session.Log.OfType<TurnStartedEntry>().LastOrDefault(e => e.Side == side)?.Drawn ?? [];
+            Add($"当ターン抽選 {Ids(drawn)}");
+        }
+        else
+        {
+            Add("当ターン抽選 —");
+        }
+
         Add($"使えるマナ {Ids(combatant.AvailableMana)}");
         Add($"プール {Ids(combatant.Pool)}（上限{combatant.MaxPoolSize}）");
 

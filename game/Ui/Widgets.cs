@@ -81,12 +81,21 @@ internal static class Widgets
         return column;
     }
 
-    /// <summary>HPのバー。</summary>
+    /// <summary>
+    /// HPのバー。枠の幅は <paramref name="width"/> を最小とし、親が広げたらそれに従う。
+    /// 塗りは枠に対する割合（アンカー）で置くので、枠が広がっても満タンなら端まで満ちる。
+    /// </summary>
     public static Control Bar(int value, int max, Color fill, float width)
     {
         var background = new ColorRect { Color = Palette.BarBg, CustomMinimumSize = new Vector2(width, 8), MouseFilter = Control.MouseFilterEnum.Ignore };
         var ratio = max > 0 ? Math.Clamp((float)value / max, 0f, 1f) : 0f;
-        background.AddChild(new ColorRect { Color = fill, Size = new Vector2(width * ratio, 8), MouseFilter = Control.MouseFilterEnum.Ignore });
+        background.AddChild(new ColorRect
+        {
+            Color = fill,
+            AnchorRight = ratio,
+            AnchorBottom = 1f,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
         return background;
     }
 
