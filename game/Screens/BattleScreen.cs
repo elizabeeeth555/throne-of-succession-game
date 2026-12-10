@@ -127,7 +127,6 @@ public partial class BattleScreen : Control
         RenderHeader();
         RenderEnemy();
         RenderEnemyMana();
-        RenderPendingEffects();
         RenderManaTray();
         RenderBag();
         RenderHero();
@@ -175,7 +174,7 @@ public partial class BattleScreen : Control
         top.AddChild(Widgets.Bar(enemy.Hp, _enemy.Setup.Hp, Palette.EnemyHp, 720));
         var barrier = Widgets.Label($"バリア {enemy.Barrier}", 14, Palette.BarrierText);
         barrier.HorizontalAlignment = HorizontalAlignment.Right;
-        top.AddChild(barrier);
+        top.AddChild(BarrierAndEffects(Side.Enemy, barrier));
         _board.AddChild(top);
 
         // 使えるもの（コストの玉＋名前と効果の文）。モックの公開行動の並びに合わせ、中央に寄せる。
@@ -253,33 +252,19 @@ public partial class BattleScreen : Control
         _board.AddChild(panel);
     }
 
-    /// <summary>右上の敵マナ欄（当ターン・持越・抽選順）。待機効果パネルの上、敵HPバーより右に置く。</summary>
-    private void RenderEnemyMana() => _board.AddChild(EnemyManaPanel.Create(_session).Place(1124, 12, 218, EnemyManaPanelHeight));
+    /// <summary>右側の敵マナ欄（当ターン・持越・抽選順）。上辺は敵の公開カード行（y=104）にそろえる。</summary>
+    private void RenderEnemyMana() => _board.AddChild(EnemyManaPanel.Create(_session).Place(1124, EnemyCardRowTop, 218, EnemyManaPanelHeight));
 
+    private const float EnemyCardRowTop = 104;
     private const float EnemyManaPanelHeight = 218;
 
-    private void RenderPendingEffects()
+    /// <summary>HPバーの下の行：左に待機効果のチップ、右にバリア。</summary>
+    private Control BarrierAndEffects(Side side, Label barrier)
     {
-        var panel = Widgets.Panel(Widgets.Box(new Color("#121a24c4"), new Color("#465363"), radius: 7, margin: 10)).Place(1124, 12 + EnemyManaPanelHeight + 6, 218, 132);
-        var column = Widgets.Column(4);
-        column.AddChild(Widgets.Label("待機効果", 13, Palette.Gold));
-        foreach (var (side, title) in new[] { (Side.Hero, "英雄"), (Side.Enemy, _enemy.Name) })
-        {
-            column.AddChild(Widgets.Label(title, 11, Palette.Muted));
-            var effects = Battle.Get(side).PendingEffects;
-            if (effects.Count == 0)
-            {
-                column.AddChild(Widgets.Label("　なし", 12, Palette.Muted));
-            }
-
-            foreach (var effect in effects)
-            {
-                column.AddChild(Widgets.WrappedLabel($"　{PendingEffectText.Describe(effect)}", 12));
-            }
-        }
-
-        panel.AddChild(column);
-        _board.AddChild(panel);
+        var row = Widgets.Row(8);
+        row.AddChild(PendingEffectChips.Create(Battle.Get(side).PendingEffects));
+        row.AddChild(barrier);
+        return row;
     }
 
     /// <summary>使えるマナ（持ち越し分は角型枠）とプール。英雄の手番でなければ、使えるマナは空。</summary>
@@ -381,7 +366,7 @@ public partial class BattleScreen : Control
         title.AddChild(Widgets.Label($"HP {hero.Hp} / {_heroMaxHp}", 12, Palette.Muted));
         info.AddChild(title);
         info.AddChild(Widgets.Bar(hero.Hp, _heroMaxHp, Palette.HeroHp, 200));
-        info.AddChild(Widgets.Label($"バリア {hero.Barrier}", 13, Palette.BarrierText));
+        info.AddChild(BarrierAndEffects(Side.Hero, Widgets.Label($"バリア {hero.Barrier}", 13, Palette.BarrierText)));
         row.AddChild(info);
         _board.AddChild(row);
     }
@@ -542,7 +527,7 @@ public partial class BattleScreen : Control
     /// </summary>
     private void RenderMenuButton()
     {
-        var button = Widgets.Button("メニュー", fontSize: 12).Place(1257, 372, 85, 33);
+        var button = Widgets.Button("メニュー", fontSize: 13).Place(1252, 26, 90, 34);
         button.Disabled = !(AcceptsHeroInput || (_enemyError is not null && _modal is null && _logDialog is null)) || _left;
         button.Pressed += OpenMenu;
         _board.AddChild(button);
