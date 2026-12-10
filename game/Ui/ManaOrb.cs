@@ -73,12 +73,16 @@ public partial class ManaOrb : Control
         return orb;
     }
 
-    /// <summary>敵の公開順列の未生成の末尾（予約袋がまだ生成されていない部分）。</summary>
-    public static ManaOrb Undetermined(float diameter)
+    /// <summary>
+    /// 敵の公開順列の未生成の末尾（予約袋がまだ生成されていない部分）。
+    /// 次回の抽選で引く枠に入る分（<paramref name="isNext"/>）は、既知の個体と同じ金枠で強調する（「？」は維持）。
+    /// </summary>
+    public static ManaOrb Undetermined(float diameter, bool isNext = false)
     {
-        var orb = Create(Palette.Muted, diameter);
+        var orb = Create(Palette.Muted, diameter, selected: isNext);
         orb._isUndetermined = true;
-        orb.TooltipText = "未定（予約袋はまだ生成されていない）";
+        orb._isNext = isNext;
+        orb.TooltipText = isNext ? "未定（次回の抽選で引く。予約袋はまだ生成されていない）" : "未定（予約袋はまだ生成されていない）";
         orb.MouseFilter = MouseFilterEnum.Pass;
         return orb;
     }

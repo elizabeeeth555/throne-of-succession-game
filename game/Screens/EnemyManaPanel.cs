@@ -61,7 +61,7 @@ internal static class EnemyManaPanel
             {
                 orbs.Add(i < sequence.Count
                     ? ManaOrb.ForUpcoming(sequence[i], SequenceOrbDiameter, isNext: i < nextCount)
-                    : ManaOrb.Undetermined(SequenceOrbDiameter));
+                    : ManaOrb.Undetermined(SequenceOrbDiameter, isNext: i < nextCount));
             }
 
             yield return Line(row == 0 ? "次" : $"+{row}", orbs);

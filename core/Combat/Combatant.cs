@@ -120,6 +120,7 @@ public sealed class Combatant
         }
 
         // 順列を公開する袋では、袋の中身は先頭が次に引く個体の順列として扱う。
+        // 注意：この復元経路では、保存時点で予約袋が未生成だった場合、順列が通常の袋より短いことがある。
         Bag = setup.RevealBagSequence
             ? ManaBag.CreateOrdered(setup.BagComposition, setup.DrawCount, bagContents)
             : new ManaBag(setup.BagComposition, bagContents);
