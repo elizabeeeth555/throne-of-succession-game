@@ -12,11 +12,16 @@ namespace ThroneOfSuccession.Game.Screens;
 /// 持越は角型枠で、英雄の手番中は敵のプール、敵の手番中はプールから移った使えるマナ（使った分は中抜き）を出し、空きはプール上限まで空枠で示す。
 /// 表示だけで、ルールの判断はせず <see cref="BattleSession"/> の状態・<see cref="Combatant.TurnRecord"/>・ログを読むだけにする
 /// （開発用パネルと同じものを読むが、手番での表示の切り替えはこの部品で決める）。
-/// 行は縦に並べるだけなので、後から SPEC の「抽選順」（敵の順列）の行を下に足せる。
+/// その下に抽選順（敵の公開順列。M4-BAT-002）を「次／+1／+2／+3」の行で並べる。1行は通常抽選1回ぶんのまとまりで、
+/// 生成済みの個体は減光せず、次回の抽選で引く個体（通常抽選数＋確定した追加抽選の権利ぶん）だけ金枠で強調し、予約袋が未生成の末尾だけ未定（？）で示す。
 /// </summary>
 internal static class EnemyManaPanel
 {
     private const float OrbDiameter = 18;
+    private const float SequenceOrbDiameter = 15;
+
+    /// <summary>抽選順の行数（次、+1、+2、+3）。</summary>
+    public const int SequenceRows = 4;
 
     public static PanelContainer Create(BattleSession session)
     {
@@ -30,8 +35,37 @@ internal static class EnemyManaPanel
         column.AddChild(Widgets.Label("敵マナ", 13, Palette.Gold));
         column.AddChild(Line("当ターン", started is null ? [] : DrawnOrbs(started, enemy)));
         column.AddChild(Line("持越", started is null ? PoolOrbs(enemy) : CarriedOrbs(started, enemy)));
+        column.AddChild(Widgets.Label("抽選順", 11, Palette.Muted));
+        foreach (var row in SequenceLines(enemy))
+        {
+            column.AddChild(row);
+        }
+
         panel.AddChild(column);
         return panel;
+    }
+
+    /// <summary>
+    /// 抽選順の行（次／+1／+2／+3）。通常抽選数ごとに区切り、公開順列の先頭から詰める。
+    /// 公開順列より先は未定。次回の抽選で引く数は <see cref="Combatant.NextTurnDrawCount"/>（行をまたいでもよい）。
+    /// </summary>
+    private static IEnumerable<Control> SequenceLines(Combatant enemy)
+    {
+        var sequence = enemy.Bag.UpcomingSequence;
+        var perRow = enemy.DrawCount;
+        var nextCount = enemy.NextTurnDrawCount;
+        for (var row = 0; row < SequenceRows; row++)
+        {
+            var orbs = new List<Control>();
+            for (var i = row * perRow; i < (row + 1) * perRow; i++)
+            {
+                orbs.Add(i < sequence.Count
+                    ? ManaOrb.ForUpcoming(sequence[i], SequenceOrbDiameter, isNext: i < nextCount)
+                    : ManaOrb.Undetermined(SequenceOrbDiameter, isNext: i < nextCount));
+            }
+
+            yield return Line(row == 0 ? "次" : $"+{row}", orbs);
+        }
     }
 
     /// <summary>

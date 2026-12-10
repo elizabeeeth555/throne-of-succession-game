@@ -25,7 +25,8 @@ public static class EnemyCatalog
             Playables: Array.AsReadOnly<Playable>([SootBladeSentryStrike, SootBladeSentryGuard]),
             BagComposition: Array.AsReadOnly([ManaColor.Red, ManaColor.Red, ManaColor.Blue, ManaColor.Blue]),
             DrawCount: 1,
-            MaxPoolSize: 0),
+            MaxPoolSize: 0,
+            RevealBagSequence: true),
         new SootBladeSentryStrategy());
 
     /// <summary>
@@ -45,7 +46,8 @@ public static class EnemyCatalog
             ]),
             DrawCount: 3,
             MaxPoolSize: 2,
-            Traits: Array.AsReadOnly<ICombatantTrait>([new RoyalCommandTrait(barrier: 2)])),
+            Traits: Array.AsReadOnly<ICombatantTrait>([new RoyalCommandTrait(barrier: 2)]),
+            RevealBagSequence: true),
         new BossStrategy());
 
     /// <summary>戦闘での定義があるすべての敵。</summary>

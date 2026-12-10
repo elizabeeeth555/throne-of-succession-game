@@ -67,6 +67,8 @@ public sealed record ParryExtraDrawPending : PendingEffect
 {
     public override PendingEffectKey Key => PendingEffectKeys.ParryExtraDraw;
 
+    public override int ScheduledExtraDraws => 1;
+
     public override PendingEffectExpiry Expiry => PendingEffectExpiry.OwnerNextTurnStart;
 
     public override void OnOwnerTurnStarted(PendingEffectContext effectContext)

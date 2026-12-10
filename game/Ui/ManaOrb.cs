@@ -18,6 +18,8 @@ public partial class ManaOrb : Control
     private bool _isGhost;
     private bool _isEmpty;
     private bool _isAnySlot;
+    private bool _isNext;
+    private bool _isUndetermined;
 
     public ManaOrb()
     {
@@ -61,6 +63,30 @@ public partial class ManaOrb : Control
         return orb;
     }
 
+    /// <summary>敵の公開順列の玉。生成済みなので減光せず、次回の抽選で引く個体（<paramref name="isNext"/>）だけ金枠で強調する。</summary>
+    public static ManaOrb ForUpcoming(ManaColor color, float diameter, bool isNext)
+    {
+        var orb = Create(Palette.Of(color), diameter, selected: isNext);
+        orb._isNext = isNext;
+        orb.TooltipText = isNext ? "次回の抽選で引く" : "抽選順";
+        orb.MouseFilter = MouseFilterEnum.Pass;
+        return orb;
+    }
+
+    /// <summary>
+    /// 敵の公開順列の未生成の末尾（予約袋がまだ生成されていない部分）。
+    /// 次回の抽選で引く枠に入る分（<paramref name="isNext"/>）は、既知の個体と同じ金枠で強調する（「？」は維持）。
+    /// </summary>
+    public static ManaOrb Undetermined(float diameter, bool isNext = false)
+    {
+        var orb = Create(Palette.Muted, diameter, selected: isNext);
+        orb._isUndetermined = true;
+        orb._isNext = isNext;
+        orb.TooltipText = isNext ? "未定（次回の抽選で引く。予約袋はまだ生成されていない）" : "未定（予約袋はまだ生成されていない）";
+        orb.MouseFilter = MouseFilterEnum.Pass;
+        return orb;
+    }
+
     /// <summary>空いている枠（プールの空き）。</summary>
     public static ManaOrb EmptySlot(float diameter, bool carriedFrame)
     {
@@ -89,7 +115,14 @@ public partial class ManaOrb : Control
             DrawRect(frame, new Color("#8194a8"), filled: false, width: 1f);
         }
 
-        if (_isEmpty)
+        if (_isUndetermined)
+        {
+            DrawArc(center, radius - 1, 0, Mathf.Tau, 32, _fill with { A = 0.45f }, 1f, antialiased: true);
+            var font = ThemeDB.FallbackFont;
+            var fontSize = Mathf.RoundToInt(_diameter * 0.8f);
+            DrawString(font, center + new Vector2(-_diameter * 0.2f, fontSize * 0.33f), "?", HorizontalAlignment.Left, -1, fontSize, _fill with { A = 0.8f });
+        }
+        else if (_isEmpty)
         {
             DrawArc(center, radius - 1, 0, Mathf.Tau, 32, _fill with { A = 0.7f }, 1f, antialiased: true);
         }
@@ -112,6 +145,11 @@ public partial class ManaOrb : Control
         {
             DrawArc(center, radius + 2.5f, 0, Mathf.Tau, 40, Palette.GoldLight, 2f, antialiased: true);
             // チェックは右下の外側に置き、色・持越の識別を隠さない。
+            if (_isNext)
+            {
+                return;
+            }
+
             var check = center + new Vector2(radius * 0.75f, radius * 0.75f);
             DrawCircle(check, 6f, new Color("#e6ce91"));
             DrawPolyline([check + new Vector2(-3, 0), check + new Vector2(-1, 2.5f), check + new Vector2(3, -2.5f)], new Color("#1b2430"), 1.6f, antialiased: true);
