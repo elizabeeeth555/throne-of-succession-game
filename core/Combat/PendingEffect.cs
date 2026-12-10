@@ -84,6 +84,12 @@ public abstract record PendingEffect
     {
     }
 
+    /// <summary>
+    /// 次の自ターン開始のフックで追加で引くと確定している個数（既定は0）。
+    /// 順列表示の「次回抽選個体」の強調数に足す（M4-BAT-002）。自ターン開始で失効する待機効果（<see cref="PendingEffectExpiry.OwnerNextTurnStart"/>）だけが数えられる。
+    /// </summary>
+    public virtual int ScheduledExtraDraws => 0;
+
     /// <summary>持ち主の自ターンが始まった。通常の抽選の後に呼ぶ。</summary>
     public virtual void OnOwnerTurnStarted(PendingEffectContext effectContext)
     {

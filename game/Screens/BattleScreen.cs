@@ -253,12 +253,14 @@ public partial class BattleScreen : Control
         _board.AddChild(panel);
     }
 
-    /// <summary>右上の敵マナ欄（当ターン・持越）。待機効果パネルの上、敵HPバーより右に置く。</summary>
-    private void RenderEnemyMana() => _board.AddChild(EnemyManaPanel.Create(_session).Place(1124, 12, 218, 86));
+    /// <summary>右上の敵マナ欄（当ターン・持越・抽選順）。待機効果パネルの上、敵HPバーより右に置く。</summary>
+    private void RenderEnemyMana() => _board.AddChild(EnemyManaPanel.Create(_session).Place(1124, 12, 218, EnemyManaPanelHeight));
+
+    private const float EnemyManaPanelHeight = 218;
 
     private void RenderPendingEffects()
     {
-        var panel = Widgets.Panel(Widgets.Box(new Color("#121a24c4"), new Color("#465363"), radius: 7, margin: 10)).Place(1124, 104, 218, 200);
+        var panel = Widgets.Panel(Widgets.Box(new Color("#121a24c4"), new Color("#465363"), radius: 7, margin: 10)).Place(1124, 12 + EnemyManaPanelHeight + 6, 218, 132);
         var column = Widgets.Column(4);
         column.AddChild(Widgets.Label("待機効果", 13, Palette.Gold));
         foreach (var (side, title) in new[] { (Side.Hero, "英雄"), (Side.Enemy, _enemy.Name) })

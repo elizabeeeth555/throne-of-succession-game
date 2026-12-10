@@ -9,6 +9,7 @@ namespace ThroneOfSuccession.Core.Combat;
 /// <param name="BagComposition">マナ袋の初期構成兼補充用構成。</param>
 /// <param name="DrawCount">自ターン開始時に袋から引く個数（抽選数）。</param>
 /// <param name="MaxPoolSize">自ターン終了時にマナプールへ保存できる最大個数（プール上限）。</param>
+/// <param name="RevealBagSequence">マナ袋の抽選順（順列）を公開するか。敵はtrue（M4-BAT-002）。英雄は残数だけの公開なのでfalse。</param>
 /// <param name="Traits">陣営の特性（王の号令など。M4-ENEMY-003）。null なら持たない。</param>
 public sealed record CombatantSetup(
     int Hp,
@@ -16,7 +17,8 @@ public sealed record CombatantSetup(
     IReadOnlyList<ManaColor> BagComposition,
     int DrawCount,
     int MaxPoolSize,
-    IReadOnlyList<ICombatantTrait>? Traits = null);
+    IReadOnlyList<ICombatantTrait>? Traits = null,
+    bool RevealBagSequence = false);
 
 /// <summary>
 /// 戦闘中の陣営1つの状態。外部からは読み取りだけで、更新は <see cref="Battle"/> の操作を通して行う。
@@ -28,7 +30,9 @@ public sealed class Combatant
     private readonly List<Mana> _pool = [];
     private readonly List<PendingEffect> _pendingEffects = [];
 
-    internal Combatant(CombatantSetup setup)
+    /// <param name="setup">戦闘開始時の条件。</param>
+    /// <param name="random">順列を公開する袋の順列を確定させる乱数。null なら構成の並びのまま（途中の状態から組み立てるとき。上書きされる）。</param>
+    internal Combatant(CombatantSetup setup, Random? random)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(setup.Hp);
@@ -57,7 +61,9 @@ public sealed class Combatant
         // 公開コレクションはキャストで書き換えられないよう、読み取り専用のビューで公開する。
         Playables = Array.AsReadOnly(setup.Playables.ToArray());
         Traits = Array.AsReadOnly((setup.Traits ?? []).ToArray());
-        Bag = new ManaBag(setup.BagComposition);
+        Bag = !setup.RevealBagSequence ? new ManaBag(setup.BagComposition)
+            : random is null ? ManaBag.CreateOrdered(setup.BagComposition, setup.DrawCount, setup.BagComposition)
+            : ManaBag.CreateShuffled(setup.BagComposition, setup.DrawCount, random);
         AvailableMana = _availableMana.AsReadOnly();
         Pool = _pool.AsReadOnly();
         PendingEffects = _pendingEffects.AsReadOnly();
@@ -74,7 +80,7 @@ public sealed class Combatant
     /// <param name="availableMana">今の自ターンに使えるマナ。</param>
     /// <param name="pool">次の自ターン開始を待っている保存マナ。</param>
     /// <param name="used">この自ターンに使ったもの。</param>
-    /// <param name="bagContents">袋に残っている中身。</param>
+    /// <param name="bagContents">袋に残っている中身（順列を公開する袋では、先頭が次に引く個体の順列）。</param>
     /// <param name="pendingEffects">付いている待機効果。null なら付いていない。</param>
     internal Combatant(
         CombatantSetup setup,
@@ -85,7 +91,7 @@ public sealed class Combatant
         IEnumerable<PlayableId> used,
         IEnumerable<ManaColor> bagContents,
         IEnumerable<PendingEffect>? pendingEffects = null)
-        : this(setup)
+        : this(setup, random: null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(hp);
         ArgumentOutOfRangeException.ThrowIfNegative(barrier);
@@ -113,7 +119,10 @@ public sealed class Combatant
             _used.Add(id);
         }
 
-        Bag = new ManaBag(setup.BagComposition, bagContents);
+        // 順列を公開する袋では、袋の中身は先頭が次に引く個体の順列として扱う。
+        Bag = setup.RevealBagSequence
+            ? ManaBag.CreateOrdered(setup.BagComposition, setup.DrawCount, bagContents)
+            : new ManaBag(setup.BagComposition, bagContents);
         foreach (var effect in pendingEffects ?? [])
         {
             ArgumentNullException.ThrowIfNull(effect, nameof(pendingEffects));
@@ -165,6 +174,12 @@ public sealed class Combatant
     public int MaxPoolSize { get; }
 
     public ManaBag Bag { get; }
+
+    /// <summary>
+    /// 次の自ターン開始で引く個数：通常の抽選数に、確定している追加抽選の権利（<see cref="PendingEffect.ScheduledExtraDraws"/>）を足した値。
+    /// 順列表示で、次回抽選個体として強調する数に使う。
+    /// </summary>
+    public int NextTurnDrawCount => DrawCount + _pendingEffects.Where(e => e.Expiry == PendingEffectExpiry.OwnerNextTurnStart).Sum(e => e.ScheduledExtraDraws);
 
     /// <summary>今の自ターンに支払いへ使えるマナ（持ち越し分＋当ターン抽選分）。相手ターン中は空。</summary>
     public IReadOnlyList<Mana> AvailableMana { get; }

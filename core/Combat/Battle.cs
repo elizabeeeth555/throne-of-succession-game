@@ -37,6 +37,7 @@ internal enum ResolutionStage
 public sealed class Battle
 {
     // 乱数は外から渡し、テストで引く順番を固定できるようにする。消費する順番は次のとおりに固定する。
+    // ・戦闘開始時の順列の確定：順列を公開する袋（敵）の構成のシャッフル（予約袋の生成も同じ乱数。現袋が次回の通常抽選に足りなくなった時点）
     // ・自ターン開始の抽選：手番が移った陣営の袋から、その陣営の抽選数ぶん1個ずつ
     // ・カード・固有行動の使用：候補（ICandidateEffect。支払いの確定の直前）→本体の解決の段で、効果の中の抽選などを解決の順に
     //   （支払いは乱数を消費しないので、候補を支払いの前に作っても消費の順番は変わらない）
@@ -58,9 +59,10 @@ public sealed class Battle
     public Battle(CombatantSetup hero, CombatantSetup enemy, Random random)
     {
         ArgumentNullException.ThrowIfNull(random);
-        Hero = new Combatant(hero);
-        Enemy = new Combatant(enemy);
         _random = random;
+        // 順列を公開する袋（敵）の順列は、英雄の最初の抽選より前に確定させる。
+        Hero = new Combatant(hero, random);
+        Enemy = new Combatant(enemy, random);
 
         ActiveSide = Side.Hero;
         StartTurn(Side.Hero);
