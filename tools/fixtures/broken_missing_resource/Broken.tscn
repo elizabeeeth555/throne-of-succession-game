@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://DoesNotExist.tscn" id="1_missing"]
+
+[node name="Broken" type="Control"]
+
+[node name="Child" parent="." instance=ExtResource("1_missing")]

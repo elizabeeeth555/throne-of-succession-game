@@ -1,0 +1,9 @@
+# Godot検証層が使うGodotの版（CIとVMで共通）。シェルから source できる形式。
+# G3（C#→GDScript移行完了）で標準版（mono無し）へ切り替える。
+GODOT_VERSION=4.7.2-stable
+GODOT_ZIP=Godot_v4.7.2-stable_mono_linux_x86_64.zip
+GODOT_URL=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_linux_x86_64.zip
+# 公式 SHA512-SUMS.txt（godot-builds 4.7.2-stable）の値
+GODOT_SHA512=1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13
+# zip展開後の実行ファイルの相対パス
+GODOT_BIN_REL=Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64

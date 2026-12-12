@@ -1,0 +1,56 @@
+name: Godot verification
+
+# Godot検証層（#72）。.tscn が実際に開けるかを、開発者のPC確認なしに検証する。
+# 必須チェック化はしていない（緑の確認後に別途判断）。Godotの版は tools/godot-version で固定。
+# C#が残る間はmono版を使う。G3（GDScript移行完了）で標準版へ切り替え、dotnet手順を外す。
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      # シーンが参照するC#クラスの解決にアセンブリが要る（素のcheckoutには無い）。無いと「C# script を instantiate できない」ERRORになる
+      - name: Build game assembly
+        run: dotnet build game/ThroneOfSuccession.sln
+      - name: Install Godot (SHA512 verified)
+        run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
+      - name: Verification layer self-test (broken fixtures must fail)
+        run: tools/test_verify.sh
+      - name: Load verification (all .tscn)
+        run: tools/verify_load.sh
+
+  # 補助。ゲートにしない（失敗しても全体を落とさない）。PNGは成果物として保存するだけ
+  screenshot:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build game assembly
+        run: dotnet build game/ThroneOfSuccession.sln
+      - name: Install Godot (SHA512 verified)
+        run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
+      - name: Install virtual display, GL and Japanese font
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
+      - name: Capture title screen
+        run: tools/capture.sh res://Screens/TitleScreen.tscn "$RUNNER_TEMP/shots/TitleScreen.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots/*.png
+          if-no-files-found: warn

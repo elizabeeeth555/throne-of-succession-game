@@ -1,0 +1,5 @@
+config_version=5
+
+[application]
+
+config/name="verify-fixture-broken_missing_resource"
