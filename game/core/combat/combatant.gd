@@ -1,0 +1,286 @@
+class_name Combatant
+extends RefCounted
+## 戦闘中の陣営1つの状態。外部からは読み取りだけで、更新は Battle の操作を通して行う。
+
+## 残りHP。0未満にはならない。
+var hp: int = 0
+var barrier: int = 0
+## 使えるもの（手札のカード、または固有行動）。ドローはなく、戦闘中は変わらない。読み取り専用。
+var playables: Array[Playable] = []
+## 陣営の特性（持つ順に誘発させる）。戦闘中は変わらない。読み取り専用。
+var traits: Array[CombatantTrait] = []
+## 自ターン開始時に袋から引く個数（抽選数）。
+var draw_count: int = 0
+## 自ターン終了時にマナプールへ保存できる最大個数（プール上限）。
+var max_pool_size: int = 0
+var bag: ManaBag = null
+## 今の自ターンに支払いへ使えるマナ（持ち越し分＋当ターン抽選分）。相手ターン中は空。読み取り専用の写しで、書き換えても陣営の状態は変わらない。
+var available_mana: Array[Mana]:
+	get:
+		return _read_only(_available_mana)
+## 自ターン終了時に保存し、次の自ターン開始を待っているマナ。読み取り専用の写し。
+var pool: Array[Mana]:
+	get:
+		return _read_only(_pool)
+## 付いている待機効果（付けた順）。同じキーのものは1つだけ。読み取り専用の写し。
+var pending_effects: Array[PendingEffect]:
+	get:
+		return _read_only(_pending_effects)
+## 直近の自ターンの履歴。次の自ターン開始で消す。
+var turn_record: TurnRecord = TurnRecord.new()
+
+var _available_mana: Array[Mana] = []
+var _pool: Array[Mana] = []
+var _pending_effects: Array[PendingEffect] = []
+# この自ターンに使ったもの（キー→true）。
+var _used: Dictionary = {}
+# 待機効果を付けたときの使用の通し番号（効果の参照→番号）。付けた使用自身に反応させないために使う。
+var _added_in_play: Dictionary = {}
+
+
+## 戦闘開始時の陣営を作る。setup が不正なら push_error して null を返す。
+## random は順列を公開する袋の順列を確定させる乱数。null なら構成の並びのまま（途中の状態から組み立てるとき。上書きされる）。
+static func create(setup: CombatantSetup, random: RandomSource) -> Combatant:
+	if setup == null:
+		push_error("陣営の条件が指定されていません。")
+		return null
+	if setup.hp <= 0:
+		push_error("初期HPは1以上です：%d" % setup.hp)
+		return null
+	# 抽選数が0では、自ターンに使えるマナが持ち越し分しかなくなる。陣営の値はどれも1以上。
+	if setup.draw_count <= 0:
+		push_error("抽選数は1以上です：%d" % setup.draw_count)
+		return null
+	if setup.max_pool_size < 0:
+		push_error("プール上限が負です：%d" % setup.max_pool_size)
+		return null
+	if setup.playables.is_empty() or setup.playables.has(null):
+		push_error("使えるもの（カード・固有行動）が必要です。")
+		return null
+	var keys: Dictionary = {}
+	for playable in setup.playables:
+		keys[playable.key] = true
+	if keys.size() != setup.playables.size():
+		push_error("使えるものに同じIDのものがあります。")
+		return null
+	if setup.traits.has(null):
+		push_error("特性に null があります。")
+		return null
+
+	var combatant := Combatant.new()
+	combatant.hp = setup.hp
+	combatant.draw_count = setup.draw_count
+	combatant.max_pool_size = setup.max_pool_size
+	combatant.playables = setup.playables.duplicate()
+	combatant.playables.make_read_only()
+	combatant.traits = setup.traits.duplicate()
+	combatant.traits.make_read_only()
+	if not setup.reveal_bag_sequence:
+		combatant.bag = ManaBag.create(setup.bag_composition)
+	elif random == null:
+		combatant.bag = ManaBag.create_ordered(setup.bag_composition, setup.draw_count, setup.bag_composition)
+	else:
+		combatant.bag = ManaBag.create_shuffled(setup.bag_composition, setup.draw_count, random)
+	if combatant.bag == null:
+		return null
+	return combatant
+
+
+## 途中の状態の陣営を作る（Battle を途中の状態から組み立てるときに使う）。不正なら push_error して null を返す。
+## 使えるもの・袋の補充用構成・抽選数・プール上限は setup から、HPはその場の値を使う。
+## bag_contents は袋に残っている中身（順列を公開する袋では、先頭が次に引く個体の順列）。
+static func restore(
+	setup: CombatantSetup,
+	p_hp: int,
+	p_barrier: int,
+	p_available_mana: Array[Mana],
+	p_pool: Array[Mana],
+	p_used: Array,
+	bag_contents: Array[int],
+	p_pending_effects: Array[PendingEffect] = [],
+) -> Combatant:
+	var combatant: Combatant = create(setup, null)
+	if combatant == null:
+		return null
+	if p_hp <= 0:
+		push_error("HPは1以上です：%d" % p_hp)
+		return null
+	if p_barrier < 0:
+		push_error("バリアが負です：%d" % p_barrier)
+		return null
+	combatant.hp = p_hp
+	combatant.barrier = p_barrier
+	combatant._available_mana.append_array(p_available_mana)
+	combatant._pool.append_array(p_pool)
+	for mana in combatant._pool:
+		if mana.is_carried:
+			push_error("持ち越したマナはプールに入れられません。")
+			return null
+	for id in p_used:
+		if combatant.find_playable(id) == null:
+			push_error("使用済みに指定した %s は使えるものにありません。" % str(id))
+			return null
+		combatant._used[id] = true
+
+	# 順列を公開する袋では、袋の中身は先頭が次に引く個体の順列として扱う。
+	# 注意：この復元経路では、保存時点で予約袋が未生成だった場合、順列が通常の袋より短いことがある。
+	if setup.reveal_bag_sequence:
+		combatant.bag = ManaBag.create_ordered(setup.bag_composition, setup.draw_count, bag_contents)
+	else:
+		combatant.bag = ManaBag.create(setup.bag_composition, bag_contents)
+	for effect in p_pending_effects:
+		if effect == null:
+			push_error("待機効果に null があります。")
+			return null
+		if not combatant.try_add_pending_effect(effect):
+			push_error("同じキーの待機効果 %s が複数あります。" % effect.key())
+			return null
+	return combatant
+
+
+## 陣営の状態をそのまま写した別の陣営を作る（Battle.fork）。写した後は、どちらを変えてももう一方は変わらない。
+## 待機効果・使えるもの・特性は不変の値なので、同じものを共有する。
+func copy() -> Combatant:
+	var result := Combatant.new()
+	result.hp = hp
+	result.barrier = barrier
+	result.draw_count = draw_count
+	result.max_pool_size = max_pool_size
+	result.playables = playables
+	result.traits = traits
+	result.bag = bag.copy()
+	result._used = _used.duplicate()
+	result._available_mana = _available_mana.duplicate()
+	result._pool = _pool.duplicate()
+	result._pending_effects = _pending_effects.duplicate()
+	result._added_in_play = _added_in_play.duplicate()
+	result.turn_record = turn_record.copy()
+	return result
+
+
+## 次の自ターン開始で引く個数：通常の抽選数に、確定している追加抽選の権利（PendingEffect.scheduled_extra_draws）を足した値。
+## 順列表示で、次回抽選個体として強調する数に使う。
+func next_turn_draw_count() -> int:
+	var extra: int = 0
+	for effect in _pending_effects:
+		if effect.expiry() == PendingEffectExpiry.OWNER_NEXT_TURN_START:
+			extra += effect.scheduled_extra_draws()
+	return draw_count + extra
+
+
+## このキーの待機効果が付いているか。
+func has_pending_effect(key: String) -> bool:
+	for effect in _pending_effects:
+		if effect.key() == key:
+			return true
+	return false
+
+
+## 付けたときの使用の通し番号。付いていなければ 0。
+func added_in_play_of(effect: PendingEffect) -> int:
+	return _added_in_play.get(effect.get_instance_id(), 0)
+
+
+## 使えるもののうち、この値が指すもの。なければ null。
+func find_playable(id: Variant) -> Playable:
+	for playable in playables:
+		if typeof(playable.key) == typeof(id) and playable.key == id:
+			return playable
+	return null
+
+
+## これを今の自ターンで既に使ったか。使用制限が「自ターン1回」のもの（カード）は、使ったらその自ターンはもう使えない。
+func is_used(id: Variant) -> bool:
+	return _used.has(id)
+
+
+## 自ターン開始の処理。旧バリア・使用済みの状態・前の自ターンの履歴を戻し、保存マナを持ち越し分として加えてから新たに引く。
+func start_turn(drawn: Array[Mana]) -> void:
+	barrier = 0
+	_used.clear()
+	turn_record.clear()
+	for mana in _pool:
+		_available_mana.append(mana.with_carried(true))
+	_pool.clear()
+	_available_mana.append_array(drawn)
+
+
+## 自ターン中に効果で追加で引いたマナを、当ターン抽選分として使えるマナに加える。
+func add_drawn_mana(mana: Mana) -> void:
+	_available_mana.append(mana)
+
+
+## 待機効果を付ける。同じキーの待機効果が付いていれば付けずに false を返す。
+func try_add_pending_effect(effect: PendingEffect, added_in_play: int = 0) -> bool:
+	if has_pending_effect(effect.key()):
+		return false
+	_pending_effects.append(effect)
+	_added_in_play[effect.get_instance_id()] = added_in_play
+	return true
+
+
+## この待機効果（同じ参照）が付いているか。
+## 待機効果は値で比べられる値なので、値の等価で探すと、消費して付け直した同じキー・同じ値の別の効果と取り違える。
+## 1つ1つの効果は参照で区別する。
+func contains_pending_effect(effect: PendingEffect) -> bool:
+	for candidate in _pending_effects:
+		if is_same(candidate, effect):
+			return true
+	return false
+
+
+## この待機効果（同じ参照）を取り除く。付いていなければ何もしない。値が等しい別の効果は取り除かない。
+func remove_pending_effect(effect: PendingEffect) -> void:
+	for i in _pending_effects.size():
+		if is_same(_pending_effects[i], effect):
+			_pending_effects.remove_at(i)
+			_added_in_play.erase(effect.get_instance_id())
+			return
+
+
+## 条件に合う待機効果をすべて取り除く。
+func remove_pending_effects(predicate: Callable) -> void:
+	var kept: Array[PendingEffect] = []
+	for effect in _pending_effects:
+		if predicate.call(effect):
+			_added_in_play.erase(effect.get_instance_id())
+		else:
+			kept.append(effect)
+	_pending_effects = kept
+
+
+## 自ターン終了の処理。選んだ当ターン抽選分だけをプールに残し、ほかは消滅させる。
+func end_turn(saved: Array[Mana]) -> void:
+	_pool.append_array(saved)
+	_available_mana.clear()
+
+
+## 支払いを確定する。マナを使えるマナから除き、使ったものを使用済みにして履歴に記録する。
+func pay(used: Playable, paid: Array[Mana]) -> void:
+	for mana in paid:
+		for i in _available_mana.size():
+			if _available_mana[i].equals(mana):
+				_available_mana.remove_at(i)
+				break
+	_used[used.key] = true
+	turn_record.add_play(used, paid)
+
+
+## 計算済みのダメージの結果（DamageResolver）を反映する。今のバリア・HPを超えて削ることはできない（エラーにして何もしない）。
+func apply_damage(result: DamageResult) -> void:
+	if result.barrier_damage < 0 or result.barrier_damage > barrier or result.hp_damage < 0 or result.hp_damage > hp:
+		push_error("今のバリア・HPを超えて削ることはできません。")
+		return
+	barrier -= result.barrier_damage
+	hp -= result.hp_damage
+
+
+func gain_barrier(amount: int) -> void:
+	barrier += amount
+
+
+# 外へ渡す読み取り専用の写し。内部の配列を書き換えさせない。
+static func _read_only(source: Array) -> Array:
+	var copy: Array = source.duplicate()
+	copy.make_read_only()
+	return copy

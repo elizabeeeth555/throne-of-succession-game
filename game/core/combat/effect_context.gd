@@ -1,0 +1,57 @@
+class_name EffectContext
+extends ResolutionContext
+## カード・固有行動の本体の解決で状態を変えるための操作。有効なのは CardEffect.resolve の間だけ。
+
+var _usage: Usage
+
+
+func _init(p_battle: Battle, p_usage: Usage) -> void:
+	super(p_battle, p_usage.user_side)
+	_usage = p_usage
+
+
+## 使う陣営から相手にダメージを与える。勝敗はダメージを適用するたびに判定される。
+## 発生源の軸（直接か独立か）と軽減の軸（通常かバリア無視か）は別々に指定する。
+## 本体のダメージは直接で、普通は通常ダメージとしてバリアが先に吸収する。
+## 使う陣営の待機効果が、基礎値を修正することがある（PendingEffect.modify_outgoing）。
+## 直接ダメージの結果は、使う陣営のターン内の履歴（PlayRecord.body_damage）に記録する。独立のダメージは記録しない。
+## piercing は通常ダメージのうち、バリアに吸収されずにHPへ通す最大量。
+## 適用した結果を返す。既に勝敗が決まっていて適用しなかった場合は、すべて0。引数が不正・解決が終わった後ならエラーにして、すべて0。
+func deal_damage(amount: int, origin: int, mitigation: int, piercing: int = 0) -> DamageResult:
+	if amount < 0:
+		push_error("ダメージの基礎値が負です：%d" % amount)
+		return DamageResult.new()
+	var context := DamageContext.create(_usage.user_side, _usage.used, origin, mitigation, piercing)
+	if context == null:
+		return DamageResult.new()
+	if not _try_begin_operation():
+		return DamageResult.new()
+	return _battle.apply_damage(Side.other(_usage.user_side), amount, context, _usage)
+
+
+## 使う陣営がバリアを得る。使う陣営の待機効果が、基礎値を修正することがある。
+## 得た量はターン内の履歴の合計にも足す。既に勝敗が決まっていれば何もしない。
+func gain_barrier(amount: int) -> void:
+	if amount < 0:
+		push_error("バリアの基礎値が負です：%d" % amount)
+		return
+	if not _try_begin_operation():
+		return
+	_battle.gain_barrier(_usage.user_side, amount, _usage)
+
+
+## 使う陣営に待機効果を付ける。同名の待機効果が残っていて付けられない使用（Usage.can_attach_pending_effect）では付けず、
+## それを使用の失敗にはしない（即時効果だけを解決する）。既に勝敗が決まっていれば何もしない。
+## 付けたら true。効果が待機効果を宣言していないか、宣言と別のキーの待機効果を付けようとした場合はエラーにして false。
+func add_pending_effect(effect: PendingEffect) -> bool:
+	if effect == null:
+		push_error("待機効果が指定されていません。")
+		return false
+	# 同名の扱いは宣言したキーで判定するので、宣言と違うキーを付けさせない。
+	var declared: CardEffect = _usage.used.effect
+	if not declared.declares_pending_effect() or declared.pending_effect_key() != effect.key():
+		push_error("待機効果 %s は、この効果が宣言した待機効果ではありません。" % effect.key())
+		return false
+	if not _try_begin_operation() or not _usage.can_attach_pending_effect:
+		return false
+	return _battle.try_add_pending_effect(_usage.user_side, effect)

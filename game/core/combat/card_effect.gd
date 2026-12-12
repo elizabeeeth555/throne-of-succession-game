@@ -1,0 +1,45 @@
+class_name CardEffect
+extends RefCounted
+## カード・固有行動の効果。定義と同じく不変で、戦闘中の状態を持たない（状態は陣営の側に置く）。
+## 具体的な効果は戦闘の共通土台には置かず、呼び出し側（カタログ・敵の定義・テスト）が派生して実装する。
+## 固有の選択（Usage.choice）と、ランダムな候補（Usage.candidates の要素）は、値で比べられる値（数・文字列・配列・辞書）にする。
+
+
+## 共通の判定（枠の数・重複・存在・使用制限・色）を通った使用について、このカード・固有行動に固有の合法性を判定する。状態は変えない。
+## 固有の選択の検証もここで行い、選択を受け付けない効果は、選択が付いていたら不正とする。
+## 使えるなら空文字、使えないならその理由を返す。
+func find_error(_usage: Usage) -> String:
+	return ""
+
+
+## 合法と確定して支払いを済ませた使用について、本体の効果を解決する。
+func resolve(_usage: Usage, _context: EffectContext) -> void:
+	pass
+
+
+## ランダムな候補を提示してから選ばせる効果か。候補は、合法性の判定・提示では戦闘の乱数の状態を写した別の乱数で作り、戦闘の乱数を進めない。
+## 使用を確定したときは、支払いの確定の直前に戦闘の乱数で作り直す。同じ状態から同じ順に消費するので、提示と同じ候補になる。
+func is_candidate_effect() -> bool:
+	return false
+
+
+## 候補を作る（is_candidate_effect が true の効果だけ）。乱数は random だけから引き、状態は変えない。
+## 同じ状態・同じ乱数の状態からは同じ候補を返す。固有の選択（Usage.choice）によって候補を変えない。
+func create_candidates(_usage: Usage, _random: RandomSource) -> Array:
+	return []
+
+
+## 待機効果を付ける効果か（付ける待機効果のキーを宣言する効果）。同名の待機効果が残っている間の扱いは、この宣言をもとに合法性の判定1か所で決める。
+func declares_pending_effect() -> bool:
+	return false
+
+
+## 本体の解決で付ける待機効果のキー。解決で付けられるのは、このキーの待機効果だけ（declares_pending_effect が true の効果だけ）。
+func pending_effect_key() -> String:
+	return ""
+
+
+## 即時効果（ダメージ・バリア・抽選など）を持つか。持たない（待機効果だけの）効果は、同名の待機効果が残っている間は使えない。
+## 持つ効果は使え、即時効果だけを解決する（待機効果は付けない）。
+func has_immediate_effect() -> bool:
+	return true

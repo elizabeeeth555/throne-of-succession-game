@@ -5,7 +5,7 @@
 ## 1. 移行の進め方
 
 - C#（`core/`・`content/`・`core.Tests/`・`game/`のC#）を**残したまま**、GDScript版を併置してから切り替える。mainは常に動く状態を保つ。C#とその設定（.NET）の削除は最終段階の別Issue。
-- 移植は後続Issueで層・機能ごとに行う。**本基盤の段階ではゲームコードは移植しない**（サンプルテストのみ）。
+- 移植は後続Issueで層・機能ごとに行う。移植済みは`game/core/combat/`・`game/core/run/`（[Issue #69](https://github.com/elizabeeeth555/throne-of-succession-game/issues/69)）。`content`・`game`の移植は後続。
 - 移行完了までCIはdotnet検査（`check.yml`）とGUT（`godot.yml`の`gut`ジョブ）の両方を回す。
 
 ## 2. 置き場所
@@ -15,10 +15,13 @@ GDScriptは`game/`（Godotプロジェクトの`res://`）の中に置く。リ�
 ```
 game/
   core/            ルール・状態遷移・カード効果・マナ・ボスの判断（旧 core/ 相当）
+    combat/        戦闘（Battle・マナ袋・支払い・待機効果・敵ターン・ボスの判断・乱数）
+    run/           ラン（RunState・マップ・英雄選択・保存／復元）
   content/         コアの型で定義するゲームの中身（旧 content/ 相当）
   Screens/ Parts/ Dialogs/ …   画面・部品・モーダル（表示と入力。[UI_CONVENTIONS] §2）。.gdは同名の.tscnと同じフォルダ
   test/
     unit/          GUTのテスト（test_*.gd）。core／contentのテストはここ
+    fixtures/      テストが読むデータ（C#版が書いた保存データなど。`fixtures/run_save/`）
   addons/gut/      GUT（外部コード。編集しない）
   .gutconfig.json  GUTの設定
 ```
@@ -47,5 +50,16 @@ game/
 
 - フレームワークは**GUT 9.7.1**。`game/addons/gut/`に取り込み済み（版・取得元・tarballのsha256は`tools/gut-version`）。プラグインは`project.godot`で有効化済み。更新は`tools/gut-version`の更新と`addons/gut/`の丸ごと置換を1PRで行う。
 - 実行：`GODOT=<godot実行ファイル> tools/test_gut.sh`（headless。`tools/godot-version`の版を`tools/install_godot.sh`で取得できる）。GUTの失敗、テスト0件、`SCRIPT ERROR`のいずれかで非ゼロ終了する。CIは`godot.yml`の`gut`ジョブ。
-- GUT自体のサンプルは`game/test/unit/test_sample.gd`。最初の実テストを置いたら削除する。
 - ルール変更は`game/core/`・`game/content/`のGUTテストで検証する（Godotのシーンを開かない）。
+
+## 5. 移植したcoreの約束（`game/core/`）
+
+- **例外を使わない。** 誤った入力でも落とさず、次の形で返す。呼び出し側（画面・保存の読み込み）が理由を見て扱える。
+  - 作る：`static create(...)`が不正なら`push_error`して`null`（コンストラクタに検証を持たせない）。
+  - 操作：成功なら空文字、失敗なら理由の文字列（`Battle.end_turn`・`RunState.move_to`など）。結果の種類が要るものは結果の型で返す（`PlayOutcome`・`EnemyStepResult`）。
+  - 保存データの読み込み：`RunSave.read`は例外を投げず、`RunSaveLoad`の`status`で`CORRUPT`・`VERSION_MISMATCH`を返す（読み込みの検証は`validate_*`が理由を返し、エラー出力は出さない）。
+- **読み取り専用の公開。** 内部の配列は書き換えさせない。公開するプロパティは、内部の配列の`make_read_only()`した写しを返すか、作成時に`make_read_only()`にする。
+- **符号なし64ビット**（乱数の種・乱数の状態）は符号付き整数のビット列で持つ（GDScriptの整数は符号付き64ビットで、桁あふれは折り返す）。右シフトは算術シフトなので`DeterministicRandom._ushr`を使う。保存データでは符号なしの10進で書く。
+- **保存データのJSONは`StrictJson`で読み書きする。** Godot組み込みの`JSON`は数を倍精度の小数にするため、2の53乗を超える整数が丸められる。保存形式（キー・列挙の名前・値の型）はC#版と同じで、版（`RunSave.VERSION`）を変える変更は保存データの構成・意味を変えるときだけ。
+- ラムダは外の変数を値で捉える。呼び出しで書き換えたい値は`Array`・`Dictionary`に入れて共有する。
+- コアのテストは`content`に依存させない。テストで使う敵・カード・初期構成はテスト側に置く（`game/test/unit/core/**/*_test_support.gd`）。

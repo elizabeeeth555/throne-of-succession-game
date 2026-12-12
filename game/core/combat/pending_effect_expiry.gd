@@ -1,0 +1,12 @@
+class_name PendingEffectExpiry
+extends RefCounted
+## 待機効果の期限。
+
+enum {
+	## 持ち主の次の自ターン開始で失効する（その自ターン開始のフックは受け取る）。
+	OWNER_NEXT_TURN_START,
+	## 直後の相手ターンの終了で失効する。
+	NEXT_OPPONENT_TURN_END,
+	## 持ち主の次の自ターンの終了で失効する（付けた自ターンの終了では失効しない）。
+	OWNER_NEXT_TURN_END,
+}
