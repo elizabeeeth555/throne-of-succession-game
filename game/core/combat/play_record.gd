@@ -1,0 +1,36 @@
+class_name PlayRecord
+extends RefCounted
+## カード・固有行動1回の使用の記録（ターン内の履歴の1件）。作った後に書き換えず、変えるときは新しい記録を作る。
+
+## 使ったもの。
+var used: Playable
+## 支払った実マナ（印字コストの左から右の順）。
+var paid: Array[Mana]
+## 本体の直接ダメージの結果（適用した順）。
+var body_damage: Array[DamageResult]
+## この使用で誘発した陣営の特性（誘発した順）。
+var triggered: Array[CombatantTrait]
+
+
+func _init(p_used: Playable = null, p_paid: Array[Mana] = [], p_body_damage: Array[DamageResult] = [], p_triggered: Array[CombatantTrait] = []) -> void:
+	used = p_used
+	paid = p_paid
+	body_damage = p_body_damage
+	triggered = p_triggered
+
+
+## 使ったものの種類（CardKind）。
+func kind() -> int:
+	return used.kind
+
+
+func with_body_damage(result: DamageResult) -> PlayRecord:
+	var damage: Array[DamageResult] = body_damage.duplicate()
+	damage.append(result)
+	return PlayRecord.new(used, paid, damage, triggered)
+
+
+func with_triggered(trait_instance: CombatantTrait) -> PlayRecord:
+	var list: Array[CombatantTrait] = triggered.duplicate()
+	list.append(trait_instance)
+	return PlayRecord.new(used, paid, body_damage, list)

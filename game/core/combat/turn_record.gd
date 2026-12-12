@@ -1,0 +1,49 @@
+class_name TurnRecord
+extends RefCounted
+## 直近の自ターンの履歴（使ったものの記録と、得たバリアの合計）。陣営が持ち、次の自ターン開始で消す。
+## 外からは読み取りだけで、更新は Battle の操作を通して行う。
+
+## 使ったものの記録（使った順）。
+var plays: Array[PlayRecord] = []
+## この自ターンに得たバリアの合計。
+var barrier_gained: int = 0
+
+
+func add_play(used: Playable, paid: Array[Mana]) -> void:
+	plays.append(PlayRecord.new(used, paid.duplicate(), []))
+
+
+## 直近の使用の記録に、本体の直接ダメージの結果を足す。使用がなければエラーにして何もしない。
+func add_body_damage(result: DamageResult) -> void:
+	if plays.is_empty():
+		push_error("本体のダメージを記録する使用がありません。")
+		return
+	plays[plays.size() - 1] = plays[plays.size() - 1].with_body_damage(result)
+
+
+## 直近の使用の記録に、誘発した特性を足す。使用がなければエラーにして何もしない。
+func add_triggered_trait(trait_instance: CombatantTrait) -> void:
+	if plays.is_empty():
+		push_error("誘発を記録する使用がありません。")
+		return
+	plays[plays.size() - 1] = plays[plays.size() - 1].with_triggered(trait_instance)
+
+
+func add_barrier_gained(amount: int) -> void:
+	if amount < 0:
+		push_error("バリアの量が負です：%d" % amount)
+		return
+	barrier_gained += amount
+
+
+func clear() -> void:
+	plays.clear()
+	barrier_gained = 0
+
+
+## 履歴をそのまま写した別の履歴を作る。記録は書き換えない値なので共有する。
+func copy() -> TurnRecord:
+	var result := TurnRecord.new()
+	result.barrier_gained = barrier_gained
+	result.plays = plays.duplicate()
+	return result

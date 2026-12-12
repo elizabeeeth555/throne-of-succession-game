@@ -1,0 +1,110 @@
+class_name PlayLegality
+extends RefCounted
+## カード・固有行動の使用の合法性の判定。状態も乱数も変えない。英雄と敵で同じ判定を使う。
+## どれにも共通の判定（同名の待機効果を含む）と、効果ごとの判定（CardEffect.find_error）の2層にする。
+
+
+## 手番の陣営がこの要求で使えるかを判定し、使えるなら使用の内容を返す。
+static func validate(battle: Battle, request: PlayRequest) -> PlayCheck:
+	var prepared: PlayCheck = prepare(battle, request)
+	if not prepared.is_ok():
+		return prepared
+	var error: String = prepared.usage.used.effect.find_error(prepared.usage)
+	if error != "":
+		return PlayCheck.new(null, error)
+	return prepared
+
+
+## 共通の判定だけを行い、使用の内容を組み立てる。候補を出す効果なら候補も作る（戦闘の乱数は進めない）。
+## 固有の判定（選択の検証を含む）はしないので、選択を決める前の候補の提示に使う。
+static func prepare(battle: Battle, request: PlayRequest) -> PlayCheck:
+	var common: Dictionary = _validate_common(battle, request)
+	if common.has("error"):
+		return PlayCheck.new(null, common["error"])
+	var used: Playable = common["used"]
+	var paid: Array[Mana] = common["paid"]
+
+	var attach: Dictionary = _check_same_name_pending_effect(battle.active, used)
+	if attach.has("error"):
+		return PlayCheck.new(null, attach["error"])
+
+	var usage := Usage.new(battle, battle.active_side, used, paid, request.choice)
+	usage.can_attach_pending_effect = attach["can_attach"]
+	if used.effect.is_candidate_effect():
+		if not battle.can_peek_candidates():
+			return PlayCheck.new(null, "候補を出すカードには、状態を取り出せる乱数（DeterministicRandom）が必要です。")
+		usage = usage.with_candidates(battle.peek_candidates(used.effect, usage))
+	return PlayCheck.new(usage, "")
+
+
+# どれにも共通の判定：決着・使えるものにあるか・使用制限・枠の数・重複・存在・色。
+# 使えるなら {used, paid}、使えないなら {error} を返す。
+static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary:
+	if battle.is_over():
+		return {"error": "戦闘は決着しています。"}
+
+	var active: Combatant = battle.active
+	var found: Playable = active.find_playable(request.playable)
+	if found == null:
+		return {"error": "%s は使えるもの（手札・固有行動）にありません。" % str(request.playable)}
+
+	# 固有行動はマナが許す限り反復できるので、使用済みかを見るのは自ターン1回のもの（カード）だけ。
+	if found.usage_limit == UsageLimit.ONCE_PER_TURN and active.is_used(found.key):
+		return {"error": "このカードはこの自ターンに使用済みです。"}
+
+	var cost: Array[int] = found.cost
+	var payment: Array[int] = request.payment
+	if payment.size() != cost.size():
+		return {"error": "コスト%d枠に対して%d個のマナが指定されています。" % [cost.size(), payment.size()]}
+
+	# 1個の実マナで複数の枠を満たすことはできない。
+	var distinct: Dictionary = {}
+	for id in payment:
+		distinct[id] = true
+	if distinct.size() != payment.size():
+		return {"error": "同じマナを複数の枠に使えません。"}
+
+	var paid: Array[Mana] = []
+	for i in cost.size():
+		var slot_mana: Mana = _find_available(active, payment[i])
+		if slot_mana == null:
+			return {"error": "使えるマナにID %d がありません。" % payment[i]}
+		if not satisfies(cost[i], slot_mana.color):
+			return {"error": "コストの%d枠目（%d）を%sのマナでは満たせません。" % [i + 1, cost[i], ManaColor.to_name(slot_mana.color)]}
+		paid.append(slot_mana)
+	return {"used": found, "paid": paid}
+
+
+static func _find_available(combatant: Combatant, id: int) -> Mana:
+	for mana in combatant.available_mana:
+		if mana.id == id:
+			return mana
+	return null
+
+
+# 同名の待機効果。使う陣営に、効果が宣言したキーの待機効果が残っている間は、待機効果だけのカードは使えない（合法な手に含めない）。
+# 即時効果も持つカードは使え、待機効果は付けない（追加・上書き・期限延長をしない）。
+# 2段目の待機効果は別のキーなので、ここでは数えない。
+# {can_attach} か {error} を返す。
+static func _check_same_name_pending_effect(user: Combatant, used: Playable) -> Dictionary:
+	var effect: CardEffect = used.effect
+	if not effect.declares_pending_effect() or not user.has_pending_effect(effect.pending_effect_key()):
+		return {"can_attach": true}
+	if not effect.has_immediate_effect():
+		return {"error": "同名の待機効果（%s）が残っている間は使えません。" % effect.pending_effect_key()}
+	return {"can_attach": false}
+
+
+## この色の実マナ1個で、印字コストの1枠を満たせるか。
+static func satisfies(slot: int, color: int) -> bool:
+	match slot:
+		CostSlot.ANY:
+			return true
+		CostSlot.RED:
+			return color == ManaColor.RED
+		CostSlot.BLUE:
+			return color == ManaColor.BLUE
+		CostSlot.YELLOW:
+			return color == ManaColor.YELLOW
+	push_error("コストの枠が範囲外です：%d" % slot)
+	return false
