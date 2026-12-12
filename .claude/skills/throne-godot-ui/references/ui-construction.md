@@ -46,6 +46,7 @@ public partial class TitleScreen : Control
 
 - 部品シーンは`[Export] PackedScene`かプリロードで持ち、`Instantiate<T>()`する。生成した部品には、データを渡す`Bind(...)`／`Setup(...)`を持たせ、見た目はシーン側に任せる。
 - 一覧の更新は「既存の部品を再利用して`Bind`し直す」「足りなければ追加」「余れば`QueueFree`」。全消去はしない。
+- 順序制約：`_Ready()`でフィールドへノードを取る部品は、`AddChild`で木に入るまでフィールドが`null`。`Instantiate()` → `AddChild` → `Bind(...)`の順にする。`AddChild`前に値を渡したい場合は、`Bind`で値だけ保持して`_Ready()`で反映するか、`IsNodeReady()`を見て遅延反映する。
 - 一覧のコンテナ（`HBoxContainer`など）はシーンに置き、C#はその子の出し入れだけする。
 
 ## 確認

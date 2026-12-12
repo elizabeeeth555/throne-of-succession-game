@@ -9,7 +9,7 @@
 ## カード部品シーン
 
 - `CardView.tscn`：ルートは`Button`か`PanelContainer`。子に名前・コスト・種類・絵・効果のノード（`%NameLabel`など）を置く。見た目の差（流派色・使用済み・使用不可）は**Theme Type Variation**かThemeのstateで出す。
-- C#は`Bind(CardInstance card, bool isUsed, bool isPlayable)`でテキストと状態を反映し、`[Signal] Pressed`などで入力を親へ知らせる。親（手札）が受けてcoreを呼ぶ。
+- C#は`Bind(CardInstance card, bool isUsed, bool isPlayable)`でテキストと状態を反映する。入力は、ルートが`Button`なら組み込みの`BaseButton.Pressed`を親が直接購読する。同名の`[Signal] Pressed` delegate宣言は`BaseButton.Pressed`と競合し、`TreatWarningsAsErrors=true`でビルドが止まるため書かない。独自シグナルが要る場合は`CardSelected`のような別名で宣言する。親（手札）が受けてcoreを呼ぶ。
 - 同じ部品を手札・報酬・デッキ一覧で使い回す。見た目が違うだけの別部品を増やさない。
 
 ## モーダル
