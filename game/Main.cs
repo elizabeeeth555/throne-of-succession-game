@@ -37,10 +37,6 @@ public partial class Main : Control
 
     public override void _Ready()
     {
-        // 日本語を確実に出すため、OSの日本語フォントを既定にする（見つからなければGodotの既定フォントのフォールバックに任せる）。
-        var font = new SystemFont { FontNames = ["Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans"] };
-        Theme = new Theme { DefaultFont = font, DefaultFontSize = 14 };
-
         var background = new ColorRect { Color = Palette.Background, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(background);
