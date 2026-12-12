@@ -28,3 +28,7 @@ window/stretch/aspect="keep"
 [gui]
 
 theme/custom="res://Theme/MainTheme.tres"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
