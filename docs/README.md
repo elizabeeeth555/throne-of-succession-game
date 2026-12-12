@@ -13,13 +13,15 @@
 | [SPEC](SPEC.md) | **アプリ固有**の採用済みゲーム仕様・対象スコープ・実装状態 | 仕様変更／実装完了時 |
 | `docs/features/*.md` | 独立した機能の仕様（必要時だけ追加） | 機能仕様の変更時 |
 | [プレイ計測仕様（旧Web版repo）](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md) | 旧Web版の計測イベント・保存・同意の正本（TEL-001／002）。本repoには置かない | 旧repoで管理（本repoでは更新しない） |
+| [UI_CONVENTIONS](UI_CONVENTIONS.md) | **アプリ固有**のUI規約：全画面シーン方式・画面／部品シーン・Theme・Resourceの置き場所と命名・視覚調整ファイルの担当分離（作法の要点と判定は[スキル](../.claude/skills/throne-godot-ui/SKILL.md)） | UI方式・規約の変更時 |
+| [UI_CURRENT_SCREENS](UI_CURRENT_SCREENS.md) | 現行画面の構成・主要操作の記録と画面ごとの移行状況（移行前後の比較用）。スクリーンショットは`screenshots/` | 画面を移行した時 |
 | [承認済みM4 PCモック](mockups/m4/README.md) | 画面配置・状態例。数値・動作の正本はSPEC | 画面案の承認・変更時 |
 | [MEMO](MEMO.md) | **アプリ固有**の直前の議論・未決事項・暫定決定・次に判断すること（議事録・実装進捗ではない） | 重要な議論の節目 |
 | [ROADMAP](ROADMAP.md) | **アプリ固有**の全体目標・段階（M0〜M6）・完了判断 | 全体方針変更時 |
 | [GitHub Issue](https://github.com/elizabeeeth555/throne-of-succession-game/issues)（[テンプレート](../.github/ISSUE_TEMPLATE/work-item.md)） | **1作業1Issue**：目的・作業範囲・担当・完了条件・依存・対象外・結果 | 必要な作業が発生した時 |
 | [GitHub PR](https://github.com/elizabeeeth555/throne-of-succession-game/pulls)・CI・commit（[PRテンプレート](../.github/PULL_REQUEST_TEMPLATE.md)） | 実際の差分・レビュー・テスト・main反映の証拠 | PR時 |
 | [共通Skills](../.agents/skills/) | 定型作業の補助（Issue起案・実装・レビュー・整合確認） | 共通フロー改訂時 |
-| [CLAUDE.md](../CLAUDE.md)・`.claude/` | Claude Code用の入口とガード（hook） | 共通設定の改訂時 |
+| [CLAUDE.md](../CLAUDE.md)・`.claude/` | Claude Code用の入口とガード（hook）。`.claude/skills/throne-godot-ui/`はこのプロジェクト専用のGodot UI・実装スキル（実装・レビュー共通） | 共通設定の改訂時／UI規約の変更時 |
 
 **再開時：** 手順は[WORKFLOW「再開の手順」](WORKFLOW.md#再開の手順)。
 
