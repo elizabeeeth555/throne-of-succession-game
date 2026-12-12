@@ -31,6 +31,16 @@ jobs:
       - name: Load verification (all .tscn)
         run: tools/verify_load.sh
 
+  # GDScriptのテスト（GUT）。移行完了までは既存のdotnet検査（check.yml）と並走する。失敗・0件実行は非ゼロ終了
+  gut:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Godot (SHA512 verified)
+        run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
+      - name: GUT (GDScript tests)
+        run: tools/test_gut.sh
+
   # 補助。ゲートにしない（失敗しても全体を落とさない）。PNGは成果物として保存するだけ
   screenshot:
     runs-on: ubuntu-latest

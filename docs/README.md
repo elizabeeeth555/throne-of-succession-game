@@ -14,6 +14,7 @@
 | `docs/features/*.md` | 独立した機能の仕様（必要時だけ追加） | 機能仕様の変更時 |
 | [プレイ計測仕様（旧Web版repo）](https://github.com/elizabeeeth555/throne-of-succession/blob/a4b90d5479b86fc6a0871885dc670e080c340f04/docs/features/play-telemetry.md) | 旧Web版の計測イベント・保存・同意の正本（TEL-001／002）。本repoには置かない | 旧repoで管理（本repoでは更新しない） |
 | [UI_CONVENTIONS](UI_CONVENTIONS.md) | **アプリ固有**のUI規約：全画面シーン方式・画面／部品シーン・Theme・Resourceの置き場所と命名・視覚調整ファイルの担当分離（作法の要点と判定は[スキル](../.claude/skills/throne-godot-ui/SKILL.md)） | UI方式・規約の変更時 |
+| [GDSCRIPT_CONVENTIONS](GDSCRIPT_CONVENTIONS.md) | **アプリ固有**のGDScript移行（2026-12-12決定）の規約：`game/`内のフォルダ構成（core／content／game相当）・`class_name`と命名・テスト（GUT）の置き場所と実行 | GDScript規約の変更時 |
 | [UI_CURRENT_SCREENS](UI_CURRENT_SCREENS.md) | 現行画面の構成・主要操作の記録と画面ごとの移行状況（移行前後の比較用）。スクリーンショットは`screenshots/` | 画面を移行した時 |
 | [承認済みM4 PCモック](mockups/m4/README.md) | 画面配置・状態例。数値・動作の正本はSPEC | 画面案の承認・変更時 |
 | [MEMO](MEMO.md) | **アプリ固有**の直前の議論・未決事項・暫定決定・次に判断すること（議事録・実装進捗ではない） | 重要な議論の節目 |

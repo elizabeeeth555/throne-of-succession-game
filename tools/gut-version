@@ -1,0 +1,7 @@
+# GUT（Godot Unit Test）。game/addons/gut/ にこの版をそのまま取り込んでいる。シェルから source できる形式。
+# 更新手順：下の値を更新→公式tarballを取得してsha256を照合→addons/gut を丸ごと置換→tools/test_gut.sh。
+GUT_VERSION=9.7.1
+GUT_TAG_COMMIT=aeb5d4f3f7f0a6c9b5e178876d6c99b791fda605
+GUT_URL=https://github.com/bitwes/Gut/archive/refs/tags/v9.7.1.tar.gz
+# 上記tarball（GitHubの自動生成アーカイブ）のsha256。取り込んだのはその中の addons/gut/
+GUT_TARBALL_SHA256=6da99c4e9228d9bec3fb4bd1730a487770a989f0f511dac82a2897a964613385

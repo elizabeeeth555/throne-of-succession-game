@@ -9,6 +9,15 @@ insert_final_newline = true
 indent_style = space
 indent_size = 4
 
+# GDScriptはGodot標準（タブ）
+[*.gd]
+indent_style = tab
+
+# 取り込んだGUT（外部コード）は触らない
+[game/addons/gut/**]
+indent_style = unset
+insert_final_newline = unset
+
 # .slnはdotnet/Visual Studioがタブで書き出す形式
 [*.sln]
 indent_style = tab
