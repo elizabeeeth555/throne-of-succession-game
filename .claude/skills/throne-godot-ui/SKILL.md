@@ -40,7 +40,7 @@ description: 継戦の王座（Godot 4 C#）でUI・画面シーン（.tscn/.tre
 1. Issueの承認範囲に、触る`.tscn`／`.tres`が明記されているか確認する。無ければ停止して確認（新規ファイルの作成は範囲内でよい）。
 2. 既存の画面・部品を探し、あれば再利用する。新規の部品は[UI_CONVENTIONS](../../../docs/UI_CONVENTIONS.md)の命名・置き場所に従う。
 3. シーンを先に作り（ノード構成・Theme適用）、C#を後から付ける。
-4. `dotnet build game/ThroneOfSuccession.sln`（PATHに`~/.dotnet`）で確認。`dotnet test`が環境で動かないときは、その旨を報告し、CIの結果で補う。
+4. `dotnet build game/ThroneOfSuccession.sln`（PATHに`~/.dotnet`）の後、`tools/verify_load.sh`でロード検証（[process](../../../docs/workflow/process.md)「Godot検証層」）。画面に影響するなら`tools/capture.sh`のスクショをPR本文に添付。`dotnet test`が環境で動かないときは、その旨を報告し、CIの結果で補う。
 5. PRに、変更した`.tscn`／`.tres`の一覧と、ユーザーが調整すべき点・目視未確認の点を書く。
 
 ## レビューセッションのチェックリスト

@@ -29,6 +29,12 @@
 - 操作の承認（commit・push・PR作成／クローズ・マージ・main直接編集・公開・ブランチ削除）と、マージ時の自動削除・main直接編集の例外・自動公開の扱いは[権限](../WORKFLOW.md#権限)に従う。
 - マージ後の作業ブランチは**原則削除候補**（`memo/*`は付録[memo](memo.md#memoの運用)に従う）。削除するなら最終レビューで対象ブランチと削除方針を明示し、対象を特定した承認を取得。PRマージ・main反映、対象HEAD不変、未統合の独自成果なし、他の作業・PR参照なし、default/protectedでないことを再確認してから。squash/rebase時はPR差分も確認し、ahead数だけで判断しない。Claude Code用のガード（`.claude/hooks/guard.py`）はリモートブランチ削除を拒否するので、承認済みの手動削除はユーザーがGitHubの画面で行う。未統合・研究・バックアップ・長期メモブランチ等は手動削除の候補にしない。
 
+## Godot検証層（実装セッションの完了条件）
+
+- `game/`の`.tscn`／`.tres`／C#を変えた実装セッションは、PR作成前に**ロード検証合格**を完了条件とする：`dotnet build game/ThroneOfSuccession.sln`の後、`tools/verify_load.sh`（`GODOT`に`tools/godot-version`の版のGodot。取得は`tools/install_godot.sh`）。CIの`Godot verification`ジョブ（`.github/workflows/godot.yml`）も同じ検証を行う。Godotが使えない環境では、その旨をPRに書き、CIの結果で補う。
+- 画面に影響するIssueでは、対象画面のスクショ（`tools/capture.sh res://…tscn out.png`）をPR本文に添付する。CIのscreenshotジョブは補助で、ゲートではない。スクショは見た目の目視確認の材料であり、ユーザーの最終確認の代わりにしない。
+- 検証層自体は`tools/test_verify.sh`で、壊したfixtureが失敗することを確認する。
+
 ## 中断と改善
 
 - **中断時**：既にIssueがある仕事はIssueに未完了・次の判断・ブロック理由を書く。議論段階でIssueがない内容は必要なときだけMEMOを更新。別の引き継ぎ文書は増やさない。
