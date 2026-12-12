@@ -5,7 +5,7 @@
 ## 1. 移行の進め方
 
 - C#（`core/`・`content/`・`core.Tests/`・`game/`のC#）を**残したまま**、GDScript版を併置してから切り替える。mainは常に動く状態を保つ。C#とその設定（.NET）の削除は最終段階の別Issue。
-- 移植は後続Issueで層・機能ごとに行う。移植済みは`game/core/combat/`・`game/core/run/`（[Issue #69](https://github.com/elizabeeeth555/throne-of-succession-game/issues/69)）。`content`・`game`の移植は後続。
+- 移植は後続Issueで層・機能ごとに行う。移植済みは`game/core/combat/`・`game/core/run/`（[Issue #69](https://github.com/elizabeeeth555/throne-of-succession-game/issues/69)）と`game/content/`（[Issue #70](https://github.com/elizabeeeth555/throne-of-succession-game/issues/70)）。`game`の移植は後続。
 - 移行完了までCIはdotnet検査（`check.yml`）とGUT（`godot.yml`の`gut`ジョブ）の両方を回す。
 
 ## 2. 置き場所
@@ -18,6 +18,11 @@ game/
     combat/        戦闘（Battle・マナ袋・支払い・待機効果・敵ターン・ボスの判断・乱数）
     run/           ラン（RunState・マップ・英雄選択・保存／復元）
   content/         コアの型で定義するゲームの中身（旧 content/ 相当）
+    cards/         カードの定義（カタログ・効果・待機効果・待機効果のキー）
+    enemies/       敵の定義・行動の選び方・特性・マップの敵の候補表
+    heroes/        英雄の流派ごとの初期構成・名前と容姿のもと
+    text/          カード・待機効果・特性・刻印の表示用の文
+    run/           保存データを読むときの照合先
   Screens/ Parts/ Dialogs/ …   画面・部品・モーダル（表示と入力。[UI_CONVENTIONS] §2）。.gdは同名の.tscnと同じフォルダ
   test/
     unit/          GUTのテスト（test_*.gd）。core／contentのテストはここ
@@ -63,3 +68,11 @@ game/
 - **保存データのJSONは`StrictJson`で読み書きする。** Godot組み込みの`JSON`は数を倍精度の小数にするため、2の53乗を超える整数が丸められる。保存形式（キー・列挙の名前・値の型）はC#版と同じで、版（`RunSave.VERSION`）を変える変更は保存データの構成・意味を変えるときだけ。
 - ラムダは外の変数を値で捉える。呼び出しで書き換えたい値は`Array`・`Dictionary`に入れて共有する。
 - コアのテストは`content`に依存させない。テストで使う敵・カード・初期構成はテスト側に置く（`game/test/unit/core/**/*_test_support.gd`）。
+
+## 6. 移植したcontentの約束（`game/content/`）
+
+- 呼び出し側から見た形はcoreの約束（§5）と同じ：作るものは`static create(...)`が不正なら`push_error`して`null`、引くものは見つからなければ`push_error`して`null`か空文字（`CardCatalog.get_definition`・`EnemyRoster.name_of`）。表示用の文（`text/`）は、文を持たない効果・特性・刻印では`push_error`して空文字を返す。「ないかもしれない」ことが通常の問い合わせ（`EnemyCatalog.find`・`TraitText.state_of`）は、エラーにせず`null`を返す。
+- 定義の一覧は`static var`で持つ（`CardCatalog.slash`・`EnemyCatalog.first_king`）。宣言の順に初期化されるので、他の定義が使うものを先に書く。`all()`は読み取り専用の配列を返す。Objectの`get`と衝突するので、カタログの検索は`get_definition`と呼ぶ。
+- IDは`String`で持つ（§5のcoreと同じ）。カードが付ける待機効果のキーは`PendingEffectKeys`の定数。
+- C#の`record`の等値は引き継がない。待機効果・特性は同一性（`same`／`has`）で比べる。
+- 待機効果を付ける効果は、`CardEffect.declares_pending_effect`・`pending_effect_key`・`has_immediate_effect`で宣言する（C#の`IPendingEffectSource`の代わり）。
