@@ -30,4 +30,6 @@ static func step(battle: Battle, strategy: EnemyStrategy) -> EnemyStepResult:
 	var outcome: PlayOutcome = battle.play(request)
 	if not outcome.is_ok():
 		return EnemyStepResult.new(EnemyStepResult.FAILED, null, outcome.error)
-	return EnemyStepResult.new(EnemyStepResult.PLAYED, plays[plays.size() - 1])
+	# plays は取得時点の読み取り専用コピーなので、使った後の履歴を取り直して末尾を返す。
+	var after: Array[PlayRecord] = battle.enemy.turn_record.plays
+	return EnemyStepResult.new(EnemyStepResult.PLAYED, after[after.size() - 1])

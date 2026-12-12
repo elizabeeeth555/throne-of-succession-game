@@ -3,30 +3,36 @@ extends RefCounted
 ## 直近の自ターンの履歴（使ったものの記録と、得たバリアの合計）。陣営が持ち、次の自ターン開始で消す。
 ## 外からは読み取りだけで、更新は Battle の操作を通して行う。
 
-## 使ったものの記録（使った順）。
-var plays: Array[PlayRecord] = []
+## 使ったものの記録（使った順）。読み取り専用の写しで、書き換えても履歴は変わらない。
+var plays: Array[PlayRecord]:
+	get:
+		var copy: Array[PlayRecord] = _plays.duplicate()
+		copy.make_read_only()
+		return copy
 ## この自ターンに得たバリアの合計。
 var barrier_gained: int = 0
 
+var _plays: Array[PlayRecord] = []
+
 
 func add_play(used: Playable, paid: Array[Mana]) -> void:
-	plays.append(PlayRecord.new(used, paid.duplicate(), []))
+	_plays.append(PlayRecord.new(used, paid, []))
 
 
 ## 直近の使用の記録に、本体の直接ダメージの結果を足す。使用がなければエラーにして何もしない。
 func add_body_damage(result: DamageResult) -> void:
-	if plays.is_empty():
+	if _plays.is_empty():
 		push_error("本体のダメージを記録する使用がありません。")
 		return
-	plays[plays.size() - 1] = plays[plays.size() - 1].with_body_damage(result)
+	_plays[_plays.size() - 1] = _plays[_plays.size() - 1].with_body_damage(result)
 
 
 ## 直近の使用の記録に、誘発した特性を足す。使用がなければエラーにして何もしない。
 func add_triggered_trait(trait_instance: CombatantTrait) -> void:
-	if plays.is_empty():
+	if _plays.is_empty():
 		push_error("誘発を記録する使用がありません。")
 		return
-	plays[plays.size() - 1] = plays[plays.size() - 1].with_triggered(trait_instance)
+	_plays[_plays.size() - 1] = _plays[_plays.size() - 1].with_triggered(trait_instance)
 
 
 func add_barrier_gained(amount: int) -> void:
@@ -37,7 +43,7 @@ func add_barrier_gained(amount: int) -> void:
 
 
 func clear() -> void:
-	plays.clear()
+	_plays.clear()
 	barrier_gained = 0
 
 
@@ -45,5 +51,5 @@ func clear() -> void:
 func copy() -> TurnRecord:
 	var result := TurnRecord.new()
 	result.barrier_gained = barrier_gained
-	result.plays = plays.duplicate()
+	result._plays = _plays.duplicate()
 	return result

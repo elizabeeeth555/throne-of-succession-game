@@ -14,15 +14,24 @@ var draw_count: int = 0
 ## 自ターン終了時にマナプールへ保存できる最大個数（プール上限）。
 var max_pool_size: int = 0
 var bag: ManaBag = null
-## 今の自ターンに支払いへ使えるマナ（持ち越し分＋当ターン抽選分）。相手ターン中は空。
-var available_mana: Array[Mana] = []
-## 自ターン終了時に保存し、次の自ターン開始を待っているマナ。
-var pool: Array[Mana] = []
-## 付いている待機効果（付けた順）。同じキーのものは1つだけ。
-var pending_effects: Array[PendingEffect] = []
+## 今の自ターンに支払いへ使えるマナ（持ち越し分＋当ターン抽選分）。相手ターン中は空。読み取り専用の写しで、書き換えても陣営の状態は変わらない。
+var available_mana: Array[Mana]:
+	get:
+		return _read_only(_available_mana)
+## 自ターン終了時に保存し、次の自ターン開始を待っているマナ。読み取り専用の写し。
+var pool: Array[Mana]:
+	get:
+		return _read_only(_pool)
+## 付いている待機効果（付けた順）。同じキーのものは1つだけ。読み取り専用の写し。
+var pending_effects: Array[PendingEffect]:
+	get:
+		return _read_only(_pending_effects)
 ## 直近の自ターンの履歴。次の自ターン開始で消す。
 var turn_record: TurnRecord = TurnRecord.new()
 
+var _available_mana: Array[Mana] = []
+var _pool: Array[Mana] = []
+var _pending_effects: Array[PendingEffect] = []
 # この自ターンに使ったもの（キー→true）。
 var _used: Dictionary = {}
 # 待機効果を付けたときの使用の通し番号（効果の参照→番号）。付けた使用自身に反応させないために使う。
@@ -101,9 +110,9 @@ static func restore(
 		return null
 	combatant.hp = p_hp
 	combatant.barrier = p_barrier
-	combatant.available_mana.append_array(p_available_mana)
-	combatant.pool.append_array(p_pool)
-	for mana in combatant.pool:
+	combatant._available_mana.append_array(p_available_mana)
+	combatant._pool.append_array(p_pool)
+	for mana in combatant._pool:
 		if mana.is_carried:
 			push_error("持ち越したマナはプールに入れられません。")
 			return null
@@ -141,9 +150,9 @@ func copy() -> Combatant:
 	result.traits = traits
 	result.bag = bag.copy()
 	result._used = _used.duplicate()
-	result.available_mana = available_mana.duplicate()
-	result.pool = pool.duplicate()
-	result.pending_effects = pending_effects.duplicate()
+	result._available_mana = _available_mana.duplicate()
+	result._pool = _pool.duplicate()
+	result._pending_effects = _pending_effects.duplicate()
 	result._added_in_play = _added_in_play.duplicate()
 	result.turn_record = turn_record.copy()
 	return result
@@ -153,7 +162,7 @@ func copy() -> Combatant:
 ## 順列表示で、次回抽選個体として強調する数に使う。
 func next_turn_draw_count() -> int:
 	var extra: int = 0
-	for effect in pending_effects:
+	for effect in _pending_effects:
 		if effect.expiry() == PendingEffectExpiry.OWNER_NEXT_TURN_START:
 			extra += effect.scheduled_extra_draws()
 	return draw_count + extra
@@ -161,7 +170,7 @@ func next_turn_draw_count() -> int:
 
 ## このキーの待機効果が付いているか。
 func has_pending_effect(key: String) -> bool:
-	for effect in pending_effects:
+	for effect in _pending_effects:
 		if effect.key() == key:
 			return true
 	return false
@@ -190,22 +199,22 @@ func start_turn(drawn: Array[Mana]) -> void:
 	barrier = 0
 	_used.clear()
 	turn_record.clear()
-	for mana in pool:
-		available_mana.append(mana.with_carried(true))
-	pool.clear()
-	available_mana.append_array(drawn)
+	for mana in _pool:
+		_available_mana.append(mana.with_carried(true))
+	_pool.clear()
+	_available_mana.append_array(drawn)
 
 
 ## 自ターン中に効果で追加で引いたマナを、当ターン抽選分として使えるマナに加える。
 func add_drawn_mana(mana: Mana) -> void:
-	available_mana.append(mana)
+	_available_mana.append(mana)
 
 
 ## 待機効果を付ける。同じキーの待機効果が付いていれば付けずに false を返す。
 func try_add_pending_effect(effect: PendingEffect, added_in_play: int = 0) -> bool:
 	if has_pending_effect(effect.key()):
 		return false
-	pending_effects.append(effect)
+	_pending_effects.append(effect)
 	_added_in_play[effect.get_instance_id()] = added_in_play
 	return true
 
@@ -214,7 +223,7 @@ func try_add_pending_effect(effect: PendingEffect, added_in_play: int = 0) -> bo
 ## 待機効果は値で比べられる値なので、値の等価で探すと、消費して付け直した同じキー・同じ値の別の効果と取り違える。
 ## 1つ1つの効果は参照で区別する。
 func contains_pending_effect(effect: PendingEffect) -> bool:
-	for candidate in pending_effects:
+	for candidate in _pending_effects:
 		if is_same(candidate, effect):
 			return true
 	return false
@@ -222,9 +231,9 @@ func contains_pending_effect(effect: PendingEffect) -> bool:
 
 ## この待機効果（同じ参照）を取り除く。付いていなければ何もしない。値が等しい別の効果は取り除かない。
 func remove_pending_effect(effect: PendingEffect) -> void:
-	for i in pending_effects.size():
-		if is_same(pending_effects[i], effect):
-			pending_effects.remove_at(i)
+	for i in _pending_effects.size():
+		if is_same(_pending_effects[i], effect):
+			_pending_effects.remove_at(i)
 			_added_in_play.erase(effect.get_instance_id())
 			return
 
@@ -232,26 +241,26 @@ func remove_pending_effect(effect: PendingEffect) -> void:
 ## 条件に合う待機効果をすべて取り除く。
 func remove_pending_effects(predicate: Callable) -> void:
 	var kept: Array[PendingEffect] = []
-	for effect in pending_effects:
+	for effect in _pending_effects:
 		if predicate.call(effect):
 			_added_in_play.erase(effect.get_instance_id())
 		else:
 			kept.append(effect)
-	pending_effects = kept
+	_pending_effects = kept
 
 
 ## 自ターン終了の処理。選んだ当ターン抽選分だけをプールに残し、ほかは消滅させる。
 func end_turn(saved: Array[Mana]) -> void:
-	pool.append_array(saved)
-	available_mana.clear()
+	_pool.append_array(saved)
+	_available_mana.clear()
 
 
 ## 支払いを確定する。マナを使えるマナから除き、使ったものを使用済みにして履歴に記録する。
 func pay(used: Playable, paid: Array[Mana]) -> void:
 	for mana in paid:
-		for i in available_mana.size():
-			if available_mana[i].equals(mana):
-				available_mana.remove_at(i)
+		for i in _available_mana.size():
+			if _available_mana[i].equals(mana):
+				_available_mana.remove_at(i)
 				break
 	_used[used.key] = true
 	turn_record.add_play(used, paid)
@@ -268,3 +277,10 @@ func apply_damage(result: DamageResult) -> void:
 
 func gain_barrier(amount: int) -> void:
 	barrier += amount
+
+
+# 外へ渡す読み取り専用の写し。内部の配列を書き換えさせない。
+static func _read_only(source: Array) -> Array:
+	var copy: Array = source.duplicate()
+	copy.make_read_only()
+	return copy

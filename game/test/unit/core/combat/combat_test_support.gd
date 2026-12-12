@@ -173,3 +173,44 @@ static func _describe(c: Combatant) -> String:
 
 
 const BuilderScript = preload("res://test/unit/core/combat/battle_state_builder.gd")
+
+
+## 使えるマナから、コストの色枠を先に満たす支払い（印字コストの順に並べたマナID）を探す。なければ空の配列。
+## コストが空のものは空の配列を返すので、見つかったかは found で区別する。
+static func find_payment(available: Array[Mana], cost: Array[int]) -> Dictionary:
+	var remaining: Array[Mana] = available.duplicate()
+	var ids: Array[int] = []
+	ids.resize(cost.size())
+	# 色枠を先に、任意枠を後に割り当てる。
+	var order: Array[int] = []
+	for i in cost.size():
+		if cost[i] != CostSlot.ANY:
+			order.append(i)
+	for i in cost.size():
+		if cost[i] == CostSlot.ANY:
+			order.append(i)
+	for i in order:
+		var found: Mana = null
+		for mana in remaining:
+			if cost[i] == CostSlot.ANY or mana.color == cost[i]:
+				found = mana
+				break
+		if found == null:
+			return {"found": false, "ids": ids}
+		remaining.erase(found)
+		ids[i] = found.id
+	return {"found": true, "ids": ids}
+
+
+## 手番の陣営が使える最初のカードを、色枠を先に満たす支払いで使う。使えたら true。
+static func try_play_first_playable(battle: Battle) -> bool:
+	for card in battle.active.playables:
+		if battle.active.is_used(card.key):
+			continue
+		var payment: Dictionary = find_payment(battle.active.available_mana, card.cost)
+		if payment["found"]:
+			var request := PlayRequest.new(card.key, payment["ids"])
+			if battle.can_play(request):
+				battle.play(request)
+				return true
+	return false

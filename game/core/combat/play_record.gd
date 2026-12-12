@@ -4,7 +4,7 @@ extends RefCounted
 
 ## 使ったもの。
 var used: Playable
-## 支払った実マナ（印字コストの左から右の順）。
+## 支払った実マナ（印字コストの左から右の順）。読み取り専用。
 var paid: Array[Mana]
 ## 本体の直接ダメージの結果（適用した順）。
 var body_damage: Array[DamageResult]
@@ -14,9 +14,13 @@ var triggered: Array[CombatantTrait]
 
 func _init(p_used: Playable = null, p_paid: Array[Mana] = [], p_body_damage: Array[DamageResult] = [], p_triggered: Array[CombatantTrait] = []) -> void:
 	used = p_used
-	paid = p_paid
-	body_damage = p_body_damage
-	triggered = p_triggered
+	# 公開する配列は読み取り専用の写しにして、外から書き換えられないようにする。
+	paid = p_paid.duplicate()
+	paid.make_read_only()
+	body_damage = p_body_damage.duplicate()
+	body_damage.make_read_only()
+	triggered = p_triggered.duplicate()
+	triggered.make_read_only()
 
 
 ## 使ったものの種類（CardKind）。
