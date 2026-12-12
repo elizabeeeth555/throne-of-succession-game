@@ -12,7 +12,7 @@
 
 | 画面 | クラス（`game/Screens/`） | 実装の方式 | 移行状況 | 画像 |
 |---|---|---|---|---|
-| タイトル | `TitleScreen` | コード生成 | 未移行（最初の試行対象） | 未取得 |
+| タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`、確認は`Dialogs/DiscardConfirmDialog.tscn`） | シーン | 移行済み（#61。目視はユーザー確認待ち） | 未取得 |
 | 英雄選択 | `HeroSelectScreen` | コード生成 | 未移行 | 未取得 |
 | マップ | `MapScreen` | コード生成 | 未移行 | 未取得 |
 | 戦闘 | `BattleScreen`（部品：`CardView`・`EnemyManaPanel`・`DevPanel`） | コード生成 | 未移行 | 未取得 |
