@@ -16,14 +16,12 @@ jobs:
       - uses: actions/checkout@v5
       - name: Claude Code guard tests
         run: python3 .claude/hooks/test_guard.py
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-      # C#の空白・インデントのずれ（タブ混入など）を検出。.editorconfigに従い、ビルド不要・Godot本体不要
-      - name: C# whitespace check
-        run: dotnet format whitespace --folder --verify-no-changes --include core/ content/ core.Tests/ game/ --exclude core/obj/ content/obj/ core.Tests/obj/ game/.godot/
-      - name: Core tests
-        run: dotnet test core.Tests/ThroneOfSuccession.Core.Tests.csproj
-      # Godot本体なしで game のC#がビルドできるか（Godot.NET.SdkはNuGetから取得）
-      - name: Game build (without Godot editor)
-        run: dotnet build game/ThroneOfSuccession.sln
+      # Godotの版は tools/godot-version で固定（標準版・SHA512検証つき）。.NETは使わない
+      - name: Install Godot (SHA512 verified)
+        run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
+      # GDScriptのテスト（core・contentのルール、画面の文・保存データのファイル）。失敗・0件実行・SCRIPT ERRORは非ゼロ終了
+      - name: GUT (GDScript tests)
+        run: tools/test_gut.sh
+      # インポートと、全シーンの読み込み・全スクリプトのコンパイル。ERROR / SCRIPT ERRORがあれば失敗
+      - name: Import and load check (all .tscn and .gd)
+        run: tools/verify_load.sh

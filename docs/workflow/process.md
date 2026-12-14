@@ -31,7 +31,7 @@
 
 ## Godot検証層（実装セッションの完了条件）
 
-- `game/`の`.tscn`／`.tres`／C#を変えた実装セッションは、PR作成前に**ロード検証合格**を完了条件とする：`dotnet build game/ThroneOfSuccession.sln`の後、`tools/verify_load.sh`（`GODOT`に`tools/godot-version`の版のGodot。取得は`tools/install_godot.sh`）。CIの`Godot verification`ジョブ（`.github/workflows/godot.yml`）も同じ検証を行う。Godotが使えない環境では、その旨をPRに書き、CIの結果で補う。
+- `game/`の`.tscn`／`.tres`／GDScriptを変えた実装セッションは、PR作成前に**ロード検証合格**を完了条件とする：`tools/verify_load.sh`（インポートの後、全シーンの読み込みと全スクリプトのコンパイルを検証する）（`GODOT`に`tools/godot-version`の版のGodot。取得は`tools/install_godot.sh`）。CIの`Godot verification`ジョブ（`.github/workflows/godot.yml`）も同じ検証を行う。Godotが使えない環境では、その旨をPRに書き、CIの結果で補う。
 - 画面に影響するIssueでは、対象画面のスクショ（`tools/capture.sh res://…tscn out.png`）をPR本文に添付する。CIのscreenshotジョブは補助で、ゲートではない。スクショは見た目の目視確認の材料であり、ユーザーの最終確認の代わりにしない。
 - 検証層自体は`tools/test_verify.sh`で、壊したfixtureが失敗することを確認する。
 

@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://Dialogs/DiscardConfirmDialog.cs" id="1_dialog"]
+[ext_resource type="Script" path="res://Dialogs/discard_confirm_dialog.gd" id="1_dialog"]
 
 [node name="DiscardConfirmDialog" type="Control"]
 layout_mode = 3

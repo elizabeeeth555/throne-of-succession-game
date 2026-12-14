@@ -1,28 +1,28 @@
-# UI_CURRENT_SCREENS — 現行画面の記録（全画面シーン方式への移行前）
+# UI_CURRENT_SCREENS — 現行画面の記録と移行状況（全画面シーン方式への移行）
 
-> 記録時点：main `83d0a97`（2026-12-12）。現行はすべて**C#のコードでControlを生成する方式**（`game/Screens/*.cs`）。移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
+> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（GDScript移行完了。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)）。画面は**GDScriptで書き、タイトル・破棄確認はシーン、ほかはコードでControlを生成する方式**（`game/Screens/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
 
 ## スクリーンショットについて
 
-- この記録を作った環境にはGodotの実行環境がなく、**スクリーンショットは取得できていない（未取得）**。代わりに、コードから読み取った**画面構成と主要操作のテキスト記録**を置く。表示の見た目は未確認。
-- スクリーンショットは、ユーザーが現行ビルドをGodotで実行して撮り、`docs/screenshots/before-scene-migration/<画面名>.png`に追加する（1366×768。撮ったら下の表の「画像」欄を更新）。移行後は`docs/screenshots/after-scene-migration/`へ同名で置いて比較する。
-- 画像を追加するPRは、ファイルサイズに注意する（PNGのまま。加工しない）。
+- 記録時点（2026-12-12）の環境にはGodotがなく、スクリーンショットは取得できていなかった。GDScript移行（#71）で、Godotを仮想ディスプレイ（Xvfb）上で動かして取得できるようになった（`tools/capture.sh`）。
+- GDScript移行の前後（C#版とGDScript版）の主要画面は、[screenshots/gdscript-migration](screenshots/gdscript-migration/)に置いた（`before/`＝C#版、`after/`＝GDScript版。1366×768）。同じ乱数の種・同じ操作で撮った画面は、2枚のPNGが**ピクセル単位で一致**する（英雄選択は候補の名前が乱数、結果画面はプレイ時間の秒が実時間のため、その部分だけ違う）。
+- シーン方式への移行前後の比較は、移行する画面のIssueで`docs/screenshots/before-scene-migration/`・`after-scene-migration/`へ追加する（上の`gdscript-migration/after/`を、シーン方式移行前の記録として使ってよい）。画像を追加するPRは、ファイルサイズに注意する（PNGのまま。加工しない）。
 
 ## 画面一覧と移行状況
 
-| 画面 | クラス（`game/Screens/`） | 実装の方式 | 移行状況 | 画像 |
+| 画面 | クラス（`game/Screens/`） | 実装の方式 | シーン方式への移行状況 | 画像 |
 |---|---|---|---|---|
-| タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`、確認は`Dialogs/DiscardConfirmDialog.tscn`） | シーン | 移行済み（#61。目視はユーザー確認待ち） | 未取得 |
-| 英雄選択 | `HeroSelectScreen` | コード生成 | 未移行 | 未取得 |
-| マップ | `MapScreen` | コード生成 | 未移行 | 未取得 |
-| 戦闘 | `BattleScreen`（部品：`CardView`・`EnemyManaPanel`・`DevPanel`） | コード生成 | 未移行 | 未取得 |
-| ラン結果 | `ResultScreen` | コード生成 | 未移行 | 未取得 |
-| ラン中メニュー | `RunMenu`（`Modal`派生） | コード生成 | 未移行 | 未取得 |
-| カード使用（支払い） | `PlayDialog`（`Modal`派生） | コード生成 | 未移行 | 未取得 |
-| マナ保存の選択 | `SaveDialog`（`Modal`派生） | コード生成 | 未移行 | 未取得 |
-| 戦闘ログ | `LogDialog`（`Modal`派生） | コード生成 | 未移行 | 未取得 |
+| タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`＋`title_screen.gd`、確認は`Dialogs/DiscardConfirmDialog.tscn`＋`discard_confirm_dialog.gd`） | シーン（スクリプトはGDScript。#71で`.cs`→`.gd`に付け替え） | 移行済み（#61。目視はユーザー確認待ち） | 取得済み |
+| 英雄選択 | `HeroSelectScreen`（`hero_select_screen.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| マップ | `MapScreen`（`map_screen.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| 戦闘 | `BattleScreen`（部品：`CardView`・`EnemyManaPanel`・`DevPanel`。`battle_screen.gd`ほか） | コード生成（GDScript） | 未移行 | 取得済み |
+| ラン結果 | `ResultScreen`（`result_screen.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| カード使用（支払い） | `PlayDialog`（`Modal`派生。`play_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| マナ保存の選択 | `SaveDialog`（`Modal`派生。`save_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| 戦闘ログ | `LogDialog`（`Modal`派生。`log_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 
-共通：画面は1366×768の座標にコードで配置（`Widgets.Place`）し、色は`Ui/Palette.cs`、部品の見た目は`Ui/Widgets.cs`で組み立てている。画面の切り替えは`Main.Show(Control)`で、画面を丸ごと差し替える。
+共通：画面は1366×768の座標にコードで配置（`Widgets.place`）し、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
 
 ## 画面ごとの構成と主要操作
 
