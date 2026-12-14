@@ -1,14 +1,8 @@
-# Godot：エディタのキャッシュ・インポート結果・C#のビルド出力（game/.godot/mono/temp）
+# Godot：エディタのキャッシュ・インポート結果
 .godot/
 /android/
 
-# .NET（core・core.Tests のビルド出力、テスト結果、IDEの個人設定）
-bin/
-obj/
-TestResults/
-.vs/
-*.user
-*.suo
+# IDEの個人設定
 .idea/
 
 # ログ・ローカルの秘密情報

@@ -15,7 +15,7 @@
 ## モーダル
 
 - モーダルは**部品シーン**（`xxxDialog.tscn`、スクリプトは`xxx_dialog.gd`・`class_name XxxDialog`）。ルートは画面全面のアンカーを持つ`Control`、中に暗幕（`ColorRect`・`mouse_filter = Stop`で背景操作を止める）と、`CenterContainer`＋`PanelContainer`の枠を置く。
-- 共通の枠（暗幕・枠・閉じる）は基底のモーダルシーンを継承（Inherited Scene）か、中身を差し込む`Container`として共通化する。旧C#の`Modal`クラスの移行は、画面の移行と同じ単位で行う。
+- 共通の枠（暗幕・枠・閉じる）は基底のモーダルシーンを継承（Inherited Scene）か、中身を差し込む`Container`として共通化する。コード構築の`Ui/modal.gd`のシーン化は、画面のシーン化と同じ単位で行う。
 - 開く：呼び出し側が`instantiate()`して画面の最上位に`add_child`。閉じる：結果を**シグナル**で返し、呼び出し側が`queue_free()`。モーダル内でcoreを直接操作しない。
 - モーダル表示中の入力ブロックは暗幕の`mouse_filter`で行う。フォーカスを持つキー操作は、開いたときに先頭のボタンへ`grab_focus()`。
 - 押されたボタンが自分の所属するモーダルを消す処理は`call_deferred`で遅らせる。

@@ -14,7 +14,7 @@
 2. **配置値をコードで上書きしない。** `position`・`size`・`offset_*`・`custom_minimum_size`・`add_theme_*_override`・`set_anchors_preset`で見た目を決めない。ユーザーがエディタで調整した値が実行時に潰れ、調整が効かなくなる。例外は、実行時の値でしか決まらない座標（ドラッグ中の位置、マップ上の線の端点など）に限り、PRに理由を書く。
 3. **色・フォントサイズ・余白をGDScriptに直書きしない。** `Color("#...")`や数値のリテラルを置かない。Themeの色・定数、Theme Type Variation（例：`PrimaryButton`）を使う。状態による見た目の違い（選択・無効・使用済み）は、Themeのstate（`disabled`など）か、Variationの付け替え（`theme_type_variation = &"SelectedCard"`）で出す。
 4. **画面全体の全消去・再構築をしない。** 「全子ノードを`queue_free()`して作り直す」を状態変更のたびに行わない。ノードは作ったら保持し、`text`・`visible`・`disabled`だけを更新する。個数が変わる一覧だけ、増減した要素を追加・削除する（キーで対応づける）。
-5. **コード生成UIとシーンUIを同じ画面に混在させない。** 画面単位で完全に移す。移行途中の画面を残す場合は、画面ごとに「旧（コード）／新（シーン）」のどちらかに決め、`docs/UI_CURRENT_SCREENS.md`の移行状況を更新する。移行期間中は、C#とGDScriptも1画面に混在させない。
+5. **コード生成UIとシーンUIを同じ画面に混在させない。** 画面単位で完全に移す。移行途中の画面を残す場合は、画面ごとに「旧（コード）／新（シーン）」のどちらかに決め、`docs/UI_CURRENT_SCREENS.md`の移行状況を更新する。
 
 ## 画面のGDScriptの形
 

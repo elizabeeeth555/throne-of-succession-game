@@ -7,7 +7,7 @@
 - スクリプトは`extends Control`などで継承し、公開する型には`class_name`を付ける。ファイルは`snake_case.gd`、`class_name`は**ファイル名のPascalCase**（`title_screen.gd` → `TitleScreen`）。`.tscn`のルートに`script = ExtResource(...)`で付ける。
 - `class_name`はプロジェクト全体で一意。Godot組み込みのクラス名（`Node`・`Timer`・`Resource`など）と同名にしない。
 - エディタから値を渡すのは`@export`。型はGodot型・enum・`PackedScene`・`Resource`派生。`@export var card_scene: PackedScene`のように型を付ける。コードに数値を直書きするより`@export`かThemeに出す。
-- 独自の`Resource`派生は`class_name`を付けると`.tres`として保存できる（C#の`[GlobalClass]`相当）。
+- 独自の`Resource`派生は`class_name`を付けると`.tres`として保存できる。
 - **型注釈を付ける**（引数・戻り値・変数）。`var count: int = 0`、`func bind(card: CardInstance) -> void:`。推論できる場合は`:=`もよい。
 - インデントは**タブ**（`.editorconfig`）。
 

@@ -1,8 +1,8 @@
 name: Godot verification
 
 # Godot検証層（#72）。.tscn が実際に開けるかを、開発者のPC確認なしに検証する。
-# 必須チェック化はしていない（緑の確認後に別途判断）。Godotの版は tools/godot-version で固定。
-# C#が残る間はmono版を使う。G3（GDScript移行完了）で標準版へ切り替え、dotnet手順を外す。
+# 必須チェック化はしていない（緑の確認後に別途判断）。Godotの版は tools/godot-version で固定（標準版）。
+# GUTとロード検証のゲートは check.yml。ここは検証層自体のテスト（壊したfixtureが失敗するか）と、補助のスクリーンショット。
 
 on:
   push:
@@ -14,32 +14,14 @@ permissions:
   contents: read
 
 jobs:
-  verify-load:
+  verify-layer:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-      # シーンが参照するC#クラスの解決にアセンブリが要る（素のcheckoutには無い）。無いと「C# script を instantiate できない」ERRORになる
-      - name: Build game assembly
-        run: dotnet build game/ThroneOfSuccession.sln
       - name: Install Godot (SHA512 verified)
         run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
       - name: Verification layer self-test (broken fixtures must fail)
         run: tools/test_verify.sh
-      - name: Load verification (all .tscn)
-        run: tools/verify_load.sh
-
-  # GDScriptのテスト（GUT）。移行完了までは既存のdotnet検査（check.yml）と並走する。失敗・0件実行は非ゼロ終了
-  gut:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Install Godot (SHA512 verified)
-        run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
-      - name: GUT (GDScript tests)
-        run: tools/test_gut.sh
 
   # 補助。ゲートにしない（失敗しても全体を落とさない）。PNGは成果物として保存するだけ
   screenshot:
@@ -47,11 +29,6 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-      - name: Build game assembly
-        run: dotnet build game/ThroneOfSuccession.sln
       - name: Install Godot (SHA512 verified)
         run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
       - name: Install virtual display, GL and Japanese font

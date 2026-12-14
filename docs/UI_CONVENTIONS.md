@@ -4,36 +4,36 @@
 
 ## 1. 方針
 
-- 見た目（配置・サイズ・色・フォント・StyleBox）は`.tscn`／`.tres`に置く。C#は**状態の反映・入力・動的生成**だけ。
+- 見た目（配置・サイズ・色・フォント・StyleBox）は`.tscn`／`.tres`に置く。GDScriptは**状態の反映・入力・動的生成**だけ。
 - コードでControlを大量生成しない。配置値・色・フォントサイズをコードで上書きしない。画面全体を全消去・再構築しない。
 - **画面単位で完全移行**する。1画面にコード生成UIとシーンUIを混在させない。移行状況は[UI_CURRENT_SCREENS](UI_CURRENT_SCREENS.md)で追う。
 - 微調整（配置・サイズ等）は、ユーザーが画面を見ながらGodotエディタで行う。AIは調整しやすい構造（コンテナ・Theme）を用意し、数値の往復調整はしない。
-- 層構成（`core`／`content`／`game`）と依存方向は変えない。UIの移行は`game/`の中で完結させる（[PROJECT](PROJECT.md#godotc版の実装方針2026-11-18confirmed2026-12-01godot版向けに改訂)）。
+- 層構成（`core`／`content`／`game`）と依存方向は変えない。UIの移行は`game/`の中で完結させる（[PROJECT](PROJECT.md#godot版の実装方針2026-11-18confirmed2026-12-01godot版向けに改訂2026-12-15gdscript版へ更新)）。
 
 ## 2. 置き場所
 
 ```
 game/
-  Main.tscn / Main.cs          起動シーン。画面の差し替えを担う
+  Main.tscn / main.gd          起動シーン。画面の差し替えを担う
   Screens/                     画面シーン（1画面＝1シーン）
     TitleScreen.tscn
-    TitleScreen.cs
+    title_screen.gd
   Parts/                       部品シーン（複数の画面で使う、または繰り返し生成する単位）
     CardView.tscn
-    CardView.cs
+    card_view.gd
   Dialogs/                     モーダル（部品の一種。暗幕つき）
     RunMenuDialog.tscn
-    RunMenuDialog.cs
+    run_menu_dialog.gd
   Theme/                       見た目の共有Resource
     MainTheme.tres             プロジェクト既定のTheme（`project.godot`の`gui/theme/custom`で指定）
     Styles/                    StyleBoxなど（例：PanelGold.tres）
     Fonts/                     フォント
-  Resources/                   見た目以外の共有Resource（`[GlobalClass]`のResource派生の.tres）
-  Media/ Text/ Ui/             既存のコード（移行が済むまで残す。移行後に不要な物は整理する）
+  Resources/                   見た目以外の共有Resource（`class_name`付きのResource派生の.tres）
+  Media/ Text/ Ui/             コード生成の画面が使う補助（素材の引き口・表示用の語・色と部品の組み立て）。画面をシーン方式へ移すたびに、不要になったものを整理する
 ```
 
-- `.cs`は対応する`.tscn`と**同じフォルダ・同じ名前**に置く。
-- 移行前の画面（コード生成）は`game/Screens/`に`.cs`だけで存在する。移行時に同名の`.tscn`を追加し、`.cs`を状態反映・入力だけに縮める。
+- `.gd`は対応する`.tscn`と**同じフォルダ**に置き、名前は`snake_case`にする（`TitleScreen.tscn`と`title_screen.gd`）。`class_name`は`.tscn`と同じ`PascalCase`（[GDSCRIPT_CONVENTIONS](GDSCRIPT_CONVENTIONS.md) §3）。
+- シーン方式へ移行する前の画面（コード生成）は`game/Screens/`に`.gd`だけで存在する。移行時に同名の`.tscn`を追加し、`.gd`を状態反映・入力だけに縮める。
 - 新しいフォルダが必要になったら、この表を更新する。
 
 ## 3. 命名
@@ -46,17 +46,17 @@ game/
 | Theme・StyleBoxなどの`.tres` | `PascalCase`。Themeは`〜Theme`、StyleBoxは用途名 | `MainTheme.tres`、`PanelGold.tres` |
 | Theme Type Variation | `PascalCase`。親の型名を含める。状態は接尾に | `PrimaryButton`、`SelectedCard` |
 | ノード名 | `PascalCase`＋役割語。型ではなく役割を表す | `HandContainer`、`EndTurnButton`、`EnemyHpBar` |
-| C#から参照するノード | **シーン内一意名（`%`）**にし、`GetNode<T>("%Name")`で取る | `%EndTurnButton` |
-| シグナル | 「〜した（過去形）」か「〜を求める」。`〜EventHandler`のdelegate | `CardPlayed`、`NewRunRequested` |
-| フィールド | `_camelCase`（既存の慣習） | `_resumeButton` |
+| GDScriptから参照するノード | **シーン内一意名（`%`）**にし、`@onready var _end_turn_button: Button = %EndTurnButton`で取る | `%EndTurnButton` |
+| シグナル | 「〜した（過去形）」か「〜を求める」。`snake_case` | `card_played`、`new_run_requested` |
+| メンバー変数 | 非公開は先頭`_`の`snake_case` | `_resume_button` |
 
-- 装飾だけのノード（背景の`ColorRect`など）はC#から参照しないので一意名を付けない。
+- 装飾だけのノード（背景の`ColorRect`など）はGDScriptから参照しないので一意名を付けない。
 - ノード名は日本語にしない（識別子は英語。表示文言は`Text`プロパティやGameTextで）。
 
 ## 4. Theme・Resourceの規則
 
 - 色・フォント・余白・ボタンやパネルの見た目は、`MainTheme.tres`と`Theme/Styles/`に集める。画面の`.tscn`ごとのTheme overrideは、その画面だけの例外に限る。
-- 現行のコード側の定数（`Palette.cs`など）は、画面の移行で使われなくなった時点で、Themeの値へ移して削除する（一括の先行移行はしない）。
+- 現行のコード側の定数（`Ui/palette.gd`など）は、画面の移行で使われなくなった時点で、Themeの値へ移して削除する（一括の先行移行はしない）。
 - 共有Resourceを変更するとほかの画面に波及する。AIが既存の`.tres`を変更するときは、作業範囲を依頼に明示する（§5）。
 
 ## 5. 担当分離
@@ -71,6 +71,6 @@ game/
 
 1. 1画面を選び、Issueで承認範囲（対象画面・触る`.tscn`／`.tres`）を決める。最初の試行はタイトル画面。
 2. 移行前の画面を[UI_CURRENT_SCREENS](UI_CURRENT_SCREENS.md)の記録と比較できるようにする（操作の欠落が無いこと）。
-3. 画面シーン・部品シーンを作り、Themeを適用する。`.cs`は反映・入力に縮める。コード生成UIとの混在は残さない。
-4. `dotnet build`・CIで確認し、見た目はユーザーがエディタ／実行で確認・調整する。
+3. 画面シーン・部品シーンを作り、Themeを適用する。`.gd`は反映・入力に縮める。コード生成UIとの混在は残さない。
+4. GUT・`tools/verify_load.sh`・CIで確認し、見た目はユーザーがエディタ／実行で確認・調整する。
 5. 移行後のスクリーンショットを記録に追加し、移行状況を更新する。

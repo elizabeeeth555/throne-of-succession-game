@@ -1,32 +1,34 @@
 # GDSCRIPT_CONVENTIONS — GDScript移行の置き場所・命名・テスト
 
-> **アプリ固有**。GDScript全面移行の決定（2026-12-12、[Issue #68](https://github.com/elizabeeeth555/throne-of-succession-game/issues/68)）の基盤規約。仕様はSPEC、権限はWORKFLOW、コード品質はCODING_STANDARDS、UI方式は[UI_CONVENTIONS](UI_CONVENTIONS.md)が正本。層の責務と依存方向は[PROJECT](PROJECT.md#godotc版の実装方針2026-11-18confirmed2026-12-01godot版向けに改訂)のまま変えない。
+> **アプリ固有**。GDScript全面移行の決定（2026-12-12、[Issue #68](https://github.com/elizabeeeth555/throne-of-succession-game/issues/68)）の基盤規約。仕様はSPEC、権限はWORKFLOW、コード品質はCODING_STANDARDS、UI方式は[UI_CONVENTIONS](UI_CONVENTIONS.md)が正本。層の責務と依存方向は[PROJECT](PROJECT.md#godot版の実装方針2026-11-18confirmed2026-12-01godot版向けに改訂2026-12-15gdscript版へ更新)のまま変えない。
 
 ## 1. 移行の進め方
 
-- C#（`core/`・`content/`・`core.Tests/`・`game/`のC#）を**残したまま**、GDScript版を併置してから切り替える。mainは常に動く状態を保つ。C#とその設定（.NET）の削除は最終段階の別Issue。
-- 移植は後続Issueで層・機能ごとに行う。移植済みは`game/core/combat/`・`game/core/run/`（[Issue #69](https://github.com/elizabeeeth555/throne-of-succession-game/issues/69)）と`game/content/`（[Issue #70](https://github.com/elizabeeeth555/throne-of-succession-game/issues/70)）。`game`の移植は後続。
-- 移行完了までCIはdotnet検査（`check.yml`）とGUT（`godot.yml`の`gut`ジョブ）の両方を回す。
+- GDScript全面移行は完了した。移植は層ごとに行い、`game/core/combat/`・`game/core/run/`（[Issue #69](https://github.com/elizabeeeth555/throne-of-succession-game/issues/69)）、`game/content/`（[Issue #70](https://github.com/elizabeeeth555/throne-of-succession-game/issues/70)）、画面（`game/`直下の`main.gd`・`run_save_file.gd`と`Screens/`・`Dialogs/`・`Media/`・`Text/`・`Ui/`。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)）の順に切り替えた。
+- C#・.NET（`.cs`・`.csproj`・`.sln`・`global.json`・`project.godot`の`[dotnet]`）はrepoから除いた。Godotは標準版（.NETなし）を使う。新しいコードはGDScriptだけで書く。
+- CIは`check.yml`でGUT（`tools/test_gut.sh`）と、インポート・全シーンの読み込み・全スクリプトのコンパイル（`tools/verify_load.sh`）を回す。
 
 ## 2. 置き場所
 
-GDScriptは`game/`（Godotプロジェクトの`res://`）の中に置く。リポジトリ直下の`core/`・`content/`（C#）とは別物。
+GDScriptは`game/`（Godotプロジェクトの`res://`）の中に置く。
 
 ```
 game/
-  core/            ルール・状態遷移・カード効果・マナ・ボスの判断（旧 core/ 相当）
+  core/            ルール・状態遷移・カード効果・マナ・ボスの判断（移行前の`core/`相当）
     combat/        戦闘（Battle・マナ袋・支払い・待機効果・敵ターン・ボスの判断・乱数）
     run/           ラン（RunState・マップ・英雄選択・保存／復元）
-  content/         コアの型で定義するゲームの中身（旧 content/ 相当）
+  content/         コアの型で定義するゲームの中身（移行前の`content/`相当）
     cards/         カードの定義（カタログ・効果・待機効果・待機効果のキー）
     enemies/       敵の定義・行動の選び方・特性・マップの敵の候補表
     heroes/        英雄の流派ごとの初期構成・名前と容姿のもと
     text/          カード・待機効果・特性・刻印の表示用の文
     run/           保存データを読むときの照合先
+  main.gd / run_save_file.gd   起動シーンの進行（画面の切り替え・自動保存・プレイ時間）と、保存データのファイルの読み書き
   Screens/ Parts/ Dialogs/ …   画面・部品・モーダル（表示と入力。[UI_CONVENTIONS] §2）。.gdは同名の.tscnと同じフォルダ
+  Media/ Text/ Ui/             素材の引き口・画面に出す語と戦闘ログの文・色と部品の組み立て（コード生成の画面が使う）
   test/
     unit/          GUTのテスト（test_*.gd）。core／contentのテストはここ
-    fixtures/      テストが読むデータ（C#版が書いた保存データなど。`fixtures/run_save/`）
+    fixtures/      テストが読むデータ（移行前の版が書いた保存データなど。`fixtures/run_save/`）
   addons/gut/      GUT（外部コード。編集しない）
   .gutconfig.json  GUTの設定
 ```
@@ -65,7 +67,7 @@ game/
   - 保存データの読み込み：`RunSave.read`は例外を投げず、`RunSaveLoad`の`status`で`CORRUPT`・`VERSION_MISMATCH`を返す（読み込みの検証は`validate_*`が理由を返し、エラー出力は出さない）。
 - **読み取り専用の公開。** 内部の配列は書き換えさせない。公開するプロパティは、内部の配列の`make_read_only()`した写しを返すか、作成時に`make_read_only()`にする。
 - **符号なし64ビット**（乱数の種・乱数の状態）は符号付き整数のビット列で持つ（GDScriptの整数は符号付き64ビットで、桁あふれは折り返す）。右シフトは算術シフトなので`DeterministicRandom._ushr`を使う。保存データでは符号なしの10進で書く。
-- **保存データのJSONは`StrictJson`で読み書きする。** Godot組み込みの`JSON`は数を倍精度の小数にするため、2の53乗を超える整数が丸められる。保存形式（キー・列挙の名前・値の型）はC#版と同じで、版（`RunSave.VERSION`）を変える変更は保存データの構成・意味を変えるときだけ。
+- **保存データのJSONは`StrictJson`で読み書きする。** Godot組み込みの`JSON`は数を倍精度の小数にするため、2の53乗を超える整数が丸められる。保存形式（キー・列挙の名前・値の型）は移行前のC#版と同じで、版（`RunSave.VERSION`）を変える変更は保存データの構成・意味を変えるときだけ。
 - ラムダは外の変数を値で捉える。呼び出しで書き換えたい値は`Array`・`Dictionary`に入れて共有する。
 - コアのテストは`content`に依存させない。テストで使う敵・カード・初期構成はテスト側に置く（`game/test/unit/core/**/*_test_support.gd`）。
 
@@ -74,5 +76,15 @@ game/
 - 呼び出し側から見た形はcoreの約束（§5）と同じ：作るものは`static create(...)`が不正なら`push_error`して`null`、引くものは見つからなければ`push_error`して`null`か空文字（`CardCatalog.get_definition`・`EnemyRoster.name_of`）。表示用の文（`text/`）は、文を持たない効果・特性・刻印では`push_error`して空文字を返す。「ないかもしれない」ことが通常の問い合わせ（`EnemyCatalog.find`・`TraitText.state_of`）は、エラーにせず`null`を返す。
 - 定義の一覧は`static var`で持つ（`CardCatalog.slash`・`EnemyCatalog.first_king`）。宣言の順に初期化されるので、他の定義が使うものを先に書く。`all()`は読み取り専用の配列を返す。Objectの`get`と衝突するので、カタログの検索は`get_definition`と呼ぶ。
 - IDは`String`で持つ（§5のcoreと同じ）。カードが付ける待機効果のキーは`PendingEffectKeys`の定数。
-- C#の`record`の等値は引き継がない。待機効果・特性は同一性（`same`／`has`）で比べる。
-- 待機効果を付ける効果は、`CardEffect.declares_pending_effect`・`pending_effect_key`・`has_immediate_effect`で宣言する（C#の`IPendingEffectSource`の代わり）。
+- 移行前のC#の`record`の等値は引き継がなかった。待機効果・特性は同一性（`same`／`has`）で比べる。
+- 待機効果を付ける効果は、`CardEffect.declares_pending_effect`・`pending_effect_key`・`has_immediate_effect`で宣言する（移行前の`IPendingEffectSource`の代わり）。
+
+## 7. 移植した画面の約束（`game/`の画面・`main.gd`）
+
+- 画面の方式（コード構築／シーン方式）は移行前のまま：タイトル（`TitleScreen.tscn`）と破棄確認（`DiscardConfirmDialog.tscn`）はシーン、ほかはコード構築。言語の置き換えでは見た目・操作・保存データを変えない。
+- 画面の作り方は`static func create(...)`（引数の`Callable`は押されたときに呼ぶ通知）。`Action`の代わりに`Callable`を渡し、押されたボタンを含む画面を処理中に解放しないよう、画面の切り替え・描き直しは`call_deferred()`で行う。
+- 失敗は例外にしない（§5）。ランへの操作は理由の文字列（`RunState.move_to`など）が返るので、空でなければ`push_error`する。ファイルの読み書き（`RunSaveFile`）も理由の文字列で返す。
+- 敵ターンの間合いは`SceneTreeTimer`への`await`ではなく、画面の子の`Timer`で取る（画面が解放されたとき、`await`の続きが解放済みの画面で再開してエラーにならないように）。
+- ラムダは外の変数を値で捉える（§5）。画面が後から持つ値（開いているモーダルなど）は、ラムダに捉えさせず、メンバー変数に持つ。
+- プレイ時間は`Time.get_ticks_usec()`で測り、ランには100ナノ秒単位の刻み（`RunState.TICKS_PER_SECOND`）で加える。
+- GUTで確かめるのは、シーンを開かずに呼べる部分（表示用の語・戦闘ログの文・保存データのファイル）。画面そのものは`tools/verify_load.sh`（全スクリプトのコンパイルと全シーンの読み込み）と、`tools/capture.sh`のスクリーンショットで確かめる。
