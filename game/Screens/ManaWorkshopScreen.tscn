@@ -1,0 +1,211 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Screens/mana_workshop_screen.gd" id="1_screen"]
+
+[node name="ManaWorkshopScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="HeaderBox" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 424.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="KickerLabel" type="Label" parent="HeaderBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKickerLabel"
+text = "THRONE OF SUCCESSION"
+
+[node name="HeadingLabel" type="Label" parent="HeaderBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultHeadingLabel"
+text = "マナ工房"
+
+[node name="HintLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 96.0
+offset_bottom = 122.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ModeRow" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 132.0
+offset_right = 270.0
+offset_bottom = 212.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="AddModeButton" type="Button" parent="ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 80)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+theme_override_font_sizes/font_size = 20
+text = "マナを1個追加"
+
+[node name="EnhanceModeButton" type="Button" parent="ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 80)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+theme_override_font_sizes/font_size = 20
+text = "マナを1個強化"
+
+[node name="AddPanel" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 260.0
+offset_right = 270.0
+offset_bottom = 340.0
+grow_horizontal = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="RedButton" type="Button" parent="AddPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 70)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+text = "赤"
+
+[node name="BlueButton" type="Button" parent="AddPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 70)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+text = "青"
+
+[node name="YellowButton" type="Button" parent="AddPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 70)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+text = "黄"
+
+[node name="EnhancePanel" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -340.0
+offset_top = 240.0
+offset_right = 340.0
+offset_bottom = 520.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+
+[node name="KindRow" type="HBoxContainer" parent="EnhancePanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="AttackButton" type="Button" parent="EnhancePanel/KindRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 56)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+text = "攻撃強化（払うと4ダメージ）"
+
+[node name="DefenseButton" type="Button" parent="EnhancePanel/KindRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 56)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+text = "防御強化（払うとバリア4）"
+
+[node name="BagLabel" type="Label" parent="EnhancePanel"]
+layout_mode = 2
+theme_type_variation = &"NoteLabel"
+text = "強化するマナ（強化済みは選べません）"
+horizontal_alignment = 1
+
+[node name="BagFlow" type="HFlowContainer" parent="EnhancePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+alignment = 1
+
+[node name="NoticeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 530.0
+offset_bottom = 556.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ConfirmButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -115.0
+offset_top = 580.0
+offset_right = 115.0
+offset_bottom = 625.0
+grow_horizontal = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 16
+disabled = true
+text = "改造する"
+
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -114.0
+offset_top = 26.0
+offset_right = -24.0
+offset_bottom = 60.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "メニュー"

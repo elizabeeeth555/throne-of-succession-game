@@ -104,6 +104,9 @@ func _show_run() -> void:
 			if _run.is_card_event():
 				_show_card_event()
 				return
+			if _run.is_mana_workshop():
+				_show_mana_workshop()
+				return
 
 	_show(MapScreen.create(
 		_run,
@@ -202,6 +205,28 @@ func _show_card_event() -> void:
 		_defer.bind(_skip_reward),
 		_defer.bind(_suspend),
 		_defer.bind(_retire)))
+
+
+## マナ工房の画面を出す（M4-MANA-001）。改造の確定後にランへ反映してマップへ戻る（恒久袋の変更は次の戦闘から）。
+func _show_mana_workshop() -> void:
+	_show(ManaWorkshopScreen.create(
+		_run,
+		func(color: int) -> void: _defer(_workshop_add.bind(color)),
+		func(mana_id: int, enhancement: int) -> void: _defer(_workshop_enhance.bind(mana_id, enhancement)),
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+func _workshop_add(color: int) -> void:
+	_count_play_time()
+	_report(_run.workshop_add_mana(color))
+	_show_run()
+
+
+func _workshop_enhance(mana_id: int, enhancement: int) -> void:
+	_count_play_time()
+	_report(_run.workshop_enhance_mana(mana_id, enhancement))
+	_show_run()
 
 
 func _choose_event_style(style: int) -> void:
