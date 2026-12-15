@@ -12,7 +12,9 @@ static func format(entry: BattleLogEntry, side_name: Callable) -> Dictionary:
 		return _line("ターン%d　%sの手番　引いた：%s%s" % [e.turn, side_name.call(e.side), GameText.mana_list(e.drawn), carried], true)
 	if entry is PlayedEntry:
 		var e := entry as PlayedEntry
-		return _line("%s：%s（支払い：%s）%s" % [side_name.call(e.side), PlayableText.name_of(e.used), GameText.mana_list(e.paid), _damage(e.body_damage)], false)
+		return _line("%s：%s（支払い：%s）%s" % [side_name.call(e.side), PlayableText.name_of(e.used), _paid(e), _damage(e.body_damage)], false)
+	if entry is ManaEventEntry:
+		return _line(_mana_event((entry as ManaEventEntry).event, side_name), false)
 	if entry is TraitTriggeredEntry:
 		var e := entry as TraitTriggeredEntry
 		return _line("%sの「%s」が発動" % [side_name.call(e.side), TraitText.name_of(e.trait_instance)], false)
@@ -32,6 +34,47 @@ static func format(entry: BattleLogEntry, side_name: Callable) -> Dictionary:
 		var e := entry as BattleEndedEntry
 		return _line("決着：%sの勝利" % side_name.call(e.winner), true)
 	return _line(str(entry), false)
+
+
+# 支払ったマナ。白は、実際に払った色を添える（「白→赤」）。
+static func _paid(e: PlayedEntry) -> String:
+	if e.paid.is_empty():
+		return "なし"
+	var names := PackedStringArray()
+	for i in e.paid.size():
+		var kind := ManaKind.of(e.paid[i])
+		if i < e.paid_colors.size():
+			kind = kind.paying_as(e.paid_colors[i])
+		names.append(GameText.mana_kind(kind))
+	return "・".join(names)
+
+
+static func _mana_event(event: ManaEvent, side_name: Callable) -> String:
+	var side: String = side_name.call(event.side)
+	match event.kind:
+		ManaEvent.Kind.BOMB_PLACED:
+			return "%sの袋の「%s」が爆弾になった" % [side, GameText.token(BagToken.base(event.from_token))]
+		ManaEvent.Kind.BOMB_EXPLODED:
+			return "%sが爆弾を引いて爆発（抽選枠を1つ消費）　%d → %s" % [side, event.amount, _damage_text(event.damage)]
+		ManaEvent.Kind.WHITENED:
+			return "%sの袋の「%s」が白になった%s" % [side, GameText.token(BagToken.base(event.from_token)), "（この戦闘の補充にも維持）" if event.persists else ""]
+		ManaEvent.Kind.REORGANIZED:
+			return "%sの袋の「%s」が「%s」に変わった（補充用構成も更新）" % [side, GameText.token(event.from_token), GameText.token(event.to_token)]
+		ManaEvent.Kind.TUNED:
+			return "%sのマナが %s から %s に変わった" % [side, GameText.color(event.from_color), GameText.color(event.to_color)]
+		ManaEvent.Kind.ENHANCED_ATTACK:
+			return "%sの攻撃強化マナが発動　%d → %s" % [side, event.amount, _damage_text(event.damage)]
+		ManaEvent.Kind.ENHANCED_BARRIER:
+			return "%sの防御強化マナが発動　バリア+%d" % [side, event.amount]
+	return "特殊マナの出来事"
+
+
+static func _damage_text(result: DamageResult) -> String:
+	var detail := PackedStringArray()
+	if result.barrier_damage > 0:
+		detail.append("バリアで%d吸収" % result.barrier_damage)
+	detail.append("HPに%d" % result.hp_damage)
+	return "・".join(detail)
 
 
 static func _line(text: String, is_heading: bool) -> Dictionary:

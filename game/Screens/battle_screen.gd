@@ -62,6 +62,9 @@ var _bag_rows: Array[Dictionary] = []
 @onready var _available_empty_label: Label = %AvailableEmptyLabel
 @onready var _pool_orbs: Control = %PoolOrbs
 @onready var _bag_total_label: Label = %BagTotalLabel
+@onready var _special_bag_row: Control = %SpecialBagRow
+@onready var _special_bag_orbs: Control = %SpecialBagOrbs
+@onready var _special_bag_count_label: Label = %SpecialBagCountLabel
 @onready var _hero_name_label: Label = %HeroNameLabel
 @onready var _hero_hp_label: Label = %HeroHpLabel
 @onready var _hero_hp_bar: ProgressBar = %HeroHpBar
@@ -269,15 +272,26 @@ func _render_mana_tray() -> void:
 
 
 ## 英雄の袋：色ごとの残数（引き済みは中抜き）と合計。将来の順は出さない（M4-BAT-002）。
+## 白・爆弾は一時置換の個体なので、色の行とは別の行に個数ぶんの玉で出す（強化マナの個数も添える）。
 func _render_bag() -> void:
 	var bag := _battle().hero.bag
 	_bag_total_label.text = "%d / %d" % [bag.remaining_count(), bag.refill_composition.size()]
 	for row in _bag_rows:
 		var color: int = row["color"]
-		var total: int = bag.refill_composition.count(color)
+		var total: int = bag.composition_count_of(color)
 		var remaining: int = bag.count_of(color)
 		ManaOrb.sync(row["orbs"], total, func(orb: ManaOrb, i: int) -> void: orb.show_bag(color, _BAG_ORB_DIAMETER, i >= remaining))
 		(row["count"] as Label).text = str(remaining)
+
+	var specials: Array[int] = []
+	for face in [ManaColor.WHITE, BagToken.BOMB]:
+		for token in bag.tokens():
+			if BagToken.face(token) == face:
+				specials.append(token)
+	var enhanced: int = bag.enhanced_count()
+	_special_bag_row.visible = not specials.is_empty() or enhanced > 0
+	ManaOrb.sync(_special_bag_orbs, specials.size(), func(orb: ManaOrb, i: int) -> void: orb.show_token(specials[i], _BAG_ORB_DIAMETER))
+	_special_bag_count_label.text = "強化%d" % enhanced if enhanced > 0 else ""
 
 
 func _render_hero() -> void:

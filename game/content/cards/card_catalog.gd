@@ -43,6 +43,15 @@ static var mirror_realm: CardDefinition = CardDefinition.create("mirror_realm", 
 ## 守護の誓い（レア）：強化は特殊強化（自ターン終了時の現バリアの半分を通常ダメージに）。
 static var guardian_oath: CardDefinition = CardDefinition.create("guardian_oath", "守護の誓い", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE], GuardianOathEffect.create(3, 2, Upgradable.new(false, true)))
 
+## 爆撃：相手の現在の袋の1個を爆弾にする。爆発は通常5、強化後8。
+static var bombard: CardDefinition = CardDefinition.create("bombard", "爆撃", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW, CostSlot.RED], BombardEffect.new())
+## 再編：自分の袋の候補（通常2・強化後3）から1個を選び、通常色へ変える。
+static var reorganize: CardDefinition = CardDefinition.create("reorganize", "再編", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW], ReorganizeEffect.create(Upgradable.new(2, 3)))
+## 調律（レア）：強化は特殊強化（追加抽選の前に引く色を指定）。
+static var tune: CardDefinition = CardDefinition.create("tune", "調律", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW], TuneEffect.create(Upgradable.new(false, true)))
+## 三原色（レア）：強化は特殊強化（20ダメージ、補充後も白を維持）。
+static var three_colors: CardDefinition = CardDefinition.create("three_colors", "三原色", CardKind.ATTACK, CardStyle.TECHNIQUE, [CostSlot.YELLOW], ThreeColorsEffect.create(Upgradable.new(15, 20)))
+
 static var _all: Array[CardDefinition] = []
 static var _by_id: Dictionary = {}
 
@@ -74,7 +83,7 @@ static func _ensure_index() -> void:
 	var definitions: Array[CardDefinition] = [
 		basic_attack, basic_defense, basic_support, slash, heavy_blow, ward, power_strike, parry, branch_art, amplify,
 		chain_blade, finisher, king_cleave, ignite, intercept, barrier_release, barrier_extend, shield_bash, zanshin, deprive,
-		tenjin, warfire, mirror_realm, guardian_oath,
+		tenjin, warfire, mirror_realm, guardian_oath, bombard, reorganize, tune, three_colors,
 	]
 	for definition in definitions:
 		_by_id[definition.id] = definition

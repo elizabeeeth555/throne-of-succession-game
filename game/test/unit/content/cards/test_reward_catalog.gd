@@ -34,8 +34,8 @@ func test_commons_are_grouped_by_the_cards_own_style_and_include_the_starting_st
 	assert_true(pool.commons_of(CardStyle.COMMON).is_empty())
 
 
-func test_the_rares_are_the_four_rare_cards_in_the_catalog() -> void:
-	assert_eq(RewardCatalog.pool().rares(), ["tenjin", "warfire", "mirror_realm", "guardian_oath"] as Array[String])
+func test_the_rares_are_the_six_rare_cards_in_the_catalog() -> void:
+	assert_eq(RewardCatalog.pool().rares(), ["tenjin", "warfire", "mirror_realm", "guardian_oath", "tune", "three_colors"] as Array[String])
 
 
 func test_every_pool_card_can_be_turned_into_a_battle_card() -> void:

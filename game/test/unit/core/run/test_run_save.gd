@@ -2,6 +2,7 @@ extends GutTest
 ## 自動保存・中断再開：保存地点、保存と復元、破損・版違いの扱い。
 
 const R = preload("res://test/unit/core/run/run_test_support.gd")
+const S = preload("res://test/unit/core/combat/combat_test_support.gd")
 
 const SEEDS: int = 50
 
@@ -160,7 +161,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 		'{"format":"other.game","version":1}',
 		'{"format":"throne-of-succession.run"}',
 		'{"format":"throne-of-succession.run","version":"1"}',
-		'{"format":"throne-of-succession.run","version":2}',
+		'{"format":"throne-of-succession.run","version":3}',
 		'{"format":"throne-of-succession.run","version":1.5}',
 	])) -> void:
 	var result: RunSaveLoad = RunSave.read(text, R.save_content())
@@ -170,7 +171,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 	assert_ne(result.problem, "")
 
 
-func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 3])) -> void:
+func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 2, 4])) -> void:
 	var tree: Dictionary = _tree(R.start())
 	tree["version"] = version
 
@@ -194,6 +195,14 @@ func _tamper(tree: Dictionary, tampering: String) -> void:
 			tree["phase"] = "Shop"
 		"定義にない色の数値":
 			tree["bag"][0]["color"] = 9
+		"白を恒久袋の色に":
+			tree["bag"][0]["color"] = "White"
+		"定義にない強化名":
+			tree["bag"][0]["enhancement"] = "Poison"
+		"強化の欠け":
+			tree["bag"][0].erase("enhancement")
+		"強化がnull":
+			tree["bag"][0]["enhancement"] = null
 		"定義にないカード":
 			tree["deck"][0]["card"] = "unknown_card"
 		"書式の正しくないID":
@@ -258,7 +267,7 @@ func _tamper(tree: Dictionary, tampering: String) -> void:
 
 
 func test_save_data_with_broken_contents_is_treated_as_corrupt_and_does_not_raise_errors(tampering: String = use_parameters([
-		"必須項目の欠け", "知らない項目", "nullを許さない項目のnull", "数でない値", "定義にない段階の名前", "定義にない色の数値", "定義にないカード",
+		"必須項目の欠け", "知らない項目", "nullを許さない項目のnull", "数でない値", "定義にない段階の名前", "定義にない色の数値", "白を恒久袋の色に", "定義にない強化名", "強化の欠け", "強化がnull", "定義にないカード",
 		"書式の正しくないID", "デッキの空の要素", "HPが0", "HPが最大超え", "所持金が負", "デッキの枚数違い", "同じ個体IDのカード", "空の恒久袋",
 		"定義にない刻印", "マスの種類の書き換え", "エリートの敵の書き換え", "マスの欠け", "つながらない道順", "確定内容と現在地の食い違い",
 		"候補にない通常戦の敵", "イベント中の段階", "撃破数の食い違い", "乱数の状態がすべて0", "乱数の状態の数の違い", "負のプレイ時間",
@@ -276,3 +285,49 @@ func test_save_data_with_broken_contents_is_treated_as_corrupt_and_does_not_rais
 	assert_eq(result.status, RunSaveStatus.CORRUPT, tampering)
 	assert_null(result.run)
 	assert_ne(result.problem, "")
+
+
+func test_an_enhanced_permanent_mana_is_saved_restored_and_written_back_the_same() -> void:
+	var run: RunState = R.start(5)
+	R.move_next(run)
+	var tree: Dictionary = _tree(run)
+	tree["bag"][0]["enhancement"] = "Attack"
+	tree["bag"][4]["enhancement"] = "Defense"
+
+	var loaded: RunSaveLoad = _read_tree(tree)
+
+	assert_eq(loaded.status, RunSaveStatus.LOADED, loaded.problem)
+	assert_eq(loaded.run.bag[0].enhancement, ManaEnhancement.ATTACK)
+	assert_eq(loaded.run.bag[4].enhancement, ManaEnhancement.DEFENSE)
+	assert_eq(loaded.run.bag[1].enhancement, ManaEnhancement.NONE)
+	var written: String = RunSave.write(loaded.run)
+	assert_eq(StrictJson.parse(written)["value"]["bag"][0]["enhancement"], "Attack")
+	assert_eq(RunSave.write(_load(written)), written)
+
+
+func test_the_battle_bag_is_made_from_the_permanent_bag_including_the_enhancements() -> void:
+	var run: RunState = R.start(5)
+	R.move_next(run)
+	assert_eq(run.phase, RunPhase.BATTLE)
+	var tree: Dictionary = _tree(run)
+	tree["bag"][0]["enhancement"] = "Attack"
+	tree["bag"][3]["enhancement"] = "Defense"
+	var restored: RunState = _read_tree(tree).run
+
+	var setup: CombatantSetup = restored.create_hero_setup(R.resolve_card)
+
+	assert_eq(setup.bag_composition.size(), 9)
+	assert_eq(setup.bag_composition[0], BagToken.normal(restored.bag[0].color, ManaEnhancement.ATTACK))
+	assert_eq(setup.bag_composition[3], BagToken.normal(restored.bag[3].color, ManaEnhancement.DEFENSE))
+	assert_eq(setup.bag_composition[1], restored.bag[1].color)
+	# 戦闘の袋は、強化つきの個体を補充用構成に持つ（抽選した個体は強化つきの実マナになる）。
+	var battle: Battle = Battle.start(setup, S.setup(), S.ScriptedRandom.new())
+	assert_not_null(battle)
+	assert_eq(battle.hero.bag.enhanced_count() + battle.hero.available_mana.filter(func(m: Mana) -> bool: return m.enhancement != ManaEnhancement.NONE).size(), 2)
+
+
+func test_a_new_run_has_no_enhanced_mana() -> void:
+	var run: RunState = R.start(5)
+
+	for mana in run.bag:
+		assert_eq(mana.enhancement, ManaEnhancement.NONE)

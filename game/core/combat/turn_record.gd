@@ -15,8 +15,16 @@ var barrier_gained: int = 0
 var _plays: Array[PlayRecord] = []
 
 
-func add_play(used: Playable, paid: Array[Mana]) -> void:
-	_plays.append(PlayRecord.new(used, paid, []))
+func add_play(used: Playable, paid: Array[Mana], paid_colors: Array[int] = []) -> void:
+	_plays.append(PlayRecord.new(used, paid, [], [], paid_colors))
+
+
+## この自ターンに（今の使用より前に）払った色に、この色が含まれるか（三原色の条件）。履歴は実際に払った色で判定する（白は指定した色）。
+func has_paid_color(color: int) -> bool:
+	for play in _plays:
+		if play.paid_colors.has(color):
+			return true
+	return false
 
 
 ## 直近の使用の記録に、本体の直接ダメージの結果を足す。使用がなければエラーにして何もしない。

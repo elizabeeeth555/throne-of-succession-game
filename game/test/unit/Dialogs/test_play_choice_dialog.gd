@@ -148,3 +148,96 @@ func test_cancel_notifies_once_and_changes_nothing() -> void:
 	assert_eq(_cancelled, 1)
 	assert_eq(_used.size(), 0)
 	assert_eq(S.snapshot(battle), before)
+
+
+func test_tune_asks_for_the_mana_then_the_new_color_before_it_can_be_used() -> void:
+	var tune := C.instance(1, CardCatalog.tune)
+	var battle: Battle = C.versus([tune], [ManaColor.YELLOW, ManaColor.RED, ManaColor.BLUE], {"bag_contents": [ManaColor.BLUE, ManaColor.RED] as Array[int]})
+	var dialog := _open(battle, tune, [ManaColor.YELLOW])
+	var use := _node(dialog, "ConfirmButton") as Button
+	var sections: Array = _node(dialog, "PromptSections").get_children()
+
+	# 支払いに使わない赤・青がマナの選択肢。色の選択肢は、マナを選ぶまで隠れている。
+	assert_eq(sections.size(), 2)
+	assert_eq(_buttons(sections[0]).size(), 2)
+	assert_false(sections[1].visible)
+	assert_true(use.disabled)
+
+	_buttons(sections[0])[0].pressed.emit()
+	assert_true(sections[1].visible)
+	# 赤を選んだので、変えられる色は青・黄。
+	assert_eq(_buttons(sections[1]).size(), 2)
+	assert_true(use.disabled)
+
+	_buttons(sections[1])[1].pressed.emit()
+	assert_false(use.disabled)
+	use.pressed.emit()
+
+	assert_eq(_used.size(), 1)
+	assert_eq(_used[0].choice, {"mana": S.ids(battle, [ManaColor.RED])[0], "color": ManaColor.YELLOW})
+	assert_true(battle.play(_used[0]).is_ok())
+	assert_eq(battle.hero.available_mana[0].color, ManaColor.YELLOW)
+
+
+func test_changing_the_chosen_mana_drops_a_color_that_is_no_longer_valid() -> void:
+	var tune := C.instance(1, CardCatalog.tune)
+	var battle: Battle = C.versus([tune], [ManaColor.YELLOW, ManaColor.RED, ManaColor.BLUE], {"bag_contents": [ManaColor.BLUE] as Array[int]})
+	var dialog := _open(battle, tune, [ManaColor.YELLOW])
+	var use := _node(dialog, "ConfirmButton") as Button
+	var sections: Array = _node(dialog, "PromptSections").get_children()
+
+	_buttons(sections[0])[0].pressed.emit()
+	_buttons(sections[1])[0].pressed.emit()
+	assert_false(use.disabled)
+
+	# 赤から青に選び直すと、選んでいた色（青）は変えられなくなり、選び直しになる。
+	_buttons(sections[0])[1].pressed.emit()
+	assert_true(use.disabled)
+	assert_eq(_buttons(sections[1]).size(), 2)
+
+
+func test_the_upgraded_tune_also_asks_for_the_color_to_draw() -> void:
+	var tune := C.instance(1, CardCatalog.tune, true)
+	var contents: Array[int] = [ManaColor.RED, BagToken.whitened(ManaColor.BLUE)]
+	var battle: Battle = C.versus([tune], [ManaColor.YELLOW, ManaColor.RED], {"bag_contents": contents})
+	var dialog := _open(battle, tune, [ManaColor.YELLOW])
+	var use := _node(dialog, "ConfirmButton") as Button
+	var sections: Array = _node(dialog, "PromptSections").get_children()
+
+	assert_eq(sections.size(), 3)
+	# マナは赤1個だけなので自動で選ばれ、色（青・黄）とドローする色（赤・白）を選ぶ。
+	assert_true(use.disabled)
+	_buttons(sections[1])[0].pressed.emit()
+	assert_true(use.disabled)
+	assert_eq(_buttons(sections[2]).size(), 2)
+	_buttons(sections[2])[1].pressed.emit()
+	assert_false(use.disabled)
+	use.pressed.emit()
+
+	assert_eq(_used[0].choice["draw"], ManaColor.WHITE)
+	assert_true(battle.play(_used[0]).is_ok())
+	assert_eq(battle.hero.available_mana[1].color, ManaColor.WHITE)
+
+
+func test_reorganize_shows_the_offered_individuals_and_applies_the_chosen_color() -> void:
+	var card := C.instance(1, CardCatalog.reorganize)
+	var contents: Array[int] = [BagToken.bombed(ManaColor.RED, false), ManaColor.BLUE]
+	var battle: Battle = C.hero_turn([card], [ManaColor.YELLOW], [], S.HP, DeterministicRandom.from_seed(3), {"bag_contents": contents})
+	var dialog := _open(battle, card, [ManaColor.YELLOW])
+	var use := _node(dialog, "ConfirmButton") as Button
+	var sections: Array = _node(dialog, "PromptSections").get_children()
+
+	# 袋は2個なので、候補は両方。選ぶまで使えない。
+	assert_eq(_buttons(sections[0]).size(), 2)
+	assert_true(use.disabled)
+
+	# 爆弾の個体（位置0）を選ぶと、赤・青・黄のどれにも変えられる。
+	var bomb_button: Node = _buttons(sections[0]).filter(func(b: Node) -> bool: return b.tooltip_text == GameText.color(BagToken.BOMB))[0]
+	bomb_button.pressed.emit()
+	assert_eq(_buttons(sections[1]).size(), 3)
+	_buttons(sections[1])[2].pressed.emit()
+	use.pressed.emit()
+
+	assert_eq(_used[0].choice, {"mana": 0, "color": ManaColor.YELLOW})
+	assert_true(battle.play(_used[0]).is_ok())
+	assert_eq(battle.hero.bag.tokens(), [ManaColor.YELLOW, ManaColor.BLUE] as Array[int])

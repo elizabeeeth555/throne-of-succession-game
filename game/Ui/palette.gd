@@ -21,6 +21,8 @@ const _RED := Color("#cc7871")
 const _BLUE := Color("#86aedb")
 const _YELLOW := Color("#dbbd68")
 const _ANY_SLOT := Color("#535f6f")
+const _WHITE := Color("#eeeadf")
+const _BOMB := Color("#3a3f4b")
 
 
 ## マナの色（ManaColor）の表示色。
@@ -32,6 +34,10 @@ static func of_color(color: int) -> Color:
 			return _BLUE
 		ManaColor.YELLOW:
 			return _YELLOW
+		ManaColor.WHITE:
+			return _WHITE
+		ManaColor.BOMB:
+			return _BOMB
 	push_error("マナの色が不正です：%d" % color)
 	return MUTED
 

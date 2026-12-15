@@ -35,8 +35,14 @@ var opponent: Combatant:
 	get:
 		return get_combatant(Side.other(active_side))
 
+## 特殊マナ・袋改変で起きたこと（起きた順）。読み取り用の写しで、書き換えても戦闘は変わらない。
+var mana_events: Array[ManaEvent]:
+	get:
+		return _mana_events.duplicate()
+
 var _random: RandomSource
 var _next_mana_id: int = 1
+var _mana_events: Array[ManaEvent] = []
 
 # カード・固有行動の使用の通し番号と、その使用を解決中か。待機効果を付けた使用を覚えておき、その使用自身には反応させない
 # （「次のカード」は付けたカードを含まない）。
@@ -135,6 +141,7 @@ func fork(random: RandomSource) -> Battle:
 	copy.winner = winner
 	copy._random = random
 	copy._next_mana_id = _next_mana_id
+	copy._mana_events = _mana_events.duplicate()
 	copy._play_serial = _play_serial
 	copy._turn_start_play_serial = _turn_start_play_serial
 	return copy
@@ -319,11 +326,115 @@ func gain_barrier(side: int, amount: int, body: Usage) -> void:
 
 
 ## 手番の陣営が袋から1個追加で引き、当ターン抽選分として使えるマナに加える。手番でない陣営を指定した場合は、エラーにして何もしない。
-func draw_mana(side: int) -> void:
+## 爆弾を引いたら、その1枠を消費して爆発し、使えるマナは増えない。
+## preferred_face を指定すると、袋にその面（赤・青・黄・白）の個体があればその1個を（複数なら一様ランダムに）引く
+## （調律の特殊強化）。爆弾は指定できず、袋にない面なら通常の抽選にする。
+func draw_mana(side: int, preferred_face: int = -1) -> void:
 	if side != active_side:
 		push_error("追加で引けるのは手番の陣営だけです。")
 		return
-	active.add_drawn_mana(_draw_one(active))
+	var mana: Mana = _draw_one(side, preferred_face)
+	if mana != null:
+		active.add_drawn_mana(mana)
+
+
+## 手番の陣営の袋から、指定の面（赤・青・黄・白）を引けるか（袋が空なら補充した後の中身で見る）。調律の特殊強化の選択肢に使う。判定だけで、状態も乱数も変えない。
+func can_draw_face(side: int, face: int) -> bool:
+	if face == BagToken.BOMB or not ManaColor.is_face(face):
+		return false
+	return get_combatant(side).bag.contents_after_refill().any(func(t: int) -> bool: return BagToken.face(t) == face)
+
+
+## 爆撃：対象陣営の現在の袋の、爆弾でない1個を一様ランダムに爆弾へ置き換える（位置は保つ。予約袋は対象外）。
+## 置き換えたら true。使えない（置き換える個体がない・爆弾の同時保有上限に達している）なら false。
+func place_bomb(target_side: int, strong: bool) -> bool:
+	if bomb_placement_error(target_side) != "":
+		return false
+	var bag: ManaBag = get_combatant(target_side).bag
+	var indexes: Array[int] = bag.non_bomb_indexes()
+	var index: int = indexes[_random.next_below(indexes.size())]
+	var before: int = bag.tokens()[index]
+	var after: int = BagToken.bombed(before, strong)
+	bag.replace_at(index, after)
+	var event := ManaEvent.new(ManaEvent.Kind.BOMB_PLACED, target_side)
+	event.from_token = before
+	event.to_token = after
+	_mana_events.append(event)
+	return true
+
+
+## 爆撃を使えない理由（置き換える個体がない・上限に達している）。使えるなら空文字。判定だけで、状態も乱数も変えない。
+func bomb_placement_error(target_side: int) -> String:
+	return get_combatant(target_side).bag.bomb_placement_error()
+
+
+## 三原色：陣営の現在の袋の、赤・青・黄の通常のマナ1個を一様ランダムに白へ置き換える（個数は増えず、位置は保つ）。
+## 袋が空なら先に補充用構成で補充する。persist なら補充用構成の対応する1個も白にして、この戦闘の補充にも維持する。
+## 通常のマナがなければ（白・爆弾だけ）白化は省略して false。
+func whiten_random(side: int, persist: bool) -> bool:
+	var bag: ManaBag = get_combatant(side).bag
+	bag.refill_if_empty(_random)
+	var indexes: Array[int] = bag.normal_indexes()
+	if indexes.is_empty():
+		return false
+	var index: int = indexes[_random.next_below(indexes.size())]
+	var before: int = bag.tokens()[index]
+	var after: int = BagToken.whitened(before)
+	bag.replace_at(index, after)
+	if persist:
+		bag.replace_in_composition(before, after)
+		bag.replace_in_reserve(before, after)
+	var event := ManaEvent.new(ManaEvent.Kind.WHITENED, side)
+	event.from_token = before
+	event.to_token = after
+	event.persists = persist
+	_mana_events.append(event)
+	return true
+
+
+## 再編：陣営の現在の袋の、この位置の個体を指定の通常色へ変える。同じ個体の位置を保ち（再シャッフルしない）、
+## 補充用構成の対応する1個も同じ色へ変えて、この戦闘の以降の補充にも反映する。予約袋があれば対応する個体の色も更新する。
+## 袋が空なら先に補充用構成で補充する。通常色のマナは別の色へだけ変えられ、爆弾・白は任意の通常色へ変えられる。
+## 変えたら true。位置・色が不正なら何もせず false。
+func reorganize(side: int, index: int, color: int) -> bool:
+	var bag: ManaBag = get_combatant(side).bag
+	bag.refill_if_empty(_random)
+	var tokens: Array[int] = bag.tokens()
+	if index < 0 or index >= tokens.size() or not ManaColor.is_defined(color):
+		return false
+	var before: int = tokens[index]
+	if BagToken.is_normal(before) and BagToken.face(before) == color:
+		return false
+	var after: int = BagToken.recolored(before, color)
+	bag.replace_at(index, after)
+	bag.replace_in_composition(before, after)
+	bag.replace_in_reserve(before, after)
+	var event := ManaEvent.new(ManaEvent.Kind.REORGANIZED, side)
+	event.from_token = before
+	event.to_token = after
+	_mana_events.append(event)
+	return true
+
+
+## 調律：手番の陣営の使えるマナのうち、このIDの1個を指定の色へ変える（持ち越しの資格・強化・並びはそのまま）。
+## 元と同じ色・存在しないIDなら何もせず false。白は赤・青・黄のどれにも変えられる。
+func retune(side: int, mana_id: int, color: int) -> bool:
+	if side != active_side or not ManaColor.is_defined(color):
+		return false
+	var combatant: Combatant = get_combatant(side)
+	var target: Mana = null
+	for mana in combatant.available_mana:
+		if mana.id == mana_id:
+			target = mana
+			break
+	if target == null or target.color == color:
+		return false
+	combatant.replace_available_mana(target, target.with_color(color))
+	var event := ManaEvent.new(ManaEvent.Kind.TUNED, side)
+	event.from_color = target.color
+	event.to_color = color
+	_mana_events.append(event)
+	return true
 
 
 ## 待機効果を付ける。同じキーの待機効果が付いていれば付けずに false を返す。
@@ -387,7 +498,7 @@ func _confirm_candidates(usage: Usage) -> String:
 # 勝敗はダメージを適用するたびに判定する。決着後の使用は合法性の判定で拒否しているので、支払い確定の段には必ず入る。
 func _resolve_stages(usage: Usage) -> void:
 	stage_starting.emit(ResolutionStage.PAYMENT)
-	usage.user.pay(usage.used, usage.paid)
+	usage.user.pay(usage.used, usage.paid, usage.paid_colors)
 
 	if not _try_enter_stage(ResolutionStage.CARD_BODY):
 		return
@@ -395,12 +506,39 @@ func _resolve_stages(usage: Usage) -> void:
 	_resolve_body(usage)
 	_consume_by_play(usage)
 
-	# 強化マナ（支払い順）・刻印は、それぞれの仕組みを入れるときに各段で解決する。今は解決するものがない。
-	if not _try_enter_stage(ResolutionStage.ENHANCED_MANA) or not _try_enter_stage(ResolutionStage.AFTER_PLAY_TRIGGERS):
+	# 強化マナ（支払い順）。刻印は、その仕組みを入れるときに解決する。今は解決するものがない。
+	if not _try_enter_stage(ResolutionStage.ENHANCED_MANA):
+		return
+	_resolve_enhanced_mana(usage)
+	if not _try_enter_stage(ResolutionStage.AFTER_PLAY_TRIGGERS):
 		return
 
 	_resolve_after_play_triggers(usage)
 	_try_enter_stage(ResolutionStage.INSCRIPTIONS)
+
+
+# 使用した強化マナを支払い順に解決する：攻撃強化は通常4ダメージ、防御強化はバリア4。
+# どちらもカード本体とは独立した発生源で、本体への修正（増幅・戦火など）も次のカードへの加算も受けず、直接攻撃にも当たらない。
+# 途中で決着したら、残りは解決しない。支払いに使った実マナは、返却されても強化を保つので、再び支払えばまた発動する。
+func _resolve_enhanced_mana(usage: Usage) -> void:
+	for mana in usage.paid:
+		if is_over():
+			return
+		match mana.enhancement:
+			ManaEnhancement.ATTACK:
+				var context: DamageContext = DamageContext.create(usage.user_side, null, DamageOrigin.INDEPENDENT, DamageMitigation.NORMAL)
+				var result: DamageResult = apply_damage(Side.other(usage.user_side), ManaEnhancement.ATTACK_DAMAGE, context, null)
+				var event := ManaEvent.new(ManaEvent.Kind.ENHANCED_ATTACK, usage.user_side)
+				event.amount = ManaEnhancement.ATTACK_DAMAGE
+				event.damage = result
+				_mana_events.append(event)
+			ManaEnhancement.DEFENSE:
+				var combatant: Combatant = usage.user
+				combatant.gain_barrier(ManaEnhancement.DEFENSE_BARRIER)
+				combatant.turn_record.add_barrier_gained(ManaEnhancement.DEFENSE_BARRIER)
+				var event := ManaEvent.new(ManaEvent.Kind.ENHANCED_BARRIER, usage.user_side)
+				event.amount = ManaEnhancement.DEFENSE_BARRIER
+				_mana_events.append(event)
 
 
 # カード使用後の誘発：使った陣営の特性を持つ順に呼ぶ。途中で決着したら、残りは呼ばない。
@@ -500,15 +638,19 @@ func _run_hook(owner_side: int, effect: PendingEffect, hook: Callable) -> void:
 func _start_turn(side: int) -> void:
 	_turn_start_play_serial = _play_serial
 	var combatant: Combatant = get_combatant(side)
-	var drawn: Array[Mana] = []
-	for i in combatant.draw_count:
-		drawn.append(_draw_one(combatant))
 	# 直前の相手ターン終了時のバリアを持ち越させる待機効果があれば、そのバリアを残す（失効は下で行うので1回だけ）。
 	var kept_barrier: int = 0
 	for effect in combatant.pending_effects:
 		if effect.expiry() == PendingEffectExpiry.OWNER_NEXT_TURN_START and effect.carries_barrier():
 			kept_barrier = combatant.barrier
-	combatant.start_turn(drawn, kept_barrier)
+	# 旧バリアは自ターン開始で失効するので、抽選より先に戻す（爆弾の爆発は、持ち越したバリアだけが軽減する）。
+	combatant.start_turn([], kept_barrier)
+	for i in combatant.draw_count:
+		if is_over():
+			break
+		var drawn: Mana = _draw_one(side)
+		if drawn != null:
+			combatant.add_drawn_mana(drawn)
 
 	# 失効させるのは自ターン開始の時点で付いていたものだけ（フックで新たに付いたものは、その次の自ターン開始まで残す）。
 	var expiring: Array[PendingEffect] = []
@@ -530,8 +672,32 @@ func _start_traits(side: int) -> void:
 		context.close()
 
 
-# 陣営の袋から1個引き、当ターン抽選分の実マナにする。
-func _draw_one(combatant: Combatant) -> Mana:
-	var mana := Mana.new(_next_mana_id, combatant.bag.draw(_random), false)
+# 陣営の袋から1個引き、当ターン抽選分の実マナにする。爆弾を引いたら、抽選枠1個を消費して爆発し、マナは増えない（null）。
+# preferred_face が袋にあれば、その面の個体を引く（調律の特殊強化）。
+func _draw_one(side: int, preferred_face: int = -1) -> Mana:
+	var bag: ManaBag = get_combatant(side).bag
+	var token: int
+	if preferred_face >= 0 and can_draw_face(side, preferred_face):
+		token = bag.draw_face(preferred_face, _random)
+	else:
+		token = bag.draw(_random)
+	if BagToken.is_bomb(token):
+		_explode(side, token)
+		return null
+	var mana := Mana.new(_next_mana_id, BagToken.face(token), false, BagToken.enhancement(token))
 	_next_mana_id += 1
 	return mana
+
+
+# 抽選された爆弾の爆発：引いた陣営に、相手を発生源とする独立の通常ダメージを与える（バリアが先に軽減する）。
+# カード攻撃ではないので、迎撃・受け流しなど「相手の攻撃カード」を条件にする効果は起動しない。
+func _explode(side: int, token: int) -> void:
+	if is_over():
+		return
+	var amount: int = BagToken.STRONG_BOMB_DAMAGE if BagToken.is_strong_bomb(token) else BagToken.BOMB_DAMAGE
+	var context: DamageContext = DamageContext.create(Side.other(side), null, DamageOrigin.INDEPENDENT, DamageMitigation.NORMAL)
+	var event := ManaEvent.new(ManaEvent.Kind.BOMB_EXPLODED, side)
+	event.from_token = token
+	event.amount = amount
+	event.damage = apply_damage(side, amount, context, null)
+	_mana_events.append(event)

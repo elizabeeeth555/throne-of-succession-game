@@ -14,10 +14,11 @@ func expiry() -> int:
 
 ## 次のカードの支払いに赤があるときだけ、その赤から返却する1個を選ばせる。
 func choice_prompt(usage: Usage) -> ChoicePrompt:
+	# 赤は実際に払った色で判定する（白で赤を払った場合も含む。返却するのは元の白のまま）。
 	var reds: Array[Mana] = []
-	for mana in usage.paid:
-		if mana.color == ManaColor.RED:
-			reds.append(mana)
+	for i in usage.paid.size():
+		if usage.paid_colors[i] == ManaColor.RED:
+			reds.append(usage.paid[i])
 	if reds.is_empty():
 		return null
 	return ChoicePrompt.new(ChoicePromptKind.RETURN_PAID_RED, reds)

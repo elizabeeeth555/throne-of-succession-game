@@ -20,10 +20,11 @@ func _init(p_battle: Battle, p_actor: int) -> void:
 
 ## 操作する陣営が袋から1個追加で引く。当ターン抽選と同じ扱いで、使え、保存もできる。既に勝敗が決まっていれば何もしない。
 ## 解決が終わった後に呼んだ場合、操作する陣営が手番でない場合は、エラーにして何もしない。
-func draw_mana() -> void:
+## preferred_face を指定すると、袋にその面があればその1個を引く（調律の特殊強化）。
+func draw_mana(preferred_face: int = -1) -> void:
 	if not _try_begin_operation():
 		return
-	_battle.draw_mana(actor)
+	_battle.draw_mana(actor, preferred_face)
 
 
 ## 解決の終了時に呼び、以後の操作を拒否する。

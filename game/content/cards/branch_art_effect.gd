@@ -1,7 +1,7 @@
 class_name BranchArtEffect
 extends CardEffect
 ## 分岐術：任意枠（2枠目）に実際に払った色で枝を選ぶ。赤・青・黄の枝をそれぞれ持つ。
-## 追加の抽選は当ターン抽選と同じ扱い（使え、保存もできる）。白で払った場合の枝は、白の支払いを入れるときに足す。
+## 追加の抽選は当ターン抽選と同じ扱い（使え、保存もできる）。白で払った場合は、指定した色の枝。
 
 # 印字コスト「黄＋任意」の任意枠。分岐は印字ではなく実際に払った色で判定する。
 const _BRANCH_SLOT_INDEX: int = 1
@@ -33,7 +33,8 @@ func find_error(usage: Usage) -> String:
 
 
 func resolve(usage: Usage, context: EffectContext) -> void:
-	var color: int = usage.paid[_BRANCH_SLOT_INDEX].color
+	# 分岐は実際に払った色で決める（白で払った場合は、指定した色の枝）。
+	var color: int = usage.paid_colors[_BRANCH_SLOT_INDEX]
 	var outcome: BranchOutcome = outcome_of(color)
 	if outcome == null:
 		push_error("%s の枝はありません。" % ManaColor.to_name(color))

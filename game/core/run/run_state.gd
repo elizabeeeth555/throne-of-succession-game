@@ -139,8 +139,8 @@ static func validate_restore(
 		return "恒久袋が空です。"
 	var mana_ids: Dictionary = {}
 	for mana in p_bag:
-		if mana.id <= 0 or not ManaColor.is_defined(mana.color):
-			return "恒久袋のマナの個体IDまたは色が正しくありません。"
+		if mana.id <= 0 or not ManaColor.is_defined(mana.color) or not ManaEnhancement.is_defined(mana.enhancement):
+			return "恒久袋のマナの個体ID・色・強化が正しくありません。"
 		mana_ids[mana.id] = true
 	if mana_ids.size() != p_bag.size():
 		return "同じ個体IDのマナがあります。"
@@ -291,10 +291,10 @@ func create_hero_setup(resolve_card: Callable) -> CombatantSetup:
 			push_error("カードの定義がありません：%s" % card.card)
 			return null
 		hand.append(CardInstance.new(card.id, definition, card.is_upgraded))
-	var colors: Array[int] = []
+	var tokens: Array[int] = []
 	for mana in _bag:
-		colors.append(mana.color)
-	return CombatantSetup.new(hp, hand, colors, _HERO_DRAW_COUNT, _HERO_MAX_POOL_SIZE)
+		tokens.append(mana.token())
+	return CombatantSetup.new(hp, hand, tokens, _HERO_DRAW_COUNT, _HERO_MAX_POOL_SIZE)
 
 
 ## 決着した戦闘の結果を反映する。英雄の勝利なら撃破数を数え、通常戦・エリート戦ならHPを2回復（最大40）してマップへ、

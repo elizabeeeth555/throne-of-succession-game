@@ -68,12 +68,14 @@ static func prepare(battle: Battle, request: PlayRequest) -> PlayCheck:
 		return PlayCheck.new(null, common["error"])
 	var used: Playable = common["used"]
 	var paid: Array[Mana] = common["paid"]
+	var paid_colors: Array[int] = common["paid_colors"]
 
 	var attach: Dictionary = _check_same_name_pending_effect(battle.active, used)
 	if attach.has("error"):
 		return PlayCheck.new(null, attach["error"])
 
 	var usage := Usage.new(battle, battle.active_side, used, paid, request.choice)
+	usage.paid_colors = paid_colors
 	usage.can_attach_pending_effect = attach["can_attach"]
 	usage.extra_paid_count = request.extra_payment.size()
 	usage.pending_choices = request.pending_choices
@@ -111,14 +113,21 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 	if distinct.size() != payment.size():
 		return {"error": "同じマナを複数の枠に使えません。"}
 
+	var requested: Array[int] = request.payment_colors
+	if not requested.is_empty() and requested.size() != cost.size():
+		return {"error": "コスト%d枠に対して%d個の払う色が指定されています。" % [cost.size(), requested.size()]}
+
 	var paid: Array[Mana] = []
+	var paid_colors: Array[int] = []
 	for i in cost.size():
 		var slot_mana: Mana = _find_available(active, payment[i])
 		if slot_mana == null:
 			return {"error": "使えるマナにID %d がありません。" % payment[i]}
-		if not satisfies(cost[i], slot_mana.color):
-			return {"error": "コストの%d枠目（%d）を%sのマナでは満たせません。" % [i + 1, cost[i], ManaColor.to_name(slot_mana.color)]}
+		var paid_color: int = _resolve_paid_color(cost[i], slot_mana, requested[i] if not requested.is_empty() else -1)
+		if paid_color < 0:
+			return {"error": "コストの%d枠目（%d）を%sのマナでは満たせません（払う色が合わないか、白の払う色が未指定です）。" % [i + 1, cost[i], ManaColor.to_name(slot_mana.color)]}
 		paid.append(slot_mana)
+		paid_colors.append(paid_color)
 
 	# 追加の支払い：追加を認めるカードだけ。どの色の実マナでもよく、印字の枠と同じマナは使えない。
 	if not request.extra_payment.is_empty():
@@ -132,7 +141,8 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 			if extra_mana == null:
 				return {"error": "使えるマナにID %d がありません。" % id}
 			paid.append(extra_mana)
-	return {"used": found, "paid": paid}
+			paid_colors.append(extra_mana.color)
+	return {"used": found, "paid": paid, "paid_colors": paid_colors}
 
 
 static func _find_available(combatant: Combatant, id: int) -> Mana:
@@ -153,6 +163,29 @@ static func _check_same_name_pending_effect(user: Combatant, used: Playable) -> 
 	if not effect.has_immediate_effect():
 		return {"error": "同名の待機効果（%s）が残っている間は使えません。" % effect.pending_effect_key()}
 	return {"can_attach": false}
+
+
+## このマナ1個で印字コストの1枠を払うときの、払う色の選択肢（赤・青・黄）。
+## 白以外は自分の色（枠に合わなければ空）、白は枠の色（任意枠なら赤・青・黄のどれでも）。
+static func payable_colors(slot: int, mana: Mana) -> Array[int]:
+	var result: Array[int] = []
+	if mana.color != ManaColor.WHITE:
+		if satisfies(slot, mana.color):
+			result.append(mana.color)
+		return result
+	for color in [ManaColor.RED, ManaColor.BLUE, ManaColor.YELLOW]:
+		if satisfies(slot, color):
+			result.append(color)
+	return result
+
+
+# 払う色を決める。requested は指定された色（なければ -1）。決まらない・枠に合わないなら -1。
+# 白以外は自分の色で払い、白は枠の色（任意枠は指定が要る）で払う。
+static func _resolve_paid_color(slot: int, mana: Mana, requested: int) -> int:
+	var options: Array[int] = payable_colors(slot, mana)
+	if requested >= 0:
+		return requested if options.has(requested) else -1
+	return options[0] if options.size() == 1 else -1
 
 
 ## この色の実マナ1個で、印字コストの1枠を満たせるか。
