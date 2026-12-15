@@ -28,7 +28,7 @@ class CombatantState:
 	var hand: Array[Playable] = []
 	var draw_count: int = 3
 	var max_pool_size: int = 2
-	## 使えるマナのうち、当ターン抽選分の色。
+	## 使えるマナのうち、当ターン抽選分の色（強化つきは BagToken のトークンで指定する）。
 	var available: Array[int] = []
 	## 使えるマナのうち、前の自ターンから持ち越した分の色。
 	var carried: Array[int] = []
@@ -61,15 +61,15 @@ class CombatantState:
 
 	func build(next_id: Array[int]) -> Combatant:
 		var available_mana: Array[Mana] = []
-		for color in carried:
-			available_mana.append(Mana.new(next_id[0], color, true))
+		for token in carried:
+			available_mana.append(Mana.new(next_id[0], BagToken.face(token), true, BagToken.enhancement(token)))
 			next_id[0] += 1
-		for color in available:
-			available_mana.append(Mana.new(next_id[0], color, false))
+		for token in available:
+			available_mana.append(Mana.new(next_id[0], BagToken.face(token), false, BagToken.enhancement(token)))
 			next_id[0] += 1
 		var pool_mana: Array[Mana] = []
-		for color in pool:
-			pool_mana.append(Mana.new(next_id[0], color, false))
+		for token in pool:
+			pool_mana.append(Mana.new(next_id[0], BagToken.face(token), false, BagToken.enhancement(token)))
 			next_id[0] += 1
 		var contents: Array[int] = []
 		contents.assign(bag_contents if bag_contents != null else bag_composition)

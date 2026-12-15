@@ -7,4 +7,8 @@ enum {
 	RETURN_PAID_RED,
 	## 剥奪：敵のマナプールのうち、破壊する1個。
 	DESTROY_ENEMY_POOL_MANA,
+	## 再編：袋から提示された候補のうち、通常色へ変える1個と、その色。
+	REORGANIZE_BAG_MANA,
+	## 調律：色を変える未使用の実マナ1個と、その色（特殊強化では、さらに引く色）。
+	RETUNE_MANA,
 }

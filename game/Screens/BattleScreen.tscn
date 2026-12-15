@@ -308,6 +308,25 @@ layout_mode = 2
 theme_type_variation = &"BattleMutedLabel"
 mouse_filter = 2
 
+[node name="SpecialBagRow" type="HBoxContainer" parent="BagPanel/BagColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SpecialBagOrbs" type="HBoxContainer" parent="BagPanel/BagColumn/SpecialBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="SpecialBagCountLabel" type="Label" parent="BagPanel/BagColumn/SpecialBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleMutedLabel"
+mouse_filter = 2
+
 [node name="HeroPanel" type="HBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 24.0

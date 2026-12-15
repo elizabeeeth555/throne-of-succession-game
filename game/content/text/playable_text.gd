@@ -88,6 +88,16 @@ static func describe(playable: Playable) -> String:
 		var oath := effect as GuardianOathEffect
 		var oath_text: String = "バリア%d。自ターン中、以後に別のカードを使うごとにバリア%d" % [oath.barrier, oath.per_play_barrier]
 		return oath_text + ("。自ターン終了時の現バリアの半分を通常ダメージ" if oath.converts_at_turn_end.get_value(upgraded) else "")
+	if effect is BombardEffect:
+		return "敵の現在の袋の、爆弾でない1個を爆弾にする（爆弾は2個まで）。爆弾は抽選枠を1つ消費して爆発し、%dダメージ（バリアが先に軽減）" % (BagToken.STRONG_BOMB_DAMAGE if upgraded else BagToken.BOMB_DAMAGE)
+	if effect is ReorganizeEffect:
+		return "自分の袋から%d個をランダムに提示。1個を選んで赤・青・黄の1色に変える（この戦闘の補充にも反映）" % (effect as ReorganizeEffect).candidate_count.get_value(upgraded)
+	if effect is TuneEffect:
+		var tune_text: String = "使わない未使用のマナ1個を別の色に変え、袋から1個を即時に引く"
+		return tune_text + ("。引く前に赤・青・黄・白から色を指定する" if (effect as TuneEffect).chooses_draw_color.get_value(upgraded) else "")
+	if effect is ThreeColorsEffect:
+		return "この自ターンに赤・青・黄をすべて払った後だけ使える。%dダメージ。自分の袋の通常色1個を白にする%s" % [
+			(effect as ThreeColorsEffect).damage.get_value(upgraded), "（この戦闘の補充でも白のまま）" if upgraded else "（次の補充で解除）"]
 	push_error("この効果の文は作れません。")
 	return ""
 

@@ -104,6 +104,22 @@ func test_initial_display_reflects_the_battle() -> void:
 	assert_false((_node(screen, "EnemyErrorBanner") as Control).visible)
 
 
+func test_the_special_bag_row_is_hidden_for_a_plain_bag_and_shows_white_bomb_and_enhancements() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var row := _node(screen, "SpecialBagRow") as Control
+	assert_false(row.visible)
+
+	var bag: ManaBag = screen._battle().hero.bag
+	assert_true(bag.replace_at(0, BagToken.whitened(bag.tokens()[0])))
+	assert_true(bag.replace_at(1, BagToken.bombed(bag.tokens()[1], false)))
+	assert_true(bag.replace_at(2, BagToken.normal(BagToken.face(bag.tokens()[2]), ManaEnhancement.ATTACK)))
+	screen._render()
+
+	assert_true(row.visible)
+	assert_eq(_node(screen, "SpecialBagOrbs").get_child_count(), 2, "白と爆弾が1個ずつ")
+	assert_eq(_text(screen, "SpecialBagCountLabel"), "強化1")
+
+
 func test_enemy_playables_are_shown_with_one_part_each() -> void:
 	var screen := _make(EnemyCatalog.soot_blade_sentry)
 	var enemy_row := _node(screen, "EnemyPlayables")

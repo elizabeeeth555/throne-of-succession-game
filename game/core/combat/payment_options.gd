@@ -16,51 +16,58 @@ static func options_for(battle: Battle, playable: Variant) -> Array[PaymentOptio
 	var available: Array[Mana] = battle.active.available_mana
 	var cost: Array[int] = found.cost
 	var assignments: Array = []
-	_collect_assignments(available, cost, [], {}, assignments)
+	_collect_assignments(available, cost, [], [], {}, assignments)
 	var seen: Dictionary = {}
-	for assignment: Array in assignments:
-		var key: String = _equivalence_key(cost, assignment)
+	for entry: Dictionary in assignments:
+		var assignment: Array = entry["mana"]
+		var colors: Array[int] = []
+		colors.assign(entry["colors"])
+		var key: String = _equivalence_key(cost, assignment, colors)
 		if seen.has(key):
 			continue
 		seen[key] = true
 
 		# 使用済み・同名の待機効果・効果ごとの判定は、合法性の判定1か所に任せる（必要な選択は、支払いの後に選ぶので、まだなくてよい）。
 		# 合法でない並びは記録済みの鍵に残るが、同じ鍵の並びは種類が同じなので、合法性も同じになる。
-		# 個体ごとの性質（強化・白など）を持つマナを入れたら、ManaKind にその性質を足すまで、この除き方は誤る。
+		# 個体ごとの性質（面・強化・払う色）は ManaKind が持つので、同じ種類の並びは1つにまとまる。
 		var payment: Array[int] = []
 		var kinds: Array[ManaKind] = []
-		for mana: Mana in assignment:
+		for i in assignment.size():
+			var mana: Mana = assignment[i]
 			payment.append(mana.id)
-			kinds.append(ManaKind.of(mana))
-		if battle.can_play_before_choosing(PlayRequest.new(playable, payment)):
-			options.append(PaymentOption.new(kinds, payment))
+			kinds.append(ManaKind.of(mana).paying_as(colors[i]))
+		if battle.can_play_before_choosing(PlayRequest.new(playable, payment, null, [] as Array[int], {}, colors)):
+			options.append(PaymentOption.new(kinds, payment, colors))
 	return options
 
 
-# 各枠に、色の合う未使用の個体を割り当てる組み合わせを、使えるマナの並び順の深さ優先で集める。
-# 最終的な判定は合法性の判定で行う。
-static func _collect_assignments(available: Array[Mana], cost: Array[int], current: Array, taken: Dictionary, out: Array) -> void:
+# 各枠に、色の合う未使用の個体（白は払う色ごとに別の割り当て）を割り当てる組み合わせを、使えるマナの並び順の深さ優先で集める。
+# 1件は {mana: 枠ごとの個体, colors: 枠ごとに払う色}。最終的な判定は合法性の判定で行う。
+static func _collect_assignments(available: Array[Mana], cost: Array[int], current: Array, colors: Array, taken: Dictionary, out: Array) -> void:
 	var slot: int = current.size()
 	if slot == cost.size():
-		out.append(current.duplicate())
+		out.append({"mana": current.duplicate(), "colors": colors.duplicate()})
 		return
 	for i in available.size():
-		if taken.has(i) or not PlayLegality.satisfies(cost[slot], available[i].color):
+		if taken.has(i):
 			continue
-		taken[i] = true
-		current.append(available[i])
-		_collect_assignments(available, cost, current, taken, out)
-		current.pop_back()
-		taken.erase(i)
+		for paid_color in PlayLegality.payable_colors(cost[slot], available[i]):
+			taken[i] = true
+			current.append(available[i])
+			colors.append(paid_color)
+			_collect_assignments(available, cost, current, colors, taken, out)
+			colors.pop_back()
+			current.pop_back()
+			taken.erase(i)
 
 
 # 並びの同値を表す鍵：同じ種類の枠どうしを入れ替えても同じ支払いとみなす（枠の種類ごとに、払うマナの種類を並べ替えて連ねる）。
-static func _equivalence_key(cost: Array[int], assignment: Array) -> String:
+static func _equivalence_key(cost: Array[int], assignment: Array, colors: Array[int]) -> String:
 	var groups: Dictionary = {}
 	for i in cost.size():
 		if not groups.has(cost[i]):
 			groups[cost[i]] = []
-		groups[cost[i]].append(ManaKind.of(assignment[i]))
+		groups[cost[i]].append(ManaKind.of(assignment[i]).paying_as(colors[i]))
 	var slots: Array = groups.keys()
 	slots.sort()
 	var parts: PackedStringArray = []
@@ -69,6 +76,6 @@ static func _equivalence_key(cost: Array[int], assignment: Array) -> String:
 		kinds.sort_custom(func(a: ManaKind, b: ManaKind) -> bool: return a.compare_to(b) < 0)
 		var texts: PackedStringArray = []
 		for kind: ManaKind in kinds:
-			texts.append("%d/%s" % [kind.color, kind.is_carried])
+			texts.append("%d/%s/%d/%d" % [kind.color, kind.is_carried, kind.enhancement, kind.paid_as])
 		parts.append("%d:%s" % [slot, ",".join(texts)])
 	return "|".join(parts)

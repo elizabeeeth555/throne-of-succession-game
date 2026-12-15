@@ -206,6 +206,15 @@ func start_turn(drawn: Array[Mana], kept_barrier: int = 0) -> void:
 	_available_mana.append_array(drawn)
 
 
+## 使えるマナのうち、この個体（同じ参照・同じ値）を別のマナに置き換える（調律。並びは保つ）。なければエラーにして何もしない。
+func replace_available_mana(old_mana: Mana, new_mana: Mana) -> void:
+	for i in _available_mana.size():
+		if _available_mana[i].equals(old_mana):
+			_available_mana[i] = new_mana
+			return
+	push_error("置き換えるマナが使えるマナにありません。")
+
+
 ## 自ターン中に効果で追加で引いたマナを、当ターン抽選分として使えるマナに加える。
 func add_drawn_mana(mana: Mana) -> void:
 	_available_mana.append(mana)
@@ -299,14 +308,14 @@ func end_turn(saved: Array[Mana]) -> void:
 
 
 ## 支払いを確定する。マナを使えるマナから除き、使ったものを使用済みにして履歴に記録する。
-func pay(used: Playable, paid: Array[Mana]) -> void:
+func pay(used: Playable, paid: Array[Mana], paid_colors: Array[int] = []) -> void:
 	for mana in paid:
 		for i in _available_mana.size():
 			if _available_mana[i].equals(mana):
 				_available_mana.remove_at(i)
 				break
 	_used[used.key] = true
-	turn_record.add_play(used, paid)
+	turn_record.add_play(used, paid, paid_colors)
 
 
 ## 計算済みのダメージの結果（DamageResolver）を反映する。今のバリア・HPを超えて削ることはできない（エラーにして何もしない）。

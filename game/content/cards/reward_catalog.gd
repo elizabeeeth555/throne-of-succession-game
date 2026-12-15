@@ -6,7 +6,7 @@ extends RefCounted
 ## 通常カードのうち、候補にしない初期専用の3種。
 static var _initial_only: Array[String] = [CardCatalog.basic_attack.id, CardCatalog.basic_defense.id, CardCatalog.basic_support.id]
 ## レアカード（カタログの定義順）。
-static var _rares: Array[String] = [CardCatalog.tenjin.id, CardCatalog.warfire.id, CardCatalog.mirror_realm.id, CardCatalog.guardian_oath.id]
+static var _rares: Array[String] = [CardCatalog.tenjin.id, CardCatalog.warfire.id, CardCatalog.mirror_realm.id, CardCatalog.guardian_oath.id, CardCatalog.tune.id, CardCatalog.three_colors.id]
 
 static var _pool: RewardPool = null
 

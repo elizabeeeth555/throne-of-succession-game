@@ -16,6 +16,13 @@ var _is_empty: bool = false
 var _is_any_slot: bool = false
 var _is_next: bool = false
 var _is_undetermined: bool = false
+## 特殊マナの見た目：白（輝き）・爆弾（暗色＋導火線。強い爆弾は赤い輪）・強化（ManaEnhancement。攻撃は剣、防御は盾の印）。
+var _is_white: bool = false
+var _is_bomb: bool = false
+var _is_strong_bomb: bool = false
+var _enhancement: int = ManaEnhancement.NONE
+## 白マナを払う色として示すときの色（ManaColor。-1なら示さない）。
+var _paid_as: int = -1
 
 
 func _init() -> void:
@@ -85,9 +92,9 @@ static func for_used(mana: Mana, diameter: float) -> ManaOrb:
 
 
 ## 敵の公開順列の玉。
-static func for_upcoming(color: int, diameter: float, is_next: bool) -> ManaOrb:
+static func for_upcoming(token: int, diameter: float, is_next: bool) -> ManaOrb:
 	var orb := ManaOrb.create()
-	orb.show_upcoming(color, diameter, is_next)
+	orb.show_upcoming(token, diameter, is_next)
 	return orb
 
 
@@ -108,11 +115,16 @@ static func empty_slot(diameter: float, carried_frame: bool) -> ManaOrb:
 ## 実マナの玉にする。持ち越し分は角型枠を付ける。
 func show_mana(mana: Mana, diameter: float, selected: bool = false) -> void:
 	_set_look(Palette.of_color(mana.color), diameter, mana.is_carried, selected)
+	_set_special(mana.color, mana.enhancement)
 
 
 ## 実マナの種類の玉にする（支払いの選択肢）。
+## 白は、払う色を小さな丸で添える。
 func show_kind(kind: ManaKind, diameter: float, selected: bool) -> void:
 	_set_look(Palette.of_color(kind.color), diameter, kind.is_carried, selected)
+	_set_special(kind.color, kind.enhancement)
+	if kind.color == ManaColor.WHITE:
+		_paid_as = kind.paid_as
 
 
 ## 印字コストの枠の玉にする。任意枠は灰色に星。
@@ -127,20 +139,31 @@ func show_bag(color: int, diameter: float, drawn: bool) -> void:
 	_is_ghost = drawn
 
 
+## 袋の個体1個（トークン）の玉にする（白・爆弾・強化つきも見分けられる）。
+func show_token(token: int, diameter: float) -> void:
+	_set_look(Palette.of_color(BagToken.face(token)), diameter)
+	_set_special(BagToken.face(token), BagToken.enhancement(token), BagToken.is_strong_bomb(token))
+	tooltip_text = GameText.token(token)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+
+
 ## 使用済みの実マナの玉にする。中抜きで、持ち越し分なら角型枠を残す。
 ## 見た目は袋の引き済みと同じ中抜きだが意味が違うので、指したときの表示名は「使用済み」にする。
 func show_used(mana: Mana, diameter: float) -> void:
 	_set_look(Palette.of_color(mana.color), diameter, mana.is_carried)
+	_set_special(mana.color, mana.enhancement)
 	_is_ghost = true
 	tooltip_text = "使用済み"
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 ## 敵の公開順列の玉にする。生成済みなので減光せず、次回の抽選で引く個体（is_next）だけ金枠で強調する。
-func show_upcoming(color: int, diameter: float, is_next: bool) -> void:
-	_set_look(Palette.of_color(color), diameter, false, is_next)
+## token は袋の個体（白・爆弾・強化つきも見分けられる）。
+func show_upcoming(token: int, diameter: float, is_next: bool) -> void:
+	_set_look(Palette.of_color(BagToken.face(token)), diameter, false, is_next)
+	_set_special(BagToken.face(token), BagToken.enhancement(token), BagToken.is_strong_bomb(token))
 	_is_next = is_next
-	tooltip_text = "次回の抽選で引く" if is_next else "抽選順"
+	tooltip_text = "%s（%s）" % [GameText.token(token), "次回の抽選で引く" if is_next else "抽選順"]
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -171,11 +194,24 @@ func _set_look(fill: Color, diameter: float, carried: bool = false, selected: bo
 	_is_any_slot = false
 	_is_next = false
 	_is_undetermined = false
+	_is_white = false
+	_is_bomb = false
+	_is_strong_bomb = false
+	_enhancement = ManaEnhancement.NONE
+	_paid_as = -1
 	tooltip_text = ""
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var size_value: float = diameter + (_FRAME_PADDING * 2 if carried else 0.0) + (4.0 if selected else 0.0)
 	custom_minimum_size = Vector2(size_value, size_value)
 	queue_redraw()
+
+
+## 面（白・爆弾）と強化の見た目を決める。_set_look の後に呼ぶ。
+func _set_special(face: int, enhancement: int, strong: bool = false) -> void:
+	_is_white = face == ManaColor.WHITE
+	_is_bomb = face == ManaColor.BOMB
+	_is_strong_bomb = strong
+	_enhancement = enhancement
 
 
 func _draw() -> void:
@@ -203,6 +239,26 @@ func _draw() -> void:
 	if _is_any_slot:
 		_draw_star(center, radius * 0.6, Color("#e5e5e5"))
 
+	if _is_white and not _is_ghost and not _is_empty and not _is_undetermined:
+		# 白は輝き（外側の淡い金の輪と、中心の十字の光）で見分ける。
+		draw_arc(center, radius + 1.0, 0, TAU, 40, Color("#f2dc9a"), 2.0, true)
+		var shine: float = radius * 0.55
+		draw_line(center - Vector2(shine, 0), center + Vector2(shine, 0), Color(1, 1, 1, 0.9), 1.5, true)
+		draw_line(center - Vector2(0, shine), center + Vector2(0, shine), Color(1, 1, 1, 0.9), 1.5, true)
+		if _paid_as >= 0:
+			draw_circle(center + Vector2(radius * 0.7, -radius * 0.7), maxf(radius * 0.38, 4.0), Palette.of_color(_paid_as))
+			draw_arc(center + Vector2(radius * 0.7, -radius * 0.7), maxf(radius * 0.38, 4.0), 0, TAU, 16, Color("#1b2430"), 1.0, true)
+	elif _is_bomb and not _is_ghost:
+		# 爆弾は暗色の玉に導火線と火花。強い爆弾（爆撃＋）は赤い輪を足す。
+		var top: Vector2 = center + Vector2(radius * 0.35, -radius * 0.85)
+		draw_line(center + Vector2(radius * 0.2, -radius * 0.6), top, Color("#c9b88a"), 1.5, true)
+		draw_circle(top, maxf(radius * 0.22, 2.0), Color("#f0883e"))
+		if _is_strong_bomb:
+			draw_arc(center, radius - 1.0, 0, TAU, 32, Color("#e05a4c"), 2.0, true)
+
+	if _enhancement != ManaEnhancement.NONE and not _is_ghost and not _is_empty:
+		_draw_enhancement_badge(center, radius)
+
 	if _is_selected:
 		draw_arc(center, radius + 2.5, 0, TAU, 40, Palette.GOLD_LIGHT, 2.0, true)
 		# チェックは右下の外側に置き、色・持越の識別を隠さない。
@@ -211,6 +267,23 @@ func _draw() -> void:
 		var check: Vector2 = center + Vector2(radius * 0.75, radius * 0.75)
 		draw_circle(check, 6.0, Color("#e6ce91"))
 		draw_polyline(PackedVector2Array([check + Vector2(-3, 0), check + Vector2(-1, 2.5), check + Vector2(3, -2.5)]), Color("#1b2430"), 1.6, true)
+
+
+# 強化の印：左下の小さな暗い丸に、攻撃強化は剣、防御強化は盾。元の色・持越の識別を隠さない大きさにする。
+func _draw_enhancement_badge(center: Vector2, radius: float) -> void:
+	var badge_radius: float = maxf(radius * 0.45, 5.0)
+	var badge: Vector2 = center + Vector2(-radius * 0.75, radius * 0.75)
+	draw_circle(badge, badge_radius, Color("#1b2430"))
+	draw_arc(badge, badge_radius, 0, TAU, 20, Color("#e6ce91"), 1.0, true)
+	var unit: float = badge_radius * 0.6
+	if _enhancement == ManaEnhancement.ATTACK:
+		draw_line(badge + Vector2(-unit * 0.8, unit * 0.8), badge + Vector2(unit * 0.8, -unit * 0.8), Color("#f1e6c6"), 1.6, true)
+		draw_line(badge + Vector2(-unit * 0.6, -unit * 0.1), badge + Vector2(unit * 0.1, unit * 0.6), Color("#f1e6c6"), 1.4, true)
+	else:
+		var shield := PackedVector2Array([
+			badge + Vector2(-unit * 0.8, -unit * 0.8), badge + Vector2(unit * 0.8, -unit * 0.8),
+			badge + Vector2(unit * 0.8, unit * 0.1), badge + Vector2(0, unit), badge + Vector2(-unit * 0.8, unit * 0.1)])
+		draw_colored_polygon(shield, Color("#f1e6c6"))
 
 
 func _draw_star(center: Vector2, star_size: float, color: Color) -> void:

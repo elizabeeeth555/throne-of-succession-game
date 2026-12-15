@@ -15,6 +15,8 @@ var turn: int = 1
 var log: Array[BattleLogEntry] = []
 
 var _strategy: EnemyStrategy
+# ログへ写し終えた、戦闘の特殊マナの記録（Battle.mana_events）の件数。
+var _logged_mana_events: int = 0
 
 
 ## 戦闘を開始し、英雄の1ターン目の開始を記録する。条件が不正なら push_error して null を返す。
@@ -30,6 +32,7 @@ static func create(hero: CombatantSetup, enemy: CombatantSetup, strategy: EnemyS
 	if session.battle == null:
 		return null
 	session._add_turn_started()
+	session._add_mana_events()
 	return session
 
 
@@ -78,7 +81,8 @@ func _is_hero_turn() -> bool:
 
 
 func _add_played(side: int, record: PlayRecord, before: Snapshot) -> void:
-	log.append(PlayedEntry.new(side, record.used, record.paid, record.body_damage))
+	log.append(PlayedEntry.new(side, record.used, record.paid, record.body_damage, record.paid_colors))
+	_add_mana_events()
 	for trait_instance in record.triggered:
 		log.append(TraitTriggeredEntry.new(side, trait_instance))
 	_add_state_changes(before)
@@ -92,7 +96,17 @@ func _add_turn_ended(side: int, before: Snapshot) -> void:
 		if battle.active_side == Side.HERO:
 			turn += 1
 		_add_turn_started()
+	# 次の自ターン開始の抽選で爆発した爆弾などは、ターン開始の記録の後に続ける。
+	_add_mana_events()
 	_add_state_changes(before)
+
+
+# 戦闘が記録した特殊マナの出来事のうち、まだログに写していないものを写す。
+func _add_mana_events() -> void:
+	var events: Array[ManaEvent] = battle.mana_events
+	while _logged_mana_events < events.size():
+		log.append(ManaEventEntry.new(events[_logged_mana_events]))
+		_logged_mana_events += 1
 
 
 func _add_turn_started() -> void:

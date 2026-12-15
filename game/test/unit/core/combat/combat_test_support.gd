@@ -118,12 +118,13 @@ static func play_scripted(battle: Battle, card: CardInstance) -> PlayOutcome:
 
 
 ## 手番の陣営の使えるマナから、指定色の未使用個体を前から順に選ぶ。
+## 強化つきのトークン（BagToken。強化のない色の値より大きい）を渡すと、その色・強化に合うものを選ぶ。
 static func ids(battle: Battle, colors: Array) -> Array[int]:
 	var remaining: Array[Mana] = battle.active.available_mana.duplicate()
 	var result: Array[int] = []
 	for color in colors:
 		for i in remaining.size():
-			if remaining[i].color == color:
+			if remaining[i].color == BagToken.face(color) and (color < 8 or remaining[i].enhancement == BagToken.enhancement(color)):
 				result.append(remaining[i].id)
 				remaining.remove_at(i)
 				break

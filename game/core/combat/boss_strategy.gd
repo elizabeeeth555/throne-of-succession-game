@@ -123,7 +123,7 @@ class Search:
 			for option in PaymentOptions.options_for(state, playable.key):
 				if _transitions >= _max_transitions:
 					return
-				var request := PlayRequest.new(playable.key, option.payment)
+				var request := PlayRequest.new(playable.key, option.payment, null, [] as Array[int], {}, option.paid_colors)
 				var next: Battle = state.fork(DeterministicRandom.from_seed(BossStrategy._SIMULATION_SEED))
 				next.play(request)
 				_transitions += 1

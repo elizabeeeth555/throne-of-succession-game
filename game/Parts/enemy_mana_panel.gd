@@ -66,8 +66,8 @@ static func _sequence_orbs(enemy: Combatant) -> Array:
 		var orbs: Array[Callable] = []
 		for i in range(sequence_row * per_row, (sequence_row + 1) * per_row):
 			if i < sequence.size():
-				var color: int = sequence[i]
-				orbs.append(func(orb: ManaOrb) -> void: orb.show_upcoming(color, _SEQUENCE_ORB_DIAMETER, i < next_count))
+				var token: int = sequence[i]
+				orbs.append(func(orb: ManaOrb) -> void: orb.show_upcoming(token, _SEQUENCE_ORB_DIAMETER, i < next_count))
 			else:
 				orbs.append(func(orb: ManaOrb) -> void: orb.show_undetermined(_SEQUENCE_ORB_DIAMETER, i < next_count))
 

@@ -88,8 +88,36 @@ static func color(value: int) -> String:
 			return "青"
 		ManaColor.YELLOW:
 			return "黄"
+		ManaColor.WHITE:
+			return "白"
+		ManaColor.BOMB:
+			return "爆弾"
 	push_error("マナの色が不正です：%d" % value)
 	return ""
+
+
+## マナの強化（例：「攻撃強化」。強化なしは空文字）。
+static func enhancement(value: int) -> String:
+	match value:
+		ManaEnhancement.NONE:
+			return ""
+		ManaEnhancement.ATTACK:
+			return "攻撃強化"
+		ManaEnhancement.DEFENSE:
+			return "防御強化"
+	push_error("マナの強化が不正です：%d" % value)
+	return ""
+
+
+## 袋の個体1個（トークン）の表示名（例：「赤」「白（元：赤）」「爆弾」「青・攻撃強化」）。
+static func token(value: int) -> String:
+	var text: String = color(BagToken.face(value))
+	if not BagToken.is_normal(value) and not BagToken.is_bomb(value):
+		text = "%s（元：%s）" % [text, color(BagToken.origin_color(value))]
+	elif BagToken.is_strong_bomb(value):
+		text = "強い爆弾"
+	var enhanced: String = enhancement(BagToken.enhancement(value))
+	return text if enhanced == "" else "%s・%s" % [text, enhanced]
 
 
 static func slot(value: int) -> String:
@@ -107,8 +135,15 @@ static func slot(value: int) -> String:
 
 
 ## マナの種類（例：「赤」「赤（持越）」）。
+## 白は「白→赤」のように、払う色を添える。強化は「・攻撃強化」を添える。
 static func mana_kind(kind: ManaKind) -> String:
-	return "%s（持越）" % color(kind.color) if kind.is_carried else color(kind.color)
+	var text: String = color(kind.color)
+	if kind.color == ManaColor.WHITE and kind.paid_as != ManaColor.WHITE:
+		text = "%s→%s" % [text, color(kind.paid_as)]
+	var enhanced: String = enhancement(kind.enhancement)
+	if enhanced != "":
+		text = "%s・%s" % [text, enhanced]
+	return "%s（持越）" % text if kind.is_carried else text
 
 
 ## マナ1個（例：「赤」「赤（持越）」）。
@@ -118,7 +153,8 @@ static func mana(value: Mana) -> String:
 
 ## マナ1個とID（開発用の表示。例：「赤#3」「赤#3持」）。
 static func mana_with_id(value: Mana) -> String:
-	return "%s#%d%s" % [color(value.color), value.id, "持" if value.is_carried else ""]
+	var mark: String = "" if value.enhancement == ManaEnhancement.NONE else ("攻" if value.enhancement == ManaEnhancement.ATTACK else "防")
+	return "%s#%d%s%s" % [color(value.color), value.id, "持" if value.is_carried else "", mark]
 
 
 ## マナの並び（例：「赤・青」）。空なら「なし」。
@@ -152,5 +188,25 @@ static func choice_prompt(kind: int) -> String:
 			return "点火：返却する赤を選ぶ"
 		ChoicePromptKind.DESTROY_ENEMY_POOL_MANA:
 			return "剥奪：破壊する敵のマナを選ぶ"
+		ChoicePromptKind.REORGANIZE_BAG_MANA:
+			return "再編：袋から提示された個体を1個選ぶ"
+		ChoicePromptKind.RETUNE_MANA:
+			return "調律：色を変える未使用のマナを選ぶ"
 	push_error("選択の種類が不正です：%d" % kind)
 	return ""
+
+
+## 色も選ぶ選択の、変える色の見出し。
+static func choice_prompt_color(kind: int) -> String:
+	match kind:
+		ChoicePromptKind.REORGANIZE_BAG_MANA:
+			return "再編：変える色を選ぶ（通常色は別の色へ）"
+		ChoicePromptKind.RETUNE_MANA:
+			return "調律：変える色を選ぶ"
+	push_error("選択の種類が不正です：%d" % kind)
+	return ""
+
+
+## 調律の特殊強化で、引く色の見出し。
+static func choice_prompt_draw_color() -> String:
+	return "調律＋：追加で引く色を選ぶ（袋にある色だけ）"

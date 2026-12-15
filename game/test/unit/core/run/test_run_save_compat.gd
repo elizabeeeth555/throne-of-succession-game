@@ -1,7 +1,7 @@
 extends GutTest
 ## 保存例（game/test/fixtures/run_save/）を、同じ状態として読め、同じ内容で書き戻せること。
-## 保存形式は版2（#58：次に獲得するカードの個体ID nextCardId を追加）。版1の保存データは続きから再開できない（VERSION_MISMATCH）ことも確かめる。
-## 保存例は、もとはC#版の RunSave.Write で次の状態から作り（敵・カードのIDはゲームの中身のもの）、版2への変更で nextCardId（6）を加えた：
+## 保存形式は版3（#89：恒久袋のマナ1個ごとの強化 enhancement を追加。版2は #58 の nextCardId）。版1・版2の保存データは続きから再開できない（VERSION_MISMATCH）ことも確かめる。
+## 保存例は、もとはC#版の RunSave.Write で次の状態から作り（敵・カードのIDはゲームの中身のもの）、版2への変更で nextCardId（6）を、版3への変更で恒久袋の各マナに enhancement（"None"）を加えた：
 ##   initial_technique … 技・種7・ラン開始直後・プレイ時間83.5秒
 ##   battle_phase      … 力・種11・4マス目の戦闘の開始前（01勝利後にHPを6失った）
 ##   map_phase_guard   … 護・種3・6マス進んだマップ復帰時
@@ -131,7 +131,7 @@ func test_the_save_has_the_format_name_and_version() -> void:
 	var tree: Dictionary = StrictJson.parse(_fixture("initial_technique"))["value"]
 
 	assert_eq(tree["format"], "throne-of-succession.run")
-	assert_eq(tree["version"], 2)
+	assert_eq(tree["version"], 3)
 	assert_eq(RunSave.FORMAT, tree["format"])
 	assert_eq(RunSave.VERSION, tree["version"])
 
@@ -152,3 +152,20 @@ func test_a_version_1_save_is_a_version_mismatch_and_is_not_resumed() -> void:
 
 	assert_eq(result.status, RunSaveStatus.VERSION_MISMATCH)
 	assert_null(result.run)
+
+
+func test_a_version_2_save_is_a_version_mismatch_and_is_not_resumed() -> void:
+	var result: RunSaveLoad = RunSave.read(_fixture("version2_initial_technique"), R.save_content())
+
+	assert_eq(result.status, RunSaveStatus.VERSION_MISMATCH)
+	assert_null(result.run)
+
+
+func test_the_fixture_with_enhanced_mana_is_read_with_the_enhancements_and_written_back_the_same() -> void:
+	var original: Variant = StrictJson.parse(_fixture("enhanced_bag"))["value"]
+	var run: RunState = _load("enhanced_bag")
+
+	assert_eq(run.bag.map(func(m: PermanentMana) -> int: return m.enhancement), [
+		ManaEnhancement.ATTACK, ManaEnhancement.NONE, ManaEnhancement.NONE, ManaEnhancement.NONE, ManaEnhancement.DEFENSE,
+		ManaEnhancement.NONE, ManaEnhancement.NONE, ManaEnhancement.NONE, ManaEnhancement.NONE])
+	assert_eq(_normalized(StrictJson.parse(RunSave.write(run))["value"]), _normalized(original))

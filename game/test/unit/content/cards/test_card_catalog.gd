@@ -1,5 +1,5 @@
 extends GutTest
-## 実装済みの24種（通常20種・レア4種。数値だけの7種と、効果のある17種）の定義と、戦闘での本体解決まで。
+## 実装済みの28種（通常22種・レア6種。数値だけの7種と、効果のある21種）の定義と、戦闘での本体解決まで。
 
 const S = preload("res://test/unit/core/combat/combat_test_support.gd")
 const Builder = preload("res://test/unit/core/combat/battle_state_builder.gd")
@@ -38,6 +38,11 @@ var _effect_card_table: Array = [
 	["warfire", "戦火", CardKind.SUPPORT, CardStyle.POWER, [CostSlot.YELLOW]],
 	["mirror_realm", "鏡界", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE, CostSlot.BLUE]],
 	["guardian_oath", "守護の誓い", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE]],
+	# M4-CARD-001 の爆撃・再編（通常22種がそろう）と、M4-CARD-002 の調律・三原色（レア6種がそろう）。
+	["bombard", "爆撃", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW, CostSlot.RED]],
+	["reorganize", "再編", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW]],
+	["tune", "調律", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW]],
+	["three_colors", "三原色", CardKind.ATTACK, CardStyle.TECHNIQUE, [CostSlot.YELLOW]],
 ]
 
 

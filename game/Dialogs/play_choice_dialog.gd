@@ -14,10 +14,10 @@ var _on_use: Callable = Callable()
 var _on_cancel: Callable = Callable()
 ## 追加で支払うマナのID（選んだ順）。
 var _extra_ids: Array[int] = []
-## 選択の種類（ChoicePromptKind）→ 選んだマナのID。
+## 選択の種類（ChoicePromptKind）→ 選んだマナのID。色も選ぶ選択（再編・調律）は、選んだ途中までの {"mana", "color", "draw"} の辞書。
 var _picks: Dictionary = {}
 var _prompts: Array[ChoicePrompt] = []
-## 「選択の種類 → 選択の部品」の対応。
+## 「部品のID → 選択の部品」の対応。IDは選択の種類の文字列、色を選ぶ部品は「c」、調律の引く色を選ぶ部品は「d」を頭に付ける。
 var _prompt_sections: Dictionary = {}
 var _resolved: bool = false
 
@@ -63,10 +63,18 @@ func _request_with_extra() -> PlayRequest:
 func _complete_request() -> PlayRequest:
 	var request := _request_with_extra()
 	for prompt in _prompts:
-		if not _picks.has(prompt.kind):
+		if not _picks.has(prompt.kind) or not _is_pick_complete(prompt):
 			return null
 		prompt.apply_to(request, _picks[prompt.kind])
 	return request
+
+
+## この選択を選び終えているか。単純な選択はマナを選んでいれば、色も選ぶ選択はマナ・色（と引く色）がそろっていれば。
+func _is_pick_complete(prompt: ChoicePrompt) -> bool:
+	if not prompt.chooses_color:
+		return true
+	var pick: Dictionary = _picks[prompt.kind]
+	return pick.has("mana") and pick.has("color") and (prompt.draw_colors.is_empty() or pick.has("draw"))
 
 
 func _refresh() -> void:
@@ -82,11 +90,34 @@ func _refresh() -> void:
 func _refresh_picks() -> void:
 	var valid: Dictionary = {}
 	for prompt in _prompts:
-		if _picks.has(prompt.kind) and prompt.accepts(_picks[prompt.kind]):
+		if prompt.chooses_color:
+			valid[prompt.kind] = _refreshed_color_pick(prompt)
+		elif _picks.has(prompt.kind) and prompt.accepts(_picks[prompt.kind]):
 			valid[prompt.kind] = _picks[prompt.kind]
 		elif prompt.options.size() == 1:
 			valid[prompt.kind] = prompt.options[0].id
 	_picks = valid
+
+
+## 色も選ぶ選択の、選びかけの値から、まだ有効な部分だけを残す（マナが変われば色は選び直し）。
+func _refreshed_color_pick(prompt: ChoicePrompt) -> Dictionary:
+	var old: Dictionary = _picks.get(prompt.kind, {})
+	var pick: Dictionary = {}
+	if old.has("mana") and prompt.find_option(old["mana"]) != null:
+		pick["mana"] = old["mana"]
+	elif prompt.options.size() == 1:
+		pick["mana"] = prompt.options[0].id
+	if pick.has("mana"):
+		var colors: Array[int] = ChoicePrompt.colors_for(prompt.find_option(pick["mana"]))
+		if old.has("color") and colors.has(old["color"]):
+			pick["color"] = old["color"]
+		elif colors.size() == 1:
+			pick["color"] = colors[0]
+	if old.has("draw") and prompt.draw_colors.has(old["draw"]):
+		pick["draw"] = old["draw"]
+	elif prompt.draw_colors.size() == 1:
+		pick["draw"] = prompt.draw_colors[0]
+	return pick
 
 
 ## 追加の支払いに選べるマナは、印字コストの支払いに使わない使えるマナ。
@@ -105,17 +136,59 @@ func _render_prompts() -> void:
 	var ids: Array[String] = []
 	for prompt in _prompts:
 		ids.append(str(prompt.kind))
+		if prompt.chooses_color:
+			ids.append("c%d" % prompt.kind)
+			if not prompt.draw_colors.is_empty():
+				ids.append("d%d" % prompt.kind)
 	PartSync.sync(_prompt_container, _prompt_sections, ids, _create_prompt_section)
 	for prompt in _prompts:
 		var selected: Array[int] = []
-		if _picks.has(prompt.kind):
-			selected.append(_picks[prompt.kind])
-		(_prompt_sections[str(prompt.kind)] as ManaChoiceSection).show_options(GameText.choice_prompt(prompt.kind), prompt.options, selected)
+		if not prompt.chooses_color:
+			if _picks.has(prompt.kind):
+				selected.append(_picks[prompt.kind])
+			(_prompt_sections[str(prompt.kind)] as ManaChoiceSection).show_options(GameText.choice_prompt(prompt.kind), prompt.options, selected)
+			continue
+		_render_color_prompt(prompt)
+
+
+## 色も選ぶ選択：マナの部品、選んだマナを変えられる色の部品（マナを選ぶまでは隠す）、調律の特殊強化なら引く色の部品。
+## 色の選択肢は、色（面）をIDにした仮のマナで表す（玉の表示を使い回す）。
+func _render_color_prompt(prompt: ChoicePrompt) -> void:
+	var pick: Dictionary = _picks[prompt.kind]
+	var mana_selected: Array[int] = []
+	if pick.has("mana"):
+		mana_selected.append(pick["mana"])
+	(_prompt_sections[str(prompt.kind)] as ManaChoiceSection).show_options(GameText.choice_prompt(prompt.kind), prompt.options, mana_selected)
+
+	var color_section := _prompt_sections["c%d" % prompt.kind] as ManaChoiceSection
+	var color_options: Array[Mana] = []
+	var color_selected: Array[int] = []
+	if pick.has("mana"):
+		for color in ChoicePrompt.colors_for(prompt.find_option(pick["mana"])):
+			color_options.append(Mana.new(color, color))
+	if pick.has("color"):
+		color_selected.append(pick["color"])
+	color_section.visible = pick.has("mana")
+	color_section.show_options(GameText.choice_prompt_color(prompt.kind), color_options, color_selected)
+
+	if not prompt.draw_colors.is_empty():
+		var draw_options: Array[Mana] = []
+		for face in prompt.draw_colors:
+			draw_options.append(Mana.new(face, face))
+		var draw_selected: Array[int] = []
+		if pick.has("draw"):
+			draw_selected.append(pick["draw"])
+		(_prompt_sections["d%d" % prompt.kind] as ManaChoiceSection).show_options(GameText.choice_prompt_draw_color(), draw_options, draw_selected)
 
 
 func _create_prompt_section(id: String) -> Node:
 	var section := (load("res://Parts/ManaChoiceSection.tscn") as PackedScene).instantiate() as ManaChoiceSection
-	section.option_pressed.connect(_on_prompt_pressed.bind(int(id)))
+	if id.begins_with("c"):
+		section.option_pressed.connect(_on_color_pressed.bind(int(id.substr(1))))
+	elif id.begins_with("d"):
+		section.option_pressed.connect(_on_draw_color_pressed.bind(int(id.substr(1))))
+	else:
+		section.option_pressed.connect(_on_prompt_pressed.bind(int(id)))
 	return section
 
 
@@ -134,7 +207,26 @@ func _on_prompt_pressed(mana_id: int, kind: int) -> void:
 	if _resolved:
 		return
 
-	_picks[kind] = mana_id
+	if _picks.get(kind) is Dictionary:
+		(_picks[kind] as Dictionary)["mana"] = mana_id
+	else:
+		_picks[kind] = mana_id
+	_refresh()
+
+
+func _on_color_pressed(color: int, kind: int) -> void:
+	if _resolved:
+		return
+
+	(_picks[kind] as Dictionary)["color"] = color
+	_refresh()
+
+
+func _on_draw_color_pressed(face: int, kind: int) -> void:
+	if _resolved:
+		return
+
+	(_picks[kind] as Dictionary)["draw"] = face
 	_refresh()
 
 

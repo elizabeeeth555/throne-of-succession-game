@@ -86,3 +86,33 @@ func deal_follow_up_damage(amount: int) -> DamageResult:
 	if context == null or not _try_begin_operation():
 		return DamageResult.new()
 	return _battle.apply_damage(Side.other(_usage.user_side), amount, context, null)
+
+
+## 相手の現在の袋の、爆弾でない1個を一様ランダムに爆弾へ置き換える（爆撃。strong は爆撃＋の強い爆弾）。置き換えたら true。
+## 置き換えられない（対象がない・同時保有上限）か、既に勝敗が決まっていれば false。
+func place_bomb_in_opponent_bag(strong: bool) -> bool:
+	if not _try_begin_operation():
+		return false
+	return _battle.place_bomb(Side.other(_usage.user_side), strong)
+
+
+## 自分の現在の袋の、通常色1個を一様ランダムに白へ置き換える（三原色）。persist なら、この戦闘の補充にも維持する。
+## 通常色がなく省略したか、既に勝敗が決まっていれば false。
+func whiten_own_bag(persist: bool) -> bool:
+	if not _try_begin_operation():
+		return false
+	return _battle.whiten_random(_usage.user_side, persist)
+
+
+## 自分の現在の袋の、この位置の個体を指定の通常色へ変える（再編）。補充用構成・予約袋の対応する個体も更新する。変えたら true。
+func reorganize_own_bag(index: int, color: int) -> bool:
+	if not _try_begin_operation():
+		return false
+	return _battle.reorganize(_usage.user_side, index, color)
+
+
+## 自分の使えるマナのこのIDの1個を、指定の色へ変える（調律）。変えたら true。
+func retune_own_mana(mana_id: int, color: int) -> bool:
+	if not _try_begin_operation():
+		return false
+	return _battle.retune(_usage.user_side, mana_id, color)

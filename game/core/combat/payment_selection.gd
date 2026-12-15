@@ -98,7 +98,7 @@ func to_request() -> PlayRequest:
 	# 支払いは種類の並びで1つにまとめてあるので、全部の枠がそろう支払いは1つだけ。
 	for option in _options:
 		if _matches(option, _selected):
-			return PlayRequest.new(playable, option.payment)
+			return PlayRequest.new(playable, option.payment, null, [] as Array[int], {}, option.paid_colors)
 	push_error("選んだ種類に合う支払いがありません。")
 	return null
 

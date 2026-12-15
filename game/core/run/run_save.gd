@@ -13,11 +13,12 @@ extends RefCounted
 ## 古い版からの移行は行わない。
 ##
 ## 版2（カード獲得・報酬 #58）：次に獲得するカードの個体ID（nextCardId）を加えた。獲得で増えるデッキ・控えのカードと所持金は、これまでの項目で保存される。
+## 版3（特殊マナ #89）：恒久袋のマナ1個ごとに強化（enhancement："None"・"Attack"・"Defense"）を加えた。戦闘中の爆弾・白・袋改変は戦闘限りで保存しない。
 
 ## 形式名。この形式のファイルかを見分ける。
 const FORMAT: String = "throne-of-succession.run"
 ## 形式の版。保存する値の構成・意味を変えたら上げる。
-const VERSION: int = 2
+const VERSION: int = 3
 
 
 ## 今の段階で保存データをどうするか（RunSaveAction）。保存地点はラン開始直後・戦闘開始前・マップ復帰時で、
@@ -57,7 +58,7 @@ static func write(run: RunState) -> String:
 		"deck": run.deck.map(_card_data),
 		"reserve": run.reserve.map(_card_data),
 		"nextCardId": run.next_card_id,
-		"bag": run.bag.map(func(m: PermanentMana) -> Dictionary: return {"id": m.id, "color": ManaColor.to_name(m.color)}),
+		"bag": run.bag.map(func(m: PermanentMana) -> Dictionary: return {"id": m.id, "color": ManaColor.to_name(m.color), "enhancement": ManaEnhancement.to_name(m.enhancement)}),
 		"inscription": {
 			"condition": run.inscription.condition,
 			"conditionColor": null if run.inscription.condition_color == null else ManaColor.to_name(run.inscription.condition_color),
@@ -121,8 +122,9 @@ static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> R
 
 	var bag: Array[PermanentMana] = []
 	for item in d.array(top["bag"], "bag"):
-		var mana_data: Dictionary = d.object(item, "bag の要素", ["id", "color"])
-		var mana := PermanentMana.new(d.int32(mana_data.get("id"), "bag.id"), d.enum_value(mana_data.get("color"), ManaColor.NAMES, "bag.color"))
+		var mana_data: Dictionary = d.object(item, "bag の要素", ["id", "color", "enhancement"])
+		var mana := PermanentMana.new(d.int32(mana_data.get("id"), "bag.id"), d.enum_value(mana_data.get("color"), ManaColor.NAMES, "bag.color"),
+			d.enum_value(mana_data.get("enhancement"), ManaEnhancement.NAMES, "bag.enhancement"))
 		bag.append(mana)
 
 	var inscription_data: Dictionary = d.object(top["inscription"], "inscription", ["condition", "conditionColor", "effect"])
@@ -190,7 +192,7 @@ static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> R
 		d.fail("定義にない刻印です。")
 		return null
 	for mana in bag:
-		if mana.color < 0:
+		if mana.color < 0 or mana.enhancement < 0:
 			d.fail("流派・段階・色のいずれかが正しくありません。")
 			return null
 

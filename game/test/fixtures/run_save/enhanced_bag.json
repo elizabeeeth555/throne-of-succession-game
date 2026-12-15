@@ -1,0 +1,271 @@
+{
+  "format": "throne-of-succession.run",
+  "version": 3,
+  "hero": {
+    "style": "Guard",
+    "name": "\u30C6\u30B9\u30C8\u306E\u82F1\u96C4",
+    "appearance": "test_portrait"
+  },
+  "hp": 40,
+  "gold": 0,
+  "deck": [
+    {
+      "id": 1,
+      "card": "basic_attack",
+      "upgraded": false
+    },
+    {
+      "id": 2,
+      "card": "basic_attack",
+      "upgraded": false
+    },
+    {
+      "id": 3,
+      "card": "basic_defense",
+      "upgraded": false
+    },
+    {
+      "id": 4,
+      "card": "basic_support",
+      "upgraded": false
+    },
+    {
+      "id": 5,
+      "card": "parry",
+      "upgraded": false
+    }
+  ],
+  "reserve": [],
+  "nextCardId": 6,
+  "bag": [
+    {
+      "id": 1,
+      "color": "Red", "enhancement": "Attack"
+    },
+    {
+      "id": 2,
+      "color": "Red", "enhancement": "None"
+    },
+    {
+      "id": 3,
+      "color": "Red", "enhancement": "None"
+    },
+    {
+      "id": 4,
+      "color": "Blue", "enhancement": "None"
+    },
+    {
+      "id": 5,
+      "color": "Blue", "enhancement": "Defense"
+    },
+    {
+      "id": 6,
+      "color": "Blue", "enhancement": "None"
+    },
+    {
+      "id": 7,
+      "color": "Yellow", "enhancement": "None"
+    },
+    {
+      "id": 8,
+      "color": "Yellow", "enhancement": "None"
+    },
+    {
+      "id": 9,
+      "color": "Yellow", "enhancement": "None"
+    }
+  ],
+  "inscription": {
+    "condition": "attunement",
+    "conditionColor": "Blue",
+    "effect": "starter_barrier"
+  },
+  "map": [
+    {
+      "row": 1,
+      "lane": 0,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 2,
+      "lane": 0,
+      "kind": "CardAcquisition",
+      "enemy": null
+    },
+    {
+      "row": 2,
+      "lane": 1,
+      "kind": "ManaWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 2,
+      "lane": 2,
+      "kind": "InscriptionWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 3,
+      "lane": 0,
+      "kind": "InscriptionWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 3,
+      "lane": 1,
+      "kind": "ManaWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 3,
+      "lane": 2,
+      "kind": "CardAcquisition",
+      "enemy": null
+    },
+    {
+      "row": 4,
+      "lane": 0,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 4,
+      "lane": 1,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 4,
+      "lane": 2,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 5,
+      "lane": 0,
+      "kind": "ManaWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 6,
+      "lane": 0,
+      "kind": "ManaWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 6,
+      "lane": 1,
+      "kind": "InscriptionWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 7,
+      "lane": 0,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 7,
+      "lane": 1,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 8,
+      "lane": 0,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 9,
+      "lane": 0,
+      "kind": "Merchant",
+      "enemy": null
+    },
+    {
+      "row": 10,
+      "lane": 0,
+      "kind": "EliteBattle",
+      "enemy": "ash_bell_priest"
+    },
+    {
+      "row": 10,
+      "lane": 1,
+      "kind": "HealingSpring",
+      "enemy": null
+    },
+    {
+      "row": 11,
+      "lane": 0,
+      "kind": "InscriptionWorkshop",
+      "enemy": null
+    },
+    {
+      "row": 11,
+      "lane": 1,
+      "kind": "CardAcquisition",
+      "enemy": null
+    },
+    {
+      "row": 12,
+      "lane": 0,
+      "kind": "NormalBattle",
+      "enemy": null
+    },
+    {
+      "row": 13,
+      "lane": 0,
+      "kind": "KingsGate",
+      "enemy": null
+    },
+    {
+      "row": 14,
+      "lane": 0,
+      "kind": "KingBattle",
+      "enemy": "first_king"
+    }
+  ],
+  "route": [
+    {
+      "row": 1,
+      "lane": 0
+    },
+    {
+      "row": 2,
+      "lane": 1
+    },
+    {
+      "row": 3,
+      "lane": 1
+    },
+    {
+      "row": 4,
+      "lane": 1
+    },
+    {
+      "row": 5,
+      "lane": 0
+    },
+    {
+      "row": 6,
+      "lane": 1
+    }
+  ],
+  "encounter": {
+    "row": 6,
+    "lane": 1,
+    "enemy": null,
+    "seed": 1017705575505126376
+  },
+  "lastNormalEnemy": "faded_hexer",
+  "defeated": 2,
+  "playTimeTicks": 0,
+  "phase": "Map",
+  "random": [
+    15687681091025147445,
+    640881986699945824,
+    16440899027264656203,
+    6638255121641674487
+  ]
+}
