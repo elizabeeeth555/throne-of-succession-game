@@ -82,6 +82,24 @@ func test_a_unique_action_has_no_name_so_its_cost_and_effect_sentence_is_the_nam
 				assert_eq(PlayableText.name_of(playable), case[1])
 
 
+func test_every_unique_action_of_the_normal_enemies_has_a_sentence() -> void:
+	var expected: Dictionary = {
+		"faded_hexer.strike": "赤1：7ダメージ",
+		"faded_hexer.guard": "青1：バリア5",
+		"faded_hexer.hex": "黄1：3ダメージ＋プール1個破壊",
+		"faded_hexer.hex_surge": "赤＋黄：11ダメージ＋プール1個破壊",
+		"ash_wall_warden.smash": "赤2：10ダメージ",
+		"ash_wall_warden.brace": "赤＋青：6ダメージ＋バリア2",
+		"ash_wall_warden.wall": "青2：バリア6",
+		"rust_executioner.execute": "赤2：12ダメージ",
+	}
+	var found: Dictionary = {}
+	for definition in [EnemyCatalog.faded_hexer, EnemyCatalog.ash_wall_warden, EnemyCatalog.rust_executioner]:
+		for playable in definition.setup.playables:
+			found[(playable as EnemyAction).id] = PlayableText.name_of(playable)
+	assert_eq(found, expected)
+
+
 func test_an_effect_with_both_damage_and_barrier_writes_both() -> void:
 	var action := EnemyAction.create("test_enemy.both", CardKind.ATTACK, [CostSlot.RED, CostSlot.BLUE] as Array[int], FixedEffect.create(Upgradable.new(6, 6), Upgradable.new(2, 2)))
 

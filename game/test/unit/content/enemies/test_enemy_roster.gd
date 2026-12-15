@@ -32,12 +32,29 @@ func test_an_enemy_with_a_battle_definition_fights_with_that_definition() -> voi
 
 
 func test_an_enemy_without_a_battle_definition_yet_fights_with_the_sentry_definition() -> void:
-	assert_null(EnemyCatalog.find(EnemyRoster.FADED_HEXER))
+	for id in [EnemyRoster.BLACK_GLASS_GUARD, EnemyRoster.ASH_BELL_PRIEST]:
+		assert_null(EnemyCatalog.find(id))
 
-	var result: EnemyForBattle = EnemyCatalog.for_battle(EnemyRoster.FADED_HEXER)
+		var result: EnemyForBattle = EnemyCatalog.for_battle(id)
 
-	assert_same(result.definition, EnemyCatalog.soot_blade_sentry)
-	assert_true(result.is_substitute)
+		assert_same(result.definition, EnemyCatalog.soot_blade_sentry)
+		assert_true(result.is_substitute)
+
+
+func test_every_normal_enemy_candidate_fights_as_itself_without_substitution() -> void:
+	var table: EncounterTable = EnemyRoster.encounters
+	var ids: Array[String] = [table.first_enemy]
+	for candidates in [table.early, table.middle, table.late]:
+		for id in candidates:
+			if not ids.has(id):
+				ids.append(id)
+
+	assert_eq(ids.size(), 4)
+	for id in ids:
+		var result: EnemyForBattle = EnemyCatalog.for_battle(id)
+		assert_false(result.is_substitute, id)
+		assert_eq(result.definition.id, id)
+		assert_eq(result.definition.name, EnemyRoster.name_of(id))
 
 
 func test_the_king_has_a_battle_definition_and_fights_as_the_king_without_substitution() -> void:

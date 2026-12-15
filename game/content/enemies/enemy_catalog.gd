@@ -20,6 +20,68 @@ static var soot_blade_sentry: EnemyDefinition = EnemyDefinition.create(
 		true),
 	SootBladeSentryStrategy.new())
 
+# 衛兵以外の通常敵の固有行動は、消費の大きい行動を先に並べる（PriorityActionStrategy は並び順で先の合法な行動を選ぶ）。
+static func _action(id: String, kind: int, cost: Array[int], effect: CardEffect) -> EnemyAction:
+	return EnemyAction.create(id, kind, cost, effect)
+
+
+static func _fixed(damage: int, barrier: int) -> FixedEffect:
+	return FixedEffect.create(Upgradable.new(damage, damage), Upgradable.new(barrier, barrier))
+
+
+## 褪彩の呪術師。HP27・袋は赤1青1黄1・抽選1／プール1・赤1：7ダメージ、青1：バリア5、黄1：3ダメージ＋英雄プール1個破壊、赤黄：11ダメージ＋英雄プール1個破壊。
+## 袋の抽選が1個なので、黄の1個だけを引いた自ターンは使わず保存し、次の赤と合わせて赤黄を使う機会を作る。
+static var faded_hexer: EnemyDefinition = EnemyDefinition.create(
+	"faded_hexer",
+	"褪彩の呪術師",
+	CombatantSetup.new(
+		27,
+		[
+			_action("faded_hexer.hex_surge", CardKind.ATTACK, [CostSlot.RED, CostSlot.YELLOW], PoolBreakEffect.create(11)),
+			_action("faded_hexer.strike", CardKind.ATTACK, [CostSlot.RED], _fixed(7, 0)),
+			_action("faded_hexer.guard", CardKind.DEFENSE, [CostSlot.BLUE], _fixed(0, 5)),
+			_action("faded_hexer.hex", CardKind.ATTACK, [CostSlot.YELLOW], PoolBreakEffect.create(3)),
+		] as Array[Playable],
+		[ManaColor.RED, ManaColor.BLUE, ManaColor.YELLOW] as Array[int],
+		1,
+		1,
+		[] as Array[CombatantTrait],
+		true),
+	PriorityActionStrategy.new(ManaColor.YELLOW))
+
+## 灰壁の守衛。HP30・袋は赤2青2・抽選2／プール0・赤2：10ダメージ、赤青：6ダメージ＋バリア2、青2：バリア6（単色の行動はない）。
+static var ash_wall_warden: EnemyDefinition = EnemyDefinition.create(
+	"ash_wall_warden",
+	"灰壁の守衛",
+	CombatantSetup.new(
+		30,
+		[
+			_action("ash_wall_warden.smash", CardKind.ATTACK, [CostSlot.RED, CostSlot.RED], _fixed(10, 0)),
+			_action("ash_wall_warden.brace", CardKind.ATTACK, [CostSlot.RED, CostSlot.BLUE], _fixed(6, 2)),
+			_action("ash_wall_warden.wall", CardKind.DEFENSE, [CostSlot.BLUE, CostSlot.BLUE], _fixed(0, 6)),
+		] as Array[Playable],
+		[ManaColor.RED, ManaColor.RED, ManaColor.BLUE, ManaColor.BLUE] as Array[int],
+		2,
+		0,
+		[] as Array[CombatantTrait],
+		true),
+	PriorityActionStrategy.new())
+
+## 赤錆の処刑人。HP28・袋は赤3・抽選1／プール1・赤2：12ダメージ（単色の行動はない）。
+## 抽選が1個なので、引いた赤を保存して次の自ターンの赤と合わせて使う。
+static var rust_executioner: EnemyDefinition = EnemyDefinition.create(
+	"rust_executioner",
+	"赤錆の処刑人",
+	CombatantSetup.new(
+		28,
+		[_action("rust_executioner.execute", CardKind.ATTACK, [CostSlot.RED, CostSlot.RED], _fixed(12, 0))] as Array[Playable],
+		[ManaColor.RED, ManaColor.RED, ManaColor.RED] as Array[int],
+		1,
+		1,
+		[] as Array[CombatantTrait],
+		true),
+	PriorityActionStrategy.new())
+
 ## 初代王（王戦の敵）。HP48・袋は赤3青3黄3・抽選3／プール2。手札は斬撃・重撃・結界・基本防御・増幅（通常版）の5枚で、
 ## 刻印・カード強化はない。特性「王の号令」（防御カードの後の最初の攻撃カードでバリア2）を持ち、行動は汎用ボスAI（BossStrategy）で選ぶ。
 static var first_king: EnemyDefinition = EnemyDefinition.create(
@@ -45,7 +107,7 @@ static var _all: Array[EnemyDefinition] = []
 ## 戦闘での定義があるすべての敵（読み取り専用）。
 static func all() -> Array[EnemyDefinition]:
 	if _all.is_empty():
-		var definitions: Array[EnemyDefinition] = [soot_blade_sentry, first_king]
+		var definitions: Array[EnemyDefinition] = [soot_blade_sentry, faded_hexer, ash_wall_warden, rust_executioner, first_king]
 		definitions.make_read_only()
 		_all = definitions
 	return _all
@@ -59,7 +121,7 @@ static func find(id: String) -> EnemyDefinition:
 	return null
 
 
-## マップの戦闘で実際に戦う敵の定義。戦闘での定義がまだない敵（EnemyRoster にIDと名前だけある敵）は、
+## マップの戦闘で実際に戦う敵の定義。戦闘での定義がまだない敵（EnemyRoster にIDと名前だけあるエリート2種）は、
 ## 初戦固定の敵（煤刃の衛兵）の定義で代えて戦う。
 static func for_battle(id: String) -> EnemyForBattle:
 	var definition: EnemyDefinition = find(id)
