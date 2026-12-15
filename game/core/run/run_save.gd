@@ -14,11 +14,13 @@ extends RefCounted
 ##
 ## 版2（カード獲得・報酬 #58）：次に獲得するカードの個体ID（nextCardId）を加えた。獲得で増えるデッキ・控えのカードと所持金は、これまでの項目で保存される。
 ## 版3（特殊マナ #89）：恒久袋のマナ1個ごとに強化（enhancement："None"・"Attack"・"Defense"）を加えた。戦闘中の爆弾・白・袋改変は戦闘限りで保存しない。
+## 版4（行商人 #97）：ラン全体で持つリロールの状態（shopFreeRerollUsed：無料リロールを使ったか、shopPaidRerolls：有料リロールの回数）を加えた。店内の商品は保存しない（店内は保存地点ではない）。
+## 強化したカードは既存の deck・reserve の upgraded で保存される。
 
 ## 形式名。この形式のファイルかを見分ける。
 const FORMAT: String = "throne-of-succession.run"
 ## 形式の版。保存する値の構成・意味を変えたら上げる。
-const VERSION: int = 3
+const VERSION: int = 4
 
 
 ## 今の段階で保存データをどうするか（RunSaveAction）。保存地点はラン開始直後・戦闘開始前・マップ復帰時で、
@@ -73,6 +75,8 @@ static func write(run: RunState) -> String:
 		"playTimeTicks": run.play_time_ticks,
 		"phase": RunPhase.to_name(run.phase),
 		"random": [_u64(state.s0), _u64(state.s1), _u64(state.s2), _u64(state.s3)],
+		"shopFreeRerollUsed": run.shop_free_reroll_used,
+		"shopPaidRerolls": run.shop_paid_rerolls,
 	}
 	return StrictJson.stringify(data)
 
@@ -106,7 +110,7 @@ static func read(text: String, content: RunSaveContent) -> RunSaveLoad:
 
 static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> RunState:
 	var top: Dictionary = d.object(root, "", ["format", "version", "hero", "hp", "gold", "deck", "reserve", "nextCardId", "bag", "inscription", "map",
-		"route", "encounter", "lastNormalEnemy", "defeated", "playTimeTicks", "phase", "random"])
+		"route", "encounter", "lastNormalEnemy", "defeated", "playTimeTicks", "phase", "random", "shopFreeRerollUsed", "shopPaidRerolls"])
 	if d.error != "":
 		return null
 
@@ -156,6 +160,8 @@ static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> R
 	var defeated: int = d.int32(top["defeated"], "defeated")
 	var play_time_ticks: int = d.int64(top["playTimeTicks"], "playTimeTicks")
 	var phase: int = d.enum_value(top["phase"], RunPhase.NAMES, "phase")
+	var shop_free_reroll_used: bool = d.boolean(top["shopFreeRerollUsed"], "shopFreeRerollUsed")
+	var shop_paid_rerolls: int = d.int32(top["shopPaidRerolls"], "shopPaidRerolls")
 	var random_values: Array = d.array(top["random"], "random")
 	if d.error == "" and random_values.size() != 4:
 		d.fail("乱数の状態は4つの数です。")
@@ -203,12 +209,12 @@ static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> R
 	var map: RunMap = RunMap.restore(nodes, content.encounters)
 	var restored_hero: Hero = Hero.create(hero_style, hero_name, appearance)
 	var restore_error: String = RunState.validate_restore(restored_hero, hp, gold, deck, reserve, next_card_id, bag, inscription, map, route, encounter,
-		last_normal_enemy, defeated, play_time_ticks, phase, random_state, content.encounters)
+		last_normal_enemy, defeated, play_time_ticks, phase, random_state, content.encounters, shop_free_reroll_used, shop_paid_rerolls)
 	if restore_error != "":
 		d.fail(restore_error)
 		return null
 	return RunState.restore(restored_hero, hp, gold, deck, reserve, next_card_id, bag, inscription, map, route, encounter, last_normal_enemy, defeated,
-		play_time_ticks, phase, random_state, content.encounters)
+		play_time_ticks, phase, random_state, content.encounters, shop_free_reroll_used, shop_paid_rerolls)
 
 
 static func _cards(d: _Decoder, value: Variant, label: String) -> Array[RunCard]:

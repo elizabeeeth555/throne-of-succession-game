@@ -110,6 +110,9 @@ func _show_run() -> void:
 			if _run.is_inscription_workshop():
 				_show_inscription_workshop()
 				return
+			if _run.is_merchant():
+				_show_merchant()
+				return
 
 	_show(MapScreen.create(
 		_run,
@@ -230,6 +233,27 @@ func _show_inscription_workshop() -> void:
 		func(effect: String) -> void: _defer(_inscription_effect.bind(effect)),
 		_defer.bind(_suspend),
 		_defer.bind(_retire)))
+
+
+## 行商人の画面を出す（M4-SHOP-001）。商品はここで確定し（確定済みなら引き直さない）、購入・強化・リロール・補充は店内に残って画面が自分で表示を更新する。
+## 退店の確認が済んだら、戦闘以外のマスと同じくマップへ戻る（店内は保存しない。リロールの回数はマップへ戻った時点の保存で残る）。
+func _show_merchant() -> void:
+	_report(_run.begin_merchant(RewardCatalog.pool()))
+	_show(MerchantScreen.create(
+		_run,
+		func(slot: int, replace_card_id: int) -> String: return _merchant_op(_run.merchant_buy.bind(slot, replace_card_id)),
+		func(card_id: int) -> String: return _merchant_op(_run.merchant_upgrade.bind(card_id, RewardCatalog.pool())),
+		func() -> String: return _merchant_op(_run.merchant_reroll.bind(RewardCatalog.pool())),
+		func() -> String: return _merchant_op(_run.merchant_refill.bind(RewardCatalog.pool())),
+		_defer.bind(_pass_event),
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+## 行商人の店内の操作をランへ伝える（画面は出し直さない）。失敗の理由（成功なら空文字）を返す。
+func _merchant_op(operation: Callable) -> String:
+	_count_play_time()
+	return operation.call()
 
 
 func _inscription_condition(condition: String, color: Variant) -> void:
