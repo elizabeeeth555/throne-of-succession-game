@@ -83,3 +83,35 @@ func return_mana(mana: Mana) -> void:
 	if not _try_begin_operation():
 		return
 	_battle.get_combatant(actor).return_mana(mana)
+
+
+## 持ち主のバリアを指定の量に再設定する（得る・削るのではなく置き換える）。修正は乗らず、得たバリアの履歴にも足さない。
+func set_barrier(amount: int) -> void:
+	if amount < 0:
+		push_error("バリアの基礎値が負です：%d" % amount)
+		return
+	if not _try_begin_operation():
+		return
+	_battle.get_combatant(actor).set_barrier(amount)
+
+
+## 持ち主自身のHPを、バリアを無視して減らす（自傷。持ち主の待機効果の修正も、相手の無効化も受けない）。
+## 独立のダメージなので直接攻撃にならない。勝敗は適用のたびに判定される。適用した結果を返す。既に勝敗が決まっていれば、すべて0。
+func lose_hp(amount: int) -> DamageResult:
+	if amount < 0:
+		push_error("ダメージの基礎値が負です：%d" % amount)
+		return DamageResult.new()
+	var context := DamageContext.create(actor, null, DamageOrigin.INDEPENDENT, DamageMitigation.IGNORE_BARRIER)
+	if context == null or not _try_begin_operation():
+		return DamageResult.new()
+	return _battle.apply_damage(actor, amount, context, null)
+
+
+## 持ち主に付いている別の待機効果（同じ参照）を、別の効果に付け替える。付いていなければエラーにして何もしない。
+func replace_other(old_effect: PendingEffect, new_effect: PendingEffect) -> void:
+	if old_effect == null or new_effect == null:
+		push_error("待機効果が指定されていません。")
+		return
+	if not _try_begin_operation():
+		return
+	_battle.get_combatant(actor).replace_pending_effect(old_effect, new_effect)

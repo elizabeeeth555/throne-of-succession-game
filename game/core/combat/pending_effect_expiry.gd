@@ -11,4 +11,6 @@ enum {
 	OWNER_NEXT_TURN_END,
 	## 持ち主の自ターンの終了で失効する（付けたその自ターン。終了のフック on_owner_turn_ending を受け取る）。
 	OWNER_TURN_END,
+	## 失効しない（戦闘の間ずっと付いている。エリートの固有の状態を持つ待機効果が使う）。
+	NEVER,
 }

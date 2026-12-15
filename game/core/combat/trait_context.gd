@@ -20,3 +20,25 @@ func gain_barrier(amount: int) -> void:
 		return
 	has_operated = true
 	_battle.gain_barrier(actor, amount, null)
+
+
+## 特性の持ち主に待機効果を付ける。同じキーの待機効果が付いていれば付けずに false を返す。既に勝敗が決まっていれば何もしない。
+func add_pending_effect(effect: PendingEffect) -> bool:
+	if effect == null:
+		push_error("待機効果が指定されていません。")
+		return false
+	if not _try_begin_operation():
+		return false
+	has_operated = true
+	return _battle.try_add_pending_effect(actor, effect)
+
+
+## 特性の持ち主のバリアを指定の量に再設定する。カード・固有行動の本体によらない値なので、修正は乗らず、得たバリアの履歴にも足さない。
+func set_barrier(amount: int) -> void:
+	if amount < 0:
+		push_error("バリアの基礎値が負です：%d" % amount)
+		return
+	if not _try_begin_operation():
+		return
+	has_operated = true
+	_battle.get_combatant(actor).set_barrier(amount)

@@ -31,6 +31,11 @@ static func describe(playable: Playable) -> String:
 		return _values(fixed.damage.get_value(upgraded), fixed.barrier.get_value(upgraded), 0)
 	if effect is PoolBreakEffect:
 		return "%dダメージ＋プール1個破壊" % (effect as PoolBreakEffect).damage
+	if effect is BellChimeEffect:
+		return "%dダメージ＋蓄力1" % (effect as BellChimeEffect).damage
+	if effect is BellStrikeEffect:
+		var strike := effect as BellStrikeEffect
+		return "%d＋蓄力×%dダメージ。解決後に蓄力0" % [strike.base_damage, strike.damage_per_charge]
 	if effect is NextCardBonusEffect:
 		return "次のカードのダメージ・バリア+%d" % (effect as NextCardBonusEffect).bonus.get_value(upgraded)
 	if effect is AmplifyEffect:

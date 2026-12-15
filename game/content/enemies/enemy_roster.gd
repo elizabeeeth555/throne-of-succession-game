@@ -1,7 +1,7 @@
 class_name EnemyRoster
 extends RefCounted
 ## マップに出る敵の一覧：ID・表示名と、マップの敵の候補表。
-## 戦闘での定義（EnemyDefinition）は EnemyCatalog にあり、まだ定義のない敵もここではIDと名前を持つ。
+## 戦闘での定義（EnemyDefinition）は EnemyCatalog にある。
 
 const SOOT_BLADE_SENTRY: String = "soot_blade_sentry"
 const FADED_HEXER: String = "faded_hexer"

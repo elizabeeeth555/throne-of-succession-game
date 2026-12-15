@@ -31,5 +31,11 @@ static func describe(effect: PendingEffect) -> String:
 		return "鏡界の保存"
 	if effect is GuardianOathPending:
 		return "守護の誓い"
+	if effect is ReflectiveArmorPending:
+		return "反照の鎧"
+	if effect is ReflectionPending:
+		return "反照"
+	if effect is BellRitualPending:
+		return "砕鐘の儀の状態"
 	push_error("この待機効果の名前は作れません：%s" % effect.key() if effect != null else "待機効果が指定されていません。")
 	return ""

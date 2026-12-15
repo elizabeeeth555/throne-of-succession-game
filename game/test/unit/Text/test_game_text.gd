@@ -80,6 +80,7 @@ func test_expiry_names() -> void:
 	assert_eq(GameText.expiry(PendingEffectExpiry.NEXT_OPPONENT_TURN_END), "直後の相手ターン終了まで")
 	assert_eq(GameText.expiry(PendingEffectExpiry.OWNER_NEXT_TURN_END), "持ち主の次の自ターン終了まで")
 	assert_eq(GameText.expiry(PendingEffectExpiry.OWNER_TURN_END), "持ち主の自ターン終了まで")
+	assert_eq(GameText.expiry(PendingEffectExpiry.NEVER), "戦闘の間ずっと")
 
 
 func test_choice_prompt_titles() -> void:

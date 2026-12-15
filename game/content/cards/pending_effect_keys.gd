@@ -28,3 +28,9 @@ const MIRROR_REALM: String = "mirror_realm"
 const MIRROR_SAVED: String = "mirror_saved"
 ## 守護の誓い：自ターン中、以後に別のカードを使うごとにバリアを得る。
 const GUARDIAN_OATH: String = "guardian_oath"
+## 反照の鎧（黒玻璃の近衛）：英雄の自ターン最初の攻撃カードの直接ダメージを無効にする。戦闘の間続く。
+const REFLECTIVE_ARMOR: String = "reflective_armor"
+## 反照（黒玻璃の近衛）：鎧が無効にした合計を持ち、次の敵ターンの最初の攻撃に加算する。
+const REFLECTION: String = "reflection"
+## 砕鐘の儀の状態（灰鐘の司祭）：蓄力と、今のバリア付与で削られたバリアの累計。戦闘の間続く。
+const BELL_RITUAL: String = "bell_ritual"

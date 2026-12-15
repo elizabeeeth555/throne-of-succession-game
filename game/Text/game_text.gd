@@ -139,6 +139,8 @@ static func expiry(value: int) -> String:
 			return "持ち主の次の自ターン終了まで"
 		PendingEffectExpiry.OWNER_TURN_END:
 			return "持ち主の自ターン終了まで"
+		PendingEffectExpiry.NEVER:
+			return "戦闘の間ずっと"
 	push_error("待機効果の期限が不正です：%d" % value)
 	return ""
 

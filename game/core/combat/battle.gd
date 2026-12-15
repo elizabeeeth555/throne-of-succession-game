@@ -62,6 +62,8 @@ static func start(hero_setup: CombatantSetup, enemy_setup: CombatantSetup, rando
 	if battle.hero == null or battle.enemy == null:
 		return null
 	battle.active_side = Side.HERO
+	battle._start_traits(Side.HERO)
+	battle._start_traits(Side.ENEMY)
 	battle._start_turn(Side.HERO)
 	return battle
 
@@ -277,7 +279,7 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 
 	# 与える側の待機効果の修正は倍率・加算の段に入り、消費するものは適用した直後に取り除く。
 	var modification: Dictionary = _collect_modifications(context.source, OutgoingValue.new(OutgoingValueKind.DAMAGE, amount, body, context))
-	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, context, modification["total"], _is_nullified(target, context))
+	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, context, modification["total"], _is_nullified(target, context, body))
 	_remove_pending_effects(context.source, modification["consumed"])
 	winner = decide_winner(hero.hp, enemy.hp)
 
@@ -296,11 +298,11 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 
 
 ## 受ける陣営の待機効果が、このダメージを完全に無効にするか（自分自身へのダメージは対象外）。
-func _is_nullified(target: int, context: DamageContext) -> bool:
+func _is_nullified(target: int, context: DamageContext, body: Usage) -> bool:
 	if context.source == target:
 		return false
 	for effect in _reacting_pending_effects(get_combatant(target)):
-		if effect.nullifies_damage(context):
+		if effect.nullifies_damage(context, body):
 			return true
 	return false
 
@@ -518,6 +520,14 @@ func _start_turn(side: int) -> void:
 			effect.on_owner_turn_started(hook_context))
 
 	_remove_pending_effects(side, expiring)
+
+
+# 戦闘開始時の特性のフック（持つ順）。
+func _start_traits(side: int) -> void:
+	for trait_instance in get_combatant(side).traits:
+		var context := TraitContext.new(self, side)
+		trait_instance.on_battle_start(context)
+		context.close()
 
 
 # 陣営の袋から1個引き、当ターン抽選分の実マナにする。
