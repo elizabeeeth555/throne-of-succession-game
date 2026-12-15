@@ -110,7 +110,8 @@ func _show_run() -> void:
 		func(id: MapNodeId) -> void: _defer(_enter.bind(id)),
 		_defer.bind(_pass_event),
 		_defer.bind(_suspend),
-		_defer.bind(_retire)))
+		_defer.bind(_retire),
+		_swap_cards))
 
 
 ## 保存データを今の段階に合わせる（保存地点なら上書き、イベント中は維持、ランが終わったら削除）。保存の直前に、まだ加えていないプレイ時間を加える。
@@ -125,6 +126,16 @@ func _update_save() -> void:
 			error = RunSaveFile.delete()
 	if not error.is_empty():
 		push_error("保存データを更新できません：%s" % error)
+
+
+## 編成で2枚のカードの位置を入れ替える（M4-DECK-001）。成立したらすぐ保存する（保存ボタンはない）。画面は出し直さず、編成モーダルとマップが自分で表示を更新する。
+## 失敗の理由（成功なら空文字）を返す。
+func _swap_cards(first_id: int, second_id: int) -> String:
+	_count_play_time()
+	var error: String = _run.swap_cards(first_id, second_id)
+	if error.is_empty():
+		_update_save()
+	return error
 
 
 ## 中断してタイトルへ（M4-RUN-004）。ランを手放し、プレイ時間の計測を止める。再開は最後の保存地点から。

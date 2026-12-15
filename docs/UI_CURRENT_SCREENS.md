@@ -22,6 +22,7 @@
 | 戦闘 | `BattleScreen`（`Screens/BattleScreen.tscn`＋`battle_screen.gd`。部品は`Parts/`の`CardView`・`EnemyPlayableView`・`TraitView`・`EnemyManaPanel`（＋`ManaOrbRow`）・`PendingEffectChips`（＋`PendingEffectChip`）・`ManaOrb`・`ArtFrame`・`DevPanel`。繰り返し要素は`Ui/part_sync.gd`のIDで使い回す） | シーン | 移行済み（#65。全画面シーン化の最後。目視はユーザー確認待ち。重ねるモーダルは下の4つのまま） | 取得済み |
 | 勝利報酬 | `RewardScreen`（`Screens/RewardScreen.tscn`＋`reward_screen.gd`。候補の提示・選択・交換の入力は部品`Parts/CardOfferPanel.tscn`＋`card_offer_panel.gd`、カードは部品`Parts/RewardCardButton.tscn`（交換の一覧は小さい版`Parts/OwnedCardButton.tscn`）、交換は`Dialogs/ExchangeDialog.tscn`＋`exchange_dialog.gd`。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち。スクリーンショットは`screenshots/reward/`） | 取得済み |
 | カード獲得イベント | `CardEventScreen`（`Screens/CardEventScreen.tscn`＋`card_event_screen.gd`。候補・交換は上の`CardOfferPanel`・`ExchangeDialog`を共有。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち）。マップ上の「準備中」のイベント画面（`MapEventDialog`）は、カード獲得のマスでは出さない | 取得済み |
+| 編成 | `DeckDialog`（`Dialogs/DeckDialog.tscn`＋`deck_dialog.gd`。カードは小さい版の部品`Parts/OwnedCardButton.tscn`を個体IDで使い回す。マップの`HeroPanel`内「編成」ボタン`DeckButton`から開く。#59） | シーン | 新規（シーン方式のモーダル。目視はユーザー確認待ち。スクリーンショットは`screenshots/deck/`） | 取得済み |
 | ラン結果 | `ResultScreen`（`Screens/ResultScreen.tscn`＋`result_screen.gd`） | シーン | 移行済み（#64。目視はユーザー確認待ち） | 取得済み |
 | ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`。マップ・戦闘が共有） | コード生成（GDScript） | 未移行（#65では対象外。マップと戦闘が共有するモーダルで、シーン化は別Issueにする） | 取得済み |
 | カード使用（支払い） | `PlayDialog`（`Modal`派生。`play_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
@@ -49,6 +50,7 @@
 ### マップ（M4-MAP-001）
 
 - 構成：ヘッダー（「THRONE OF SUCCESSION」「マップ」）、右上「メニュー」、マスと接続線、「現在地」の表示。通過したマス・閉じたマスの区別。マスの置き場所はシーンの`Slots`以下（`Slot_行_枝`）に24個あり、エディタで動かせる。
+- 編成（M4-DECK-001）：左下の英雄パネルの「編成」ボタンで編成モーダル（`DeckDialog`）を開く。マスを選ぶ段階（マップ滞在時）だけ押せ、戦闘・イベント画面の間は押せない。モーダルは戦闘デッキ5枚（編成順）と控えを区別して並べ、恒久袋と刻印は閲覧のみ。カードを2回順に選ぶと位置が入れ替わる（同領域は並べ替え、デッキと控えは交換）。1回目の選択は金枠、同じカードの再クリックで解除。成立した時点で反映・保存し、保存ボタンはない。「閉じる」は未確定の選択を解除するだけ。戦闘の手札の表示順は編成順。
 - 操作：選べる次のマスをクリック → 移動確認 → そのマスの画面。戦闘のマスは確認後すぐ戦闘画面。戦闘以外のマスは、イベント画面（見出しと「通過する」）を上に重ねる（カード獲得のマスは、マップではなく専用画面`CardEventScreen`へ移る）。「メニュー」でラン中メニュー（イベント表示中も開ける）。
 
 ### 勝利報酬（M4-REWARD-001）
