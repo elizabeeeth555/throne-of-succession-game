@@ -87,6 +87,8 @@ func _ready() -> void:
 	_refill_button.pressed.connect(_refill)
 	_leave_button.pressed.connect(_open_leave)
 	_menu_button.pressed.connect(_open_menu)
+	if _run.is_kings_gate():
+		_leave_button.text = "王門へ戻る"
 	_refresh()
 
 
@@ -301,6 +303,10 @@ func _finish(error: String, done_text: String) -> void:
 
 func _open_leave() -> void:
 	if _acted or _blocked():
+		return
+	# 王門の支度場（M4-SHOP-003）では、王門へ戻るのに退店の確認を出さない。
+	if _run.is_kings_gate():
+		_leave()
 		return
 	_leave_dialog = LeaveShopDialog.create()
 	_leave_dialog.confirmed.connect(_leave)
