@@ -9,11 +9,13 @@ enum {
 	BATTLE,
 	## 戦闘以外のマス（イベント・施設）に入っている。終えたら RunState.finish_event でマップへ戻る。
 	EVENT,
+	## 通常戦・エリート戦に勝って、カード候補から獲得するか見送るのを待つ（RunState.reward_offer）。獲得か見送りでマップへ戻る。保存地点ではない。
+	REWARD,
 	## ランが終わった（RunState.outcome）。以後の操作は受け付けない。
 	ENDED,
 }
 
-const NAMES: Array[String] = ["Map", "Battle", "Event", "Ended"]
+const NAMES: Array[String] = ["Map", "Battle", "Event", "Reward", "Ended"]
 
 
 static func is_defined(value: int) -> bool:

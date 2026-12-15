@@ -165,6 +165,8 @@ func test_winning_a_normal_battle_heals_2_hp_up_to_a_maximum_of_40() -> void:
 
 	assert_eq(run.hp, 32)
 	assert_eq(run.defeated, 1)
+	assert_eq(run.phase, RunPhase.REWARD)
+	assert_eq(run.skip_reward(), "")
 	assert_eq(run.phase, RunPhase.MAP)
 
 	var full: RunState = R.start()
@@ -183,7 +185,7 @@ func test_winning_an_elite_battle_heals_2_hp() -> void:
 	run.finish_battle_hp(20, 0)
 
 	assert_eq(run.hp, 22)
-	assert_eq(run.phase, RunPhase.MAP)
+	assert_eq(run.phase, RunPhase.REWARD)
 
 
 func test_winning_the_king_battle_ends_in_victory_without_healing() -> void:
@@ -255,6 +257,7 @@ func test_the_heros_setup_for_a_battle_has_the_current_hp_the_deck_order_and_the
 	var run: RunState = R.start(1, CardStyle.GUARD)
 	R.move_next(run)
 	run.finish_battle_hp(25, 0)
+	run.skip_reward()
 	R.move_next(run)
 	R.clear(run)
 	while run.phase != RunPhase.BATTLE:
@@ -301,7 +304,7 @@ func test_the_result_is_reflected_from_a_decided_battle_and_the_battle_state_is_
 	assert_eq(run.hp, 20)
 	assert_eq(run.bag.map(func(m: PermanentMana) -> String: return "%d/%d" % [m.id, m.color]), bag)
 	assert_eq(run.deck.map(func(c: RunCard) -> String: return "%d/%s" % [c.id, c.card]), deck)
-	assert_eq(run.phase, RunPhase.MAP)
+	assert_eq(run.phase, RunPhase.REWARD)
 
 
 func test_an_undecided_battle_is_not_reflected() -> void:

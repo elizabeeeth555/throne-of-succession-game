@@ -1,7 +1,7 @@
 extends GutTest
-## C#版が書いた保存データ（game/test/fixtures/run_save/）を、GDScript版が同じ状態として読め、同じ内容で書き戻せること。
-## 保存形式の版は据え置く（RunSave.VERSION = 1）ので、移行前に作られた保存データがそのまま続きから再開できることの確認。
-## 保存例は、C#版の RunSave.Write で次の状態から作った（敵・カードのIDはゲームの中身のもの）：
+## 保存例（game/test/fixtures/run_save/）を、同じ状態として読め、同じ内容で書き戻せること。
+## 保存形式は版2（#58：次に獲得するカードの個体ID nextCardId を追加）。版1の保存データは続きから再開できない（VERSION_MISMATCH）ことも確かめる。
+## 保存例は、もとはC#版の RunSave.Write で次の状態から作り（敵・カードのIDはゲームの中身のもの）、版2への変更で nextCardId（6）を加えた：
 ##   initial_technique … 技・種7・ラン開始直後・プレイ時間83.5秒
 ##   battle_phase      … 力・種11・4マス目の戦闘の開始前（01勝利後にHPを6失った）
 ##   map_phase_guard   … 護・種3・6マス進んだマップ復帰時
@@ -108,7 +108,7 @@ func test_values_above_2_to_the_63rd_power_are_read_without_rounding() -> void:
 	assert_eq(R.move_next(run).id.row, 2)
 
 
-func test_what_is_written_back_has_the_same_contents_as_the_save_the_csharp_version_wrote(name: String = use_parameters(["initial_technique", "battle_phase", "map_phase_guard", "max_seed"])) -> void:
+func test_what_is_written_back_has_the_same_contents_as_the_fixture(name: String = use_parameters(["initial_technique", "battle_phase", "map_phase_guard", "max_seed"])) -> void:
 	var original: Variant = StrictJson.parse(_fixture(name))["value"]
 	var run: RunState = _load(name)
 
@@ -127,16 +127,16 @@ func test_the_written_save_reads_back_and_writing_again_gives_the_same_text(name
 	assert_eq(RunSave.write(result.run), text)
 
 
-func test_the_save_has_the_format_name_and_version_the_csharp_version_wrote() -> void:
+func test_the_save_has_the_format_name_and_version() -> void:
 	var tree: Dictionary = StrictJson.parse(_fixture("initial_technique"))["value"]
 
 	assert_eq(tree["format"], "throne-of-succession.run")
-	assert_eq(tree["version"], 1)
+	assert_eq(tree["version"], 2)
 	assert_eq(RunSave.FORMAT, tree["format"])
 	assert_eq(RunSave.VERSION, tree["version"])
 
 
-func test_the_keys_and_the_order_the_save_is_written_in_are_the_same_as_the_csharp_version() -> void:
+func test_the_keys_and_the_order_the_save_is_written_in_are_the_same_as_the_fixture() -> void:
 	var original: Dictionary = StrictJson.parse(_fixture("battle_phase"))["value"]
 	var written: Dictionary = StrictJson.parse(RunSave.write(_load("battle_phase")))["value"]
 
@@ -145,3 +145,10 @@ func test_the_keys_and_the_order_the_save_is_written_in_are_the_same_as_the_csha
 	assert_eq(written["deck"][0].keys(), original["deck"][0].keys())
 	assert_eq(written["map"][0].keys(), original["map"][0].keys())
 	assert_eq(written["encounter"].keys(), original["encounter"].keys())
+
+
+func test_a_version_1_save_is_a_version_mismatch_and_is_not_resumed() -> void:
+	var result: RunSaveLoad = RunSave.read(_fixture("version1_initial_technique"), R.save_content())
+
+	assert_eq(result.status, RunSaveStatus.VERSION_MISMATCH)
+	assert_null(result.run)

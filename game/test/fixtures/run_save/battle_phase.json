@@ -1,6 +1,6 @@
 {
   "format": "throne-of-succession.run",
-  "version": 1,
+  "version": 2,
   "hero": {
     "style": "Power",
     "name": "\u30C6\u30B9\u30C8\u306E\u82F1\u96C4",
@@ -36,6 +36,7 @@
     }
   ],
   "reserve": [],
+  "nextCardId": 6,
   "bag": [
     {
       "id": 1,

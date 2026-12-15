@@ -97,6 +97,13 @@ func _show_run() -> void:
 		RunPhase.BATTLE:
 			_start_battle()
 			return
+		RunPhase.REWARD:
+			_show_reward()
+			return
+		RunPhase.EVENT:
+			if _run.is_card_event():
+				_show_card_event()
+				return
 
 	_show(MapScreen.create(
 		_run,
@@ -157,10 +164,52 @@ func _start_battle() -> void:
 	_show(screen)
 
 
-## 決着した戦闘をランへ反映し、マップへ戻る（王戦の決着や英雄の敗北でランが終わったら結果画面を出す）。
+## 決着した戦闘をランへ反映する。通常戦・エリート戦の勝利は報酬画面へ（通貨を受け取り、カード候補から獲得か見送りの後にマップへ戻る）、
+## 王戦の決着や英雄の敗北でランが終わったら結果画面を出す（M4-REWARD-001）。
 func _finish_battle(battle: Battle) -> void:
 	_count_play_time()
-	_report(_run.finish_battle(battle))
+	_report(_run.finish_battle(battle, RewardCatalog.pool()))
+	_show_run()
+
+
+## 勝利報酬の画面を出す（M4-REWARD-001）。報酬選択中は保存しない（中断すると戦闘の開始前から再開する）。
+func _show_reward() -> void:
+	_show(RewardScreen.create(
+		_run,
+		func(index: int, replace_card_id: int) -> void: _defer(_claim_reward.bind(index, replace_card_id)),
+		_defer.bind(_skip_reward),
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+## カード獲得イベントの画面を出す（M4-REWARD-001）。流派を選ぶと候補が確定し、画面は候補つきで出し直す。
+func _show_card_event() -> void:
+	_show(CardEventScreen.create(
+		_run,
+		func(style: int) -> void: _defer(_choose_event_style.bind(style)),
+		func(index: int, replace_card_id: int) -> void: _defer(_claim_reward.bind(index, replace_card_id)),
+		_defer.bind(_skip_reward),
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+func _choose_event_style(style: int) -> void:
+	_count_play_time()
+	_report(_run.choose_event_style(style, RewardCatalog.pool()))
+	_show_run()
+
+
+## 提示中の候補から獲得してマップへ戻る（上限のときは replace_card_id の既存カードと交換）。
+func _claim_reward(index: int, replace_card_id: int) -> void:
+	_count_play_time()
+	_report(_run.claim_reward(index, replace_card_id))
+	_show_run()
+
+
+## 候補を獲得せずにマップへ戻る。
+func _skip_reward() -> void:
+	_count_play_time()
+	_report(_run.skip_reward())
 	_show_run()
 
 

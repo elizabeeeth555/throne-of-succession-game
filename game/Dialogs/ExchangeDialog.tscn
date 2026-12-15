@@ -1,0 +1,101 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Dialogs/exchange_dialog.gd" id="1_dialog"]
+
+[node name="ExchangeDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dialog")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScrimPanel"
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Frame" type="PanelContainer" parent="Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Content" type="VBoxContainer" parent="Center/Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "手放すカードを選ぶ"
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DeckHeaderLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+text = "戦闘デッキ（編成順）"
+
+[node name="DeckRow" type="HBoxContainer" parent="Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ReserveHeaderLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+text = "控え"
+
+[node name="ReserveRow" type="HBoxContainer" parent="Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ButtonRow" type="HBoxContainer" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CancelButton" type="Button" parent="Center/Frame/Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+focus_mode = 0
+text = "キャンセル"
+
+[node name="ConfirmButton" type="Button" parent="Center/Frame/Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+disabled = true
+text = "交換する"

@@ -34,6 +34,8 @@ var reserve: Array[RunCard]:
 var bag: Array[PermanentMana]:
 	get:
 		return _read_only(_bag)
+## 次に獲得するカードに付ける個体ID。獲得のたびに1ずつ増える（交換で手放したカードのIDは再利用しない）。
+var next_card_id: int = 1
 var inscription: Inscription
 var map: RunMap
 ## 入ったマス（入った順）。読み取り専用の写し。
@@ -60,6 +62,8 @@ var defeated: int = 0
 ## ラン中のプレイ時間の累積（100ナノ秒単位の刻み）。
 var play_time_ticks: int = 0
 var phase: int = RunPhase.MAP
+## 提示中のカード候補。通常戦・エリート戦に勝った直後（REWARD）と、カード獲得イベントで流派を選んだ後に入る。なければ null。保存しない。
+var reward_offer: RewardOffer = null
 ## ランの終わり方（RunOutcome）。終わっていなければ null。
 var outcome: Variant = null
 ## 乱数の状態（次の抽選に使う）。写しで、書き換えてもランの状態は変わらない。
@@ -88,6 +92,7 @@ static func start(p_hero: Hero, kit: StarterKit, encounters: EncounterTable, see
 	run.map = RunMap.generate(encounters, random)
 	for i in kit.deck.size():
 		run._deck.append(RunCard.new(i + 1, kit.deck[i], false))
+	run.next_card_id = kit.deck.size() + 1
 	var next_id: int = 1
 	for color in [ManaColor.RED, ManaColor.BLUE, ManaColor.YELLOW]:
 		for i in _STARTING_MANA_PER_COLOR:
@@ -103,7 +108,7 @@ static func start(p_hero: Hero, kit: StarterKit, encounters: EncounterTable, see
 ## 保存地点の値の組が、ランの状態として成り立つかを確かめ、成り立たない理由を返す（成り立つなら空文字）。
 ## 保存地点（マップを選ぶ段階・戦闘の開始前）として成り立たない値の組は、壊れた保存データとして受け付けない。
 static func validate_restore(
-		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_bag: Array[PermanentMana],
+		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_next_card_id: int, p_bag: Array[PermanentMana],
 		p_inscription: Inscription, p_map: RunMap, p_route: Array[MapNodeId], p_encounter: Encounter, p_last_normal_enemy: String,
 		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable) -> String:
 	if p_hp < 1 or p_hp > MAX_HP:
@@ -112,13 +117,24 @@ static func validate_restore(
 		return "所持金が負です：%d" % p_gold
 	if p_deck.size() != StarterKit.DECK_SIZE:
 		return "デッキが%d枚ではありません：%d枚" % [StarterKit.DECK_SIZE, p_deck.size()]
+	if p_deck.size() + p_reserve.size() > RewardRules.MAX_CARDS:
+		return "所持カードが上限（%d枚）を超えています：%d枚" % [RewardRules.MAX_CARDS, p_deck.size() + p_reserve.size()]
 	var card_ids: Dictionary = {}
+	var names: Array[String] = []
+	var highest_id: int = 0
 	for card in p_deck + p_reserve:
 		if card.id <= 0 or not CardId.is_valid(card.card):
 			return "カードの個体IDまたは種類IDが正しくありません。"
 		card_ids[card.id] = true
+		names.append(card.card)
+		highest_id = maxi(highest_id, card.id)
 	if card_ids.size() != p_deck.size() + p_reserve.size():
 		return "同じ個体IDのカードがあります。"
+	for card_name in names:
+		if names.count(card_name) > RewardRules.MAX_SAME_NAME:
+			return "同名のカードが上限（%d枚）を超えています：%s" % [RewardRules.MAX_SAME_NAME, card_name]
+	if p_next_card_id <= highest_id:
+		return "次のカードの個体IDが所持カードのIDと重なります：%d" % p_next_card_id
 	if p_bag.is_empty():
 		return "恒久袋が空です。"
 	var mana_ids: Dictionary = {}
@@ -184,10 +200,10 @@ static func validate_restore(
 ## 値の組がランの状態として成り立たなければ（validate_restore）、push_error して null。
 ## 保存データを読むときは、先に validate_restore で確かめて理由を返す。
 static func restore(
-		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_bag: Array[PermanentMana],
+		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_next_card_id: int, p_bag: Array[PermanentMana],
 		p_inscription: Inscription, p_map: RunMap, p_route: Array[MapNodeId], p_encounter: Encounter, p_last_normal_enemy: String,
 		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable) -> RunState:
-	var error: String = validate_restore(p_hero, p_hp, p_gold, p_deck, p_reserve, p_bag, p_inscription, p_map, p_route, p_encounter,
+	var error: String = validate_restore(p_hero, p_hp, p_gold, p_deck, p_reserve, p_next_card_id, p_bag, p_inscription, p_map, p_route, p_encounter,
 		p_last_normal_enemy, p_defeated, p_play_time_ticks, p_phase, p_random_state, encounters)
 	if error != "":
 		push_error(error)
@@ -198,6 +214,7 @@ static func restore(
 	run.gold = p_gold
 	run._deck = p_deck.duplicate()
 	run._reserve = p_reserve.duplicate()
+	run.next_card_id = p_next_card_id
 	run._bag = p_bag.duplicate()
 	run.inscription = p_inscription
 	run.map = p_map
@@ -247,6 +264,7 @@ func move_to(next: MapNodeId, encounters: EncounterTable) -> String:
 	_random_state = random.get_state()
 
 	_route.append(node.id)
+	reward_offer = null
 	current_encounter = Encounter.new(node.id, enemy, encounter_seed)
 	if node.kind == MapNodeKind.NORMAL_BATTLE:
 		last_normal_enemy = enemy
@@ -281,18 +299,20 @@ func create_hero_setup(resolve_card: Callable) -> CombatantSetup:
 
 ## 決着した戦闘の結果を反映する。英雄の勝利なら撃破数を数え、通常戦・エリート戦ならHPを2回復（最大40）してマップへ、
 ## 王戦ならランを勝利で終える。英雄のHPが0ならランを敗北（敵のHPも0なら相打ち）で終える。
-## デッキ・控え・恒久袋・刻印は戦闘で変えないので、反映するのはHPだけ（戦闘中の袋の改変などは持ち越さない）。
+## 通常戦・エリート戦の勝利では、通貨（20・35）を加え、カード候補を抽選して報酬の段階（REWARD）へ進む（M4-REWARD-001。獲得か見送りでマップへ）。
+## デッキ・控え・恒久袋・刻印は戦闘で変えないので、戦闘から反映するのはHPだけ（戦闘中の袋の改変などは持ち越さない）。
+## pool はカード候補の母集団。省略（null）なら候補なしで、報酬は見送りだけになる。
 ## 戦闘の段階でない、または戦闘が決着していなければ、何も変えずに理由を返す。成功なら空文字。
-func finish_battle(battle: Battle) -> String:
+func finish_battle(battle: Battle, pool: RewardPool = null) -> String:
 	if battle == null:
 		return "戦闘が指定されていません。"
 	if not battle.is_over():
 		return "戦闘が決着していません。"
-	return finish_battle_hp(battle.hero.hp, battle.enemy.hp)
+	return finish_battle_hp(battle.hero.hp, battle.enemy.hp, pool)
 
 
 ## 戦闘後の両陣営のHPから結果を反映する（finish_battle の本体）。エラーの扱いは finish_battle と同じ。
-func finish_battle_hp(hero_hp: int, enemy_hp: int) -> String:
+func finish_battle_hp(hero_hp: int, enemy_hp: int, pool: RewardPool = null) -> String:
 	var phase_error: String = _require_phase(RunPhase.BATTLE)
 	if phase_error != "":
 		return phase_error
@@ -313,7 +333,16 @@ func finish_battle_hp(hero_hp: int, enemy_hp: int) -> String:
 		return ""
 
 	hp = mini(MAX_HP, hp + VICTORY_HEAL)
-	phase = RunPhase.MAP
+	var kind: int = map.node_at(current).kind
+	var granted: int = RewardRules.gold_for(kind)
+	gold += granted
+	var cards: Array[String] = []
+	if pool != null:
+		var random := DeterministicRandom.from_state(_random_state)
+		cards = RewardRules.draw_candidates(RewardRules.source_for(kind), pool, _owned_ids(), hero.style, random)
+		_random_state = random.get_state()
+	reward_offer = RewardOffer.new(RewardRules.source_for(kind), granted, -1, cards)
+	phase = RunPhase.REWARD
 	return ""
 
 
@@ -322,6 +351,76 @@ func finish_event() -> String:
 	var phase_error: String = _require_phase(RunPhase.EVENT)
 	if phase_error != "":
 		return phase_error
+	reward_offer = null
+	phase = RunPhase.MAP
+	return ""
+
+
+## 今がカード獲得イベント（M4-REWARD-001）か：カード獲得のマスに入っている段階。
+func is_card_event() -> bool:
+	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.CARD_ACQUISITION
+
+
+## 所持カードの数（デッキ＋控え）。
+func card_count() -> int:
+	return _deck.size() + _reserve.size()
+
+
+## 今の所持カードが上限で、獲得するには既存の1枚との交換が要るか。
+func needs_exchange() -> bool:
+	return card_count() >= RewardRules.MAX_CARDS
+
+
+## カード獲得イベントで流派（力・護・技）を選び、その流派の通常候補からカード候補を確定する。確定後は流派を変えられない（候補は引き直さない）。
+## カード獲得イベントでない、すでに候補が確定している、流派が力・護・技でなければ、何も変えずに理由を返す。成功なら空文字。
+func choose_event_style(style: int, pool: RewardPool) -> String:
+	if pool == null:
+		return "カード候補の母集団が指定されていません。"
+	if not is_card_event():
+		return "カード獲得イベントではありません。"
+	if reward_offer != null:
+		return "候補はすでに確定しています。"
+	if style != CardStyle.POWER and style != CardStyle.GUARD and style != CardStyle.TECHNIQUE:
+		return "流派は力・護・技のいずれかです：%d" % style
+	var random := DeterministicRandom.from_state(_random_state)
+	var cards: Array[String] = RewardRules.draw_candidates(RewardSource.CARD_EVENT, pool, _owned_ids(), style, random)
+	_random_state = random.get_state()
+	reward_offer = RewardOffer.new(RewardSource.CARD_EVENT, 0, style, cards)
+	return ""
+
+
+## 提示中の候補から1枚を獲得してマップへ戻る。上限未満は控えへ追加、上限（9枚）では replace_card_id のカード（デッキか控えの既存の1枚）と交換する
+## （交換されたカードは同じ位置に新しいカードが入る）。獲得したカードは強化なし。
+## 報酬の段階でもカード獲得イベントでもない、候補がない、番号が範囲外、交換の指定が合わない場合は、何も変えずに理由を返す。成功なら空文字。
+func claim_reward(index: int, replace_card_id: int = 0) -> String:
+	var error: String = _require_offer()
+	if error != "":
+		return error
+	if index < 0 or index >= reward_offer.cards.size():
+		return "候補の番号が範囲外です：%d" % index
+	var card := RunCard.new(next_card_id, reward_offer.cards[index], false)
+	if needs_exchange():
+		var slot: Array = _find_card(replace_card_id)
+		if slot.is_empty():
+			return "交換するカードを指定してください。"
+		var holder: Array[RunCard] = slot[0]
+		holder[slot[1]] = card
+	elif replace_card_id != 0:
+		return "上限未満なので交換するカードは指定できません。"
+	else:
+		_reserve.append(card)
+	next_card_id += 1
+	reward_offer = null
+	phase = RunPhase.MAP
+	return ""
+
+
+## 提示中の候補を獲得せずに見送ってマップへ戻る。カード獲得イベントでは流派を選ぶ前でも見送れる。
+## 報酬の段階でもカード獲得イベントでもなければ、何も変えずに理由を返す。成功なら空文字。
+func skip_reward() -> String:
+	if phase != RunPhase.REWARD and not (phase == RunPhase.EVENT and is_card_event()):
+		return "今の段階（%s）ではカードを見送れません。" % RunPhase.to_name(phase)
+	reward_offer = null
 	phase = RunPhase.MAP
 	return ""
 
@@ -345,6 +444,33 @@ func add_play_time(elapsed_ticks: int) -> String:
 		return error
 	play_time_ticks += elapsed_ticks
 	return ""
+
+
+func _require_offer() -> String:
+	if phase != RunPhase.REWARD and not (phase == RunPhase.EVENT and is_card_event()):
+		return "今の段階（%s）ではカードを獲得できません。" % RunPhase.to_name(phase)
+	if reward_offer == null:
+		return "提示中のカード候補がありません。"
+	return ""
+
+
+# 所持カード（デッキ＋控え）の種類ID。
+func _owned_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for card in _deck + _reserve:
+		ids.append(card.card)
+	return ids
+
+
+# 個体IDのカードがある領域と位置：[領域（_deck か _reserve）, 位置]。なければ空。
+func _find_card(card_id: int) -> Array:
+	for i in _deck.size():
+		if _deck[i].id == card_id:
+			return [_deck, i]
+	for i in _reserve.size():
+		if _reserve[i].id == card_id:
+			return [_reserve, i]
+	return []
 
 
 # 通常戦の敵の候補か。row が1以上ならその行の候補（01は初戦固定の敵）、0ならどこかの区間の候補。
