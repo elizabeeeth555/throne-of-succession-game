@@ -1,12 +1,13 @@
 # UI_CURRENT_SCREENS — 現行画面の記録と移行状況（全画面シーン方式への移行）
 
-> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（GDScript移行完了、英雄選択のシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)）。画面は**GDScriptで書き、タイトル・破棄確認はシーン、ほかはコードでControlを生成する方式**（`game/Screens/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
+> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（GDScript移行完了、英雄選択のシーン化、マップのシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)）。画面は**GDScriptで書き、タイトル・英雄選択・マップ・破棄確認・マスの移動確認・マップのイベント画面はシーン、ほかはコードでControlを生成する方式**（`game/Screens/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
 
 ## スクリーンショットについて
 
 - 記録時点（2026-12-12）の環境にはGodotがなく、スクリーンショットは取得できていなかった。GDScript移行（#71）で、Godotを仮想ディスプレイ（Xvfb）上で動かして取得できるようになった（`tools/capture.sh`）。
 - GDScript移行の前後（C#版とGDScript版）の主要画面は、[screenshots/gdscript-migration](screenshots/gdscript-migration/)に置いた（`before/`＝C#版、`after/`＝GDScript版。1366×768）。同じ乱数の種・同じ操作で撮った画面は、2枚のPNGが**ピクセル単位で一致**する（英雄選択は候補の名前が乱数、結果画面はプレイ時間の秒が実時間のため、その部分だけ違う）。
 - 英雄選択の移行前後（#62）は`before-scene-migration/hero_select_*.png`・`after-scene-migration/hero_select_*.png`（未選択・選択中。同じ乱数の種）。2枚の差はチャンネル値1以内（アンチエイリアス程度）で、見た目は一致している。
+- マップの移行前後（#63）は`before-scene-migration/map_*.png`・`after-scene-migration/map_*.png`（`start`＝出発前、`mid`＝5マス進行後、`event`＝戦闘以外のマスのイベント画面、`detail`＝移動確認。同じ英雄・同じ乱数の種）。差は「13 王門の支度場」のマスの幅（移行前は文字の最小幅で90px、移行後はスロットどおり78px）と、エリート敵名のアンチエイリアス程度。
 - シーン方式への移行前後の比較は、移行する画面のIssueで`docs/screenshots/before-scene-migration/`・`after-scene-migration/`へ追加する（上の`gdscript-migration/after/`を、シーン方式移行前の記録として使ってよい）。画像を追加するPRは、ファイルサイズに注意する（PNGのまま。加工しない）。
 
 ## 画面一覧と移行状況
@@ -15,7 +16,7 @@
 |---|---|---|---|---|
 | タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`＋`title_screen.gd`、確認は`Dialogs/DiscardConfirmDialog.tscn`＋`discard_confirm_dialog.gd`） | シーン（スクリプトはGDScript。#71で`.cs`→`.gd`に付け替え） | 移行済み（#61。目視はユーザー確認待ち） | 取得済み |
 | 英雄選択 | `HeroSelectScreen`（`Screens/HeroSelectScreen.tscn`＋`hero_select_screen.gd`、候補カードは部品`Parts/HeroCandidateCard.tscn`＋`hero_candidate_card.gd`） | シーン | 移行済み（#62。目視はユーザー確認待ち） | 取得済み |
-| マップ | `MapScreen`（`map_screen.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| マップ | `MapScreen`（`Screens/MapScreen.tscn`＋`map_screen.gd`、マスは部品`Parts/MapNodeButton.tscn`＋`map_node_button.gd`、線は`Screens/map_link_layer.gd`、移動確認は`Dialogs/MapNodeDetailDialog.tscn`、イベント画面は`Dialogs/MapEventDialog.tscn`） | シーン | 移行済み（#63。目視はユーザー確認待ち。ラン中メニューは下の`RunMenu`のまま） | 取得済み |
 | 戦闘 | `BattleScreen`（部品：`CardView`・`EnemyManaPanel`・`DevPanel`。`battle_screen.gd`ほか） | コード生成（GDScript） | 未移行 | 取得済み |
 | ラン結果 | `ResultScreen`（`result_screen.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 | ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
@@ -23,7 +24,7 @@
 | マナ保存の選択 | `SaveDialog`（`Modal`派生。`save_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 | 戦闘ログ | `LogDialog`（`Modal`派生。`log_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 
-共通：画面は1366×768の座標にコードで配置（`Widgets.place`）し、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
+共通（コード生成の画面）：画面は1366×768の座標にコードで配置（`Widgets.place`）し、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
 
 ## 画面ごとの構成と主要操作
 
@@ -42,7 +43,7 @@
 
 ### マップ（M4-MAP-001）
 
-- 構成：ヘッダー（「THRONE OF SUCCESSION」「マップ」）、右上「メニュー」、マスと接続線、「現在地」の表示。通過したマス・閉じたマスの区別。
+- 構成：ヘッダー（「THRONE OF SUCCESSION」「マップ」）、右上「メニュー」、マスと接続線、「現在地」の表示。通過したマス・閉じたマスの区別。マスの置き場所はシーンの`Slots`以下（`Slot_行_枝`）に24個あり、エディタで動かせる。
 - 操作：選べる次のマスをクリック → 移動確認 → そのマスの画面。戦闘のマスは確認後すぐ戦闘画面。戦闘以外のマスは、イベント画面（見出しと「通過する」）を上に重ねる。「メニュー」でラン中メニュー（イベント表示中も開ける）。
 
 ### 戦闘（M4-UI-001）
