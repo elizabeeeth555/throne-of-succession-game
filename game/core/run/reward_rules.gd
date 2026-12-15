@@ -55,31 +55,33 @@ static func rare_percents(source: int) -> Array:
 ## 3. 残りの通常枠は、合法な通常候補から等確率（通常戦・エリート・行商人は全流派、カード獲得イベントは指定流派だけ）。
 ## 4. それでも埋まらない枠（レアが尽きた枠を含む）は、残りの合法候補（全流派の通常・レア）から等確率で補う。それも尽きたら提示数を減らす。
 ## 「合法」は、同名を MAX_SAME_NAME 枚所持済みでなく、この提示の中で重複しないこと（母集団が初期専用を含まない前提）。
-static func draw_candidates(source: int, pool: RewardPool, owned: Array[String], style: int, random: RandomSource) -> Array[String]:
+## count は提示する枠数（既定は SLOTS。行商人のリロールで未購入枠だけを引き直すときは、その枠数。枠ごとのレア確率は先頭から count 個分を使う）。
+static func draw_candidates(source: int, pool: RewardPool, owned: Array[String], style: int, random: RandomSource, count: int = SLOTS) -> Array[String]:
 	var slots: Array[String] = []
 	var is_rare: Array[bool] = []
-	for percent: int in rare_percents(source):
+	var percents: Array = rare_percents(source)
+	for i in count:
 		slots.append("")
-		is_rare.append(random.next_below(100) < percent)
+		is_rare.append(random.next_below(100) < percents[i])
 
-	for i in SLOTS:
+	for i in count:
 		if is_rare[i]:
 			_fill(slots, i, pool.rares(), owned, random)
 
 	var guaranteed: bool = source == RewardSource.NORMAL_BATTLE or source == RewardSource.ELITE_BATTLE
 	if guaranteed:
-		for i in SLOTS:
+		for i in count:
 			if not is_rare[i]:
 				_fill(slots, i, pool.commons_of(style), owned, random)
 				break
 
 	var scope: Array[String] = pool.commons_of(style) if source == RewardSource.CARD_EVENT else pool.all_commons()
-	for i in SLOTS:
+	for i in count:
 		if slots[i] == "":
 			_fill(slots, i, scope, owned, random)
 
 	var fallback: Array[String] = pool.all_commons() + pool.rares()
-	for i in SLOTS:
+	for i in count:
 		if slots[i] == "":
 			_fill(slots, i, fallback, owned, random)
 

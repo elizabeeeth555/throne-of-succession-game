@@ -66,6 +66,12 @@ var phase: int = RunPhase.MAP
 var reward_offer: RewardOffer = null
 ## 刻印工房（M4-INS-002）で提示中の候補。刻印工房に入って begin_inscription_workshop を呼んだ後に入る。保存しない。
 var inscription_offer: InscriptionOffer = null
+## 行商人（M4-SHOP-001）の今の商品。行商人に入って begin_merchant を呼んだ後に入る。保存しない。
+var shop_offer: ShopOffer = null
+## 無料リロール（ラン最初の1回）を使い終えたか。ラン全体で持ち、保存する。
+var shop_free_reroll_used: bool = false
+## 有料リロールを行った回数（n。次の有料リロールは n＋1 回目）。ラン全体で持ち、保存する。
+var shop_paid_rerolls: int = 0
 ## ランの終わり方（RunOutcome）。終わっていなければ null。
 var outcome: Variant = null
 ## 乱数の状態（次の抽選に使う）。写しで、書き換えてもランの状態は変わらない。
@@ -112,7 +118,12 @@ static func start(p_hero: Hero, kit: StarterKit, encounters: EncounterTable, see
 static func validate_restore(
 		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_next_card_id: int, p_bag: Array[PermanentMana],
 		p_inscription: Inscription, p_map: RunMap, p_route: Array[MapNodeId], p_encounter: Encounter, p_last_normal_enemy: String,
-		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable) -> String:
+		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable,
+		p_shop_free_reroll_used: bool = false, p_shop_paid_rerolls: int = 0) -> String:
+	if p_shop_paid_rerolls < 0:
+		return "行商人の有料リロール回数が負です：%d" % p_shop_paid_rerolls
+	if p_shop_paid_rerolls > 0 and not p_shop_free_reroll_used:
+		return "無料リロールを使っていないのに有料リロールの回数があります。"
 	if p_hp < 1 or p_hp > MAX_HP:
 		return "HPが範囲外です：%d" % p_hp
 	if p_gold < 0:
@@ -204,9 +215,10 @@ static func validate_restore(
 static func restore(
 		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_next_card_id: int, p_bag: Array[PermanentMana],
 		p_inscription: Inscription, p_map: RunMap, p_route: Array[MapNodeId], p_encounter: Encounter, p_last_normal_enemy: String,
-		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable) -> RunState:
+		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable,
+		p_shop_free_reroll_used: bool = false, p_shop_paid_rerolls: int = 0) -> RunState:
 	var error: String = validate_restore(p_hero, p_hp, p_gold, p_deck, p_reserve, p_next_card_id, p_bag, p_inscription, p_map, p_route, p_encounter,
-		p_last_normal_enemy, p_defeated, p_play_time_ticks, p_phase, p_random_state, encounters)
+		p_last_normal_enemy, p_defeated, p_play_time_ticks, p_phase, p_random_state, encounters, p_shop_free_reroll_used, p_shop_paid_rerolls)
 	if error != "":
 		push_error(error)
 		return null
@@ -227,6 +239,8 @@ static func restore(
 	run.play_time_ticks = p_play_time_ticks
 	run.phase = p_phase
 	run._random_state = p_random_state
+	run.shop_free_reroll_used = p_shop_free_reroll_used
+	run.shop_paid_rerolls = p_shop_paid_rerolls
 	return run
 
 
@@ -268,6 +282,7 @@ func move_to(next: MapNodeId, encounters: EncounterTable) -> String:
 	_route.append(node.id)
 	reward_offer = null
 	inscription_offer = null
+	shop_offer = null
 	current_encounter = Encounter.new(node.id, enemy, encounter_seed)
 	if node.kind == MapNodeKind.NORMAL_BATTLE:
 		last_normal_enemy = enemy
@@ -363,6 +378,7 @@ func finish_event() -> String:
 		return phase_error
 	reward_offer = null
 	inscription_offer = null
+	shop_offer = null
 	phase = RunPhase.MAP
 	return ""
 
@@ -500,6 +516,136 @@ func choose_inscription_effect(effect: String) -> String:
 	inscription = Inscription.new(inscription_offer.condition, inscription_offer.condition_color, effect)
 	inscription_offer = null
 	_finish_workshop()
+	return ""
+
+
+## 今が行商人（M4-SHOP-001）か：行商人のマスに入っている段階。
+func is_merchant() -> bool:
+	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.MERCHANT
+
+
+## 行商人の商品3枠を確定する（M4-REWARD-001の抽選。行商人は保証なし）。すでに商品があれば何もしない（引き直さない）。
+## 行商人でなければ、何も変えずに理由を返す。成功なら空文字。
+func begin_merchant(pool: RewardPool) -> String:
+	if pool == null:
+		return "カード候補の母集団が指定されていません。"
+	if not is_merchant():
+		return "行商人ではありません。"
+	if shop_offer != null:
+		return ""
+	shop_offer = ShopOffer.new()
+	_draw_into_open_slots(pool)
+	return ""
+
+
+## 次のリロールの価格（ラン最初の1回は0）。
+func next_reroll_price() -> int:
+	return ShopRules.next_reroll_price(shop_free_reroll_used, shop_paid_rerolls)
+
+
+## カード1枚（個体ID）の強化価格（通常35・レア50）。所持していないカードなら -1。
+func upgrade_price(card_id: int, pool: RewardPool) -> int:
+	var slot: Array = _find_card(card_id)
+	if slot.is_empty() or pool == null:
+		return -1
+	var card: RunCard = slot[0][slot[1]]
+	return ShopRules.RARE_UPGRADE_PRICE if pool.rares().has(card.card) else ShopRules.UPGRADE_PRICE
+
+
+## 商品の1枠を購入して控えへ加える（強化なし）。所持カードが上限（9枚）のときは replace_card_id のカード（デッキか控えの既存の1枚）と交換する
+## （交換されたカードは同じ位置に新しいカードが入る）。購入後も店内に残り、その枠は空になる。
+## 行商人でない・商品がない・枠が範囲外か空・通貨不足・同名の所持上限・交換の指定が合わない場合は、何も変えずに理由を返す。成功なら空文字。
+func merchant_buy(slot: int, replace_card_id: int = 0) -> String:
+	var error: String = _require_merchant()
+	if error != "":
+		return error
+	if slot < 0 or slot >= shop_offer.slots.size():
+		return "商品の番号が範囲外です：%d" % slot
+	var card_name: String = shop_offer.slots[slot]
+	if shop_offer.purchased[slot] or card_name == "":
+		return "その枠に商品はありません：%d" % slot
+	if gold < ShopRules.BUY_PRICE:
+		return "所持金が足りません：%d（必要 %d）" % [gold, ShopRules.BUY_PRICE]
+	if RewardRules.is_owned_up_to_limit(card_name, _owned_ids()):
+		return "同名のカードを上限まで所持しています：%s" % card_name
+	var card := RunCard.new(next_card_id, card_name, false)
+	if needs_exchange():
+		var found: Array = _find_card(replace_card_id)
+		if found.is_empty():
+			return "交換するカードを指定してください。"
+		var holder: Array[RunCard] = found[0]
+		holder[found[1]] = card
+	elif replace_card_id != 0:
+		return "上限未満なので交換するカードは指定できません。"
+	else:
+		_reserve.append(card)
+	next_card_id += 1
+	gold -= ShopRules.BUY_PRICE
+	shop_offer.slots[slot] = ""
+	shop_offer.purchased[slot] = true
+	return ""
+
+
+## 所持カード1枚（個体ID）を強化する（通常35・レア50、1個体につき1回）。強化はデッキ・控えのどちらのカードにも付けられ、店内に残る。
+## 行商人でない・所持していない・強化済み・通貨不足は、何も変えずに理由を返す。成功なら空文字。
+func merchant_upgrade(card_id: int, pool: RewardPool) -> String:
+	var error: String = _require_merchant()
+	if error != "":
+		return error
+	if pool == null:
+		return "カード候補の母集団が指定されていません。"
+	var found: Array = _find_card(card_id)
+	if found.is_empty():
+		return "所持していないカードです：%d" % card_id
+	var holder: Array[RunCard] = found[0]
+	var card: RunCard = holder[found[1]]
+	if card.is_upgraded:
+		return "強化済みのカードです：%d" % card_id
+	var price: int = upgrade_price(card_id, pool)
+	if gold < price:
+		return "所持金が足りません：%d（必要 %d）" % [gold, price]
+	holder[found[1]] = RunCard.new(card.id, card.card, true)
+	gold -= price
+	return ""
+
+
+## 未購入の枠だけを引き直す（購入済みの枠は空のまま）。ラン最初の1回は無料、以後は有料回数 n 回目の価格（10＋5×n×(n−1)÷2）。成功したときだけ回数を進める。
+## 行商人でない・商品がない・未購入の枠がない（全枠購入済みは補充を使う）・通貨不足は、何も変えずに理由を返す。成功なら空文字。
+func merchant_reroll(pool: RewardPool) -> String:
+	var error: String = _require_merchant()
+	if error != "":
+		return error
+	if pool == null:
+		return "カード候補の母集団が指定されていません。"
+	if shop_offer.is_sold_out():
+		return "未購入の枠がありません。補充を使ってください。"
+	var price: int = next_reroll_price()
+	if gold < price:
+		return "所持金が足りません：%d（必要 %d）" % [gold, price]
+	gold -= price
+	if shop_free_reroll_used:
+		shop_paid_rerolls += 1
+	else:
+		shop_free_reroll_used = true
+	_draw_into_open_slots(pool)
+	return ""
+
+
+## 全3枠を購入した後の補充（10）：3枠を引き直す。リロール回数・無料リロール状態は変わらない。
+## 行商人でない・商品がない・まだ未購入の枠がある・通貨不足は、何も変えずに理由を返す。成功なら空文字。
+func merchant_refill(pool: RewardPool) -> String:
+	var error: String = _require_merchant()
+	if error != "":
+		return error
+	if pool == null:
+		return "カード候補の母集団が指定されていません。"
+	if not shop_offer.is_sold_out():
+		return "全枠を購入するまで補充できません。"
+	if gold < ShopRules.REFILL_PRICE:
+		return "所持金が足りません：%d（必要 %d）" % [gold, ShopRules.REFILL_PRICE]
+	gold -= ShopRules.REFILL_PRICE
+	shop_offer = ShopOffer.new()
+	_draw_into_open_slots(pool)
 	return ""
 
 
@@ -670,6 +816,24 @@ func _require_mana_workshop() -> String:
 	if not is_mana_workshop():
 		return "マナ工房ではありません。"
 	return ""
+
+
+func _require_merchant() -> String:
+	if not is_merchant():
+		return "行商人ではありません。"
+	if shop_offer == null:
+		return "行商人の商品がまだありません。"
+	return ""
+
+
+# 商品の未購入の枠を、行商人の抽選（保証なし・全流派）で引き直す。候補が足りなければ余る枠は空（未購入のまま）。
+func _draw_into_open_slots(pool: RewardPool) -> void:
+	var open: Array[int] = shop_offer.open_slots()
+	var random := DeterministicRandom.from_state(_random_state)
+	var drawn: Array[String] = RewardRules.draw_candidates(RewardSource.MERCHANT, pool, _owned_ids(), hero.style, random, open.size())
+	_random_state = random.get_state()
+	for i in open.size():
+		shop_offer.slots[open[i]] = drawn[i] if i < drawn.size() else ""
 
 
 func _require_inscription_stage(stage: int) -> String:

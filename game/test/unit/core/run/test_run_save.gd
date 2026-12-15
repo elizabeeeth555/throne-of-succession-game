@@ -161,7 +161,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 		'{"format":"other.game","version":1}',
 		'{"format":"throne-of-succession.run"}',
 		'{"format":"throne-of-succession.run","version":"1"}',
-		'{"format":"throne-of-succession.run","version":3}',
+		'{"format":"throne-of-succession.run","version":4}',
 		'{"format":"throne-of-succession.run","version":1.5}',
 	])) -> void:
 	var result: RunSaveLoad = RunSave.read(text, R.save_content())
@@ -171,7 +171,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 	assert_ne(result.problem, "")
 
 
-func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 2, 4])) -> void:
+func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 2, 3, 5])) -> void:
 	var tree: Dictionary = _tree(R.start())
 	tree["version"] = version
 
@@ -255,6 +255,17 @@ func _tamper(tree: Dictionary, tampering: String) -> void:
 			for i in 5:
 				tree["reserve"].append({"id": 6 + i, "card": "c_power_%d" % i, "upgraded": false})
 			tree["nextCardId"] = 11
+		"有料リロール回数が負":
+			tree["shopFreeRerollUsed"] = true
+			tree["shopPaidRerolls"] = -1
+		"無料リロール未使用で有料回数あり":
+			tree["shopPaidRerolls"] = 1
+		"無料リロール状態が真偽値でない":
+			tree["shopFreeRerollUsed"] = 1
+		"有料リロール回数が数でない":
+			tree["shopPaidRerolls"] = "2"
+		"リロール状態の欠け":
+			tree.erase("shopPaidRerolls")
 		"同名カードが3枚":
 			tree["reserve"].append({"id": 6, "card": "basic_attack", "upgraded": false})
 			tree["nextCardId"] = 7
@@ -273,6 +284,7 @@ func test_save_data_with_broken_contents_is_treated_as_corrupt_and_does_not_rais
 		"候補にない通常戦の敵", "イベント中の段階", "撃破数の食い違い", "乱数の状態がすべて0", "乱数の状態の数の違い", "負のプレイ時間",
 		"符号なし64ビットを超える種", "小数で書かれた整数", "次のカードの個体IDが所持IDと重なる", "次のカードの個体IDが負",
 		"次のカードの個体IDが数でない", "所持カードが上限超過", "同名カードが3枚",
+		"有料リロール回数が負", "無料リロール未使用で有料回数あり", "無料リロール状態が真偽値でない", "有料リロール回数が数でない", "リロール状態の欠け",
 	])) -> void:
 	var run: RunState = R.start(5)
 	R.move_next(run)
@@ -331,3 +343,28 @@ func test_a_new_run_has_no_enhanced_mana() -> void:
 
 	for mana in run.bag:
 		assert_eq(mana.enhancement, ManaEnhancement.NONE)
+
+
+func test_the_shop_reroll_state_and_upgraded_cards_are_saved_restored_and_written_back_the_same() -> void:
+	var run: RunState = R.start(5)
+	run.shop_free_reroll_used = true
+	run.shop_paid_rerolls = 3
+
+	var restored: RunState = _load(RunSave.write(run))
+
+	assert_true(restored.shop_free_reroll_used)
+	assert_eq(restored.shop_paid_rerolls, 3)
+	assert_eq(restored.next_reroll_price(), 40)
+	assert_eq(RunSave.write(restored), RunSave.write(run))
+	var tree: Dictionary = _tree(run)
+	assert_eq(tree["shopFreeRerollUsed"], true)
+	assert_eq(tree["shopPaidRerolls"], 3)
+
+
+func test_a_new_run_has_its_free_reroll_unused() -> void:
+	var run: RunState = R.start(5)
+
+	assert_false(run.shop_free_reroll_used)
+	assert_eq(run.shop_paid_rerolls, 0)
+	assert_eq(_tree(run)["shopFreeRerollUsed"], false)
+	assert_eq(_tree(run)["shopPaidRerolls"], 0)
