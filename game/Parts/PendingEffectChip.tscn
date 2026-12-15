@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Parts/pending_effect_chip.gd" id="1_pending_effe"]
+
+[node name="PendingEffectChip" type="PanelContainer"]
+custom_minimum_size = Vector2(22.0, 22.0)
+theme_type_variation = &"PendingChipUnknown"
+script = ExtResource("1_pending_effe")
+
+[node name="SymbolLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PendingChipUnknownLabel"
+text = "？"
+horizontal_alignment = 1
+vertical_alignment = 1

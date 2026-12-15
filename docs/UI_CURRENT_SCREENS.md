@@ -1,6 +1,6 @@
 # UI_CURRENT_SCREENS — 現行画面の記録と移行状況（全画面シーン方式への移行）
 
-> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（GDScript移行完了、英雄選択のシーン化、マップ・リザルトのシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)・[#64](https://github.com/elizabeeeth555/throne-of-succession-game/issues/64)）。画面は**GDScriptで書き、タイトル・英雄選択・マップ・リザルト・破棄確認・マスの移動確認・マップのイベント画面はシーン、ほかはコードでControlを生成する方式**（`game/Screens/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
+> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（GDScript移行完了、英雄選択のシーン化、マップ・リザルトのシーン化、戦闘画面のシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)・[#64](https://github.com/elizabeeeth555/throne-of-succession-game/issues/64)・[#65](https://github.com/elizabeeeth555/throne-of-succession-game/issues/65)）。**全画面（タイトル・英雄選択・マップ・戦闘・リザルト）のシーン化が完了した**（#65）。画面は**GDScriptで書き、画面はすべてシーン、シーンではないのは戦闘中に重ねるモーダル4つ（ラン中メニュー・カード使用・マナ保存・戦闘ログ。`Modal`派生のコード構築）だけ**（`game/Screens/*.gd`・`game/Dialogs/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
 
 ## スクリーンショットについて
 
@@ -9,6 +9,7 @@
 - 英雄選択の移行前後（#62）は`before-scene-migration/hero_select_*.png`・`after-scene-migration/hero_select_*.png`（未選択・選択中。同じ乱数の種）。2枚の差はチャンネル値1以内（アンチエイリアス程度）で、見た目は一致している。
 - マップの移行前後（#63）は`before-scene-migration/map_*.png`・`after-scene-migration/map_*.png`（`start`＝出発前、`mid`＝5マス進行後、`event`＝戦闘以外のマスのイベント画面、`detail`＝移動確認。同じ英雄・同じ乱数の種）。差は「13 王門の支度場」のマスの幅（移行前は文字の最小幅で90px、移行後はスロットどおり78px）と、エリート敵名のアンチエイリアス程度。
 - リザルトの移行前後（#64）は`before-scene-migration/result_*.png`・`after-scene-migration/result_*.png`（`victory`＝勝利、`defeat`＝敗北、`mutual`＝相打ち、`retired`＝リタイア。同じ英雄・同じ乱数の種・プレイ時間12:34）。2枚の差はチャンネル値1以内（アンチエイリアス程度）で、見た目は一致している。
+- 戦闘の移行前後（#65）は`before-scene-migration/battle_*.png`・`after-scene-migration/battle_*.png`（同じ英雄・同じ乱数の種777・同じ自動操作。`normal_`＝通常戦（煤刃の衛兵）、`king_`＝王戦（初代王）。`start`＝開始直後、`played`＝カードを1枚使った後、`enemy`＝敵の手番の最初の行動後、`mid`＝2ターン進行後、`over`＝決着（通常戦は勝利、王戦は敗北）、`error`＝敵の進行のエラー表示、`log`＝戦闘ログ、`play_dialog`＝カード使用。画像は開発用パネルを隠して撮ったもの。`_dev`付きの2組は開発用パネルを出したままのもので、移行前は開発用パネルの高さが画面の下端まで伸びていたのを、移行後は中身の高さに縮めた点が違う）。開発用パネルを隠した10組は、2枚の差がチャンネル値1以内（アンチエイリアス程度）で、見た目は一致している。
 - シーン方式への移行前後の比較は、移行する画面のIssueで`docs/screenshots/before-scene-migration/`・`after-scene-migration/`へ追加する（上の`gdscript-migration/after/`を、シーン方式移行前の記録として使ってよい）。画像を追加するPRは、ファイルサイズに注意する（PNGのまま。加工しない）。
 
 ## 画面一覧と移行状況
@@ -18,14 +19,14 @@
 | タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`＋`title_screen.gd`、確認は`Dialogs/DiscardConfirmDialog.tscn`＋`discard_confirm_dialog.gd`） | シーン（スクリプトはGDScript。#71で`.cs`→`.gd`に付け替え） | 移行済み（#61。目視はユーザー確認待ち） | 取得済み |
 | 英雄選択 | `HeroSelectScreen`（`Screens/HeroSelectScreen.tscn`＋`hero_select_screen.gd`、候補カードは部品`Parts/HeroCandidateCard.tscn`＋`hero_candidate_card.gd`） | シーン | 移行済み（#62。目視はユーザー確認待ち） | 取得済み |
 | マップ | `MapScreen`（`Screens/MapScreen.tscn`＋`map_screen.gd`、マスは部品`Parts/MapNodeButton.tscn`＋`map_node_button.gd`、線は`Screens/map_link_layer.gd`、移動確認は`Dialogs/MapNodeDetailDialog.tscn`、イベント画面は`Dialogs/MapEventDialog.tscn`） | シーン | 移行済み（#63。目視はユーザー確認待ち。ラン中メニューは下の`RunMenu`のまま） | 取得済み |
-| 戦闘 | `BattleScreen`（部品：`CardView`・`EnemyManaPanel`・`DevPanel`。`battle_screen.gd`ほか） | コード生成（GDScript） | 未移行 | 取得済み |
+| 戦闘 | `BattleScreen`（`Screens/BattleScreen.tscn`＋`battle_screen.gd`。部品は`Parts/`の`CardView`・`EnemyPlayableView`・`TraitView`・`EnemyManaPanel`（＋`ManaOrbRow`）・`PendingEffectChips`（＋`PendingEffectChip`）・`ManaOrb`・`ArtFrame`・`DevPanel`。繰り返し要素は`Ui/part_sync.gd`のIDで使い回す） | シーン | 移行済み（#65。全画面シーン化の最後。目視はユーザー確認待ち。重ねるモーダルは下の4つのまま） | 取得済み |
 | ラン結果 | `ResultScreen`（`Screens/ResultScreen.tscn`＋`result_screen.gd`） | シーン | 移行済み（#64。目視はユーザー確認待ち） | 取得済み |
-| ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
+| ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`。マップ・戦闘が共有） | コード生成（GDScript） | 未移行（#65では対象外。マップと戦闘が共有するモーダルで、シーン化は別Issueにする） | 取得済み |
 | カード使用（支払い） | `PlayDialog`（`Modal`派生。`play_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 | マナ保存の選択 | `SaveDialog`（`Modal`派生。`save_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 | 戦闘ログ | `LogDialog`（`Modal`派生。`log_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 
-共通（コード生成の画面）：画面は1366×768の座標にコードで配置（`Widgets.place`）し、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
+共通（コード生成のモーダル4つ）：枠と暗幕は`Ui/modal.gd`、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
 
 ## 画面ごとの構成と主要操作
 
@@ -49,7 +50,7 @@
 
 ### 戦闘（M4-UI-001）
 
-- 構成：ヘッダーと右上「メニュー」、敵（HP等）、英雄（HP等）、使えるマナ／プール／袋の表示、手札（`CardView`）、右上の敵マナ欄（`EnemyManaPanel`：当ターン・持越）、右側の「戦闘ログ」ボタン、右下「ターン終了 →」。開発ビルドのみ開発用パネル（`DevPanel`）。
+- 構成：ヘッダーと右上「メニュー」、敵（名前・HP・バリア・待機効果チップ・公開カード5枚まで・特性パネル・立ち絵）、英雄（HP・バリア・待機効果チップ）、使えるマナ／プール／袋の表示、手札（`CardView`）、右上の敵マナ欄（`EnemyManaPanel`：当ターン・持越・抽選順「次／+1／+2／+3」）、右側の「戦闘ログ」ボタン、手番の表示、右下「ターン終了 →」。敵の進行のエラー表示と決着の表示は、シーン内の非表示ノードで切り替える。開発ビルドのみ開発用パネル（`DevPanel`。F3で切り替え）。盤面の枠・手札置き場・各パネルの位置はシーンのノード（`HandContainer`・`EnemyPlayables`・`ManaTrayCenter`・`BagPanel`・`HeroPanel`など）で、エディタで動かせる。
 - 操作：
   - 手札のカードを押す → カード使用（支払い）モーダル（`PlayDialog`）。使えないカードは押せない。使用済みは表示で区別。
   - 「ターン終了 →」→ マナ保存の選択モーダル（`SaveDialog`。0〜上限個を確定）→ 敵の手番。

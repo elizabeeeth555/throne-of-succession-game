@@ -2,40 +2,43 @@ class_name DevPanel
 extends PanelContainer
 ## 開発用パネル：乱数の種と、両陣営の待機効果（キー・期限）、ターン内の履歴（支払ったマナのID）、使えるマナ・プールのID、袋の残り数、当ターン抽選分。
 ## 本画面の敵マナ欄（EnemyManaPanel）より詳しく、敵側のマナもIDで見られる。表示だけで入力は受けない。
-## 作るかどうかは戦闘画面が開発ビルドか（OS.is_debug_build）で決める。
+## 戦闘画面のシーンに置き、開発ビルドか（OS.is_debug_build）でなければ戦闘画面が取り除く。行のラベルは使い回す。
 
-var _lines: VBoxContainer = null
+const _LINE_SCENE_PATH: String = "res://Parts/DevPanelLine.tscn"
+
+## 行の種類ごとの Theme の型バリエーション。
+const _VARIATIONS: Dictionary = {
+	"text": &"BattleDevLabel",
+	"head": &"BattleDevHeadLabel",
+	"muted": &"BattleDevMutedLabel",
+	"gold": &"BattleDevGoldLabel",
+}
+
+var _line_labels: Array[Label] = []
+var _line_count: int = 0
+
+@onready var _lines: VBoxContainer = %Lines
 
 
-static func create() -> DevPanel:
-	var panel := DevPanel.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 100
-	panel.add_theme_stylebox_override("panel", Widgets.box(Color("#05080ee6"), Color("#4a7a5a"), 1, 6, 8))
-	Widgets.place(panel, 8, 96, 340, 0)
-	panel._lines = Widgets.column(1)
-	panel._lines.custom_minimum_size = Vector2(324, 0)
-	panel.add_child(panel._lines)
-	return panel
-
-
-## side_name は陣営（Side）の表示名を返す Callable。
+## side_name は陣営（Side）の表示名を返す Callable。行のラベルは使い回し、足りない分だけ増やす。
 func refresh(session: BattleSession, side_name: Callable) -> void:
-	Widgets.clear_children(_lines)
+	_line_count = 0
 	var battle := session.battle
-	_add("開発用（F3で切り替え）　乱数の種 %d" % session.seed_value, Palette.HERO_HP)
+	_add("開発用（F3で切り替え）　乱数の種 %d" % session.seed_value, "head")
 	var winner_text: String = "　勝者 %s" % side_name.call(battle.winner) if battle.winner != null else ""
-	_add("手番 %s　ターン %d%s" % [side_name.call(battle.active_side), session.turn, winner_text], Palette.MUTED)
+	_add("手番 %s　ターン %d%s" % [side_name.call(battle.active_side), session.turn, winner_text], "muted")
 	for side in [Side.HERO, Side.ENEMY]:
 		_add_side(session, side, side_name.call(side))
 
-	# 中身に合わせて高さを縮める。
+	# 使わなかった行を隠し、中身に合わせて高さを縮める。
+	for i in _line_labels.size():
+		_line_labels[i].visible = i < _line_count
 	size = Vector2(size.x, 0)
 
 
 func _add_side(session: BattleSession, side: int, side_label: String) -> void:
 	var combatant := session.battle.get_combatant(side)
-	_add("■ %s　HP %d　バリア %d" % [side_label, combatant.hp, combatant.barrier], Palette.GOLD)
+	_add("■ %s　HP %d　バリア %d" % [side_label, combatant.hp, combatant.barrier], "gold")
 
 	var bag := combatant.bag
 	var colors := PackedStringArray()
@@ -76,5 +79,13 @@ static func _ids(mana: Array[Mana]) -> String:
 	return " ".join(names) if not names.is_empty() else "なし"
 
 
-func _add(text: String, color: Color = Palette.TEXT) -> void:
-	_lines.add_child(Widgets.wrapped_label(text, 11, color))
+func _add(text: String, kind: String = "text") -> void:
+	if _line_count == _line_labels.size():
+		var line := (load(_LINE_SCENE_PATH) as PackedScene).instantiate() as Label
+		_lines.add_child(line)
+		_line_labels.append(line)
+
+	var label := _line_labels[_line_count]
+	label.text = text
+	label.theme_type_variation = _VARIATIONS[kind]
+	_line_count += 1

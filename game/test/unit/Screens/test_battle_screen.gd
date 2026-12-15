@@ -1,0 +1,331 @@
+extends GutTest
+## 戦闘画面（シーン）。常駐ノードの更新（手札の部品の使い回し・選択状態の保持）・状態の反映・入力の受付・決着の通知が1回だけであること・通常戦と王戦が通しで動くこと。
+
+var _finished: Array = []
+var _abandoned: int = 0
+var _suspended: int = 0
+
+
+func _make(enemy: EnemyDefinition, seed_value: int = 777) -> BattleScreen:
+	_finished.clear()
+	_abandoned = 0
+	_suspended = 0
+	var hero: Hero = HeroSelection.generate(HeroLoadout.looks, 1).candidates[0]
+	var run := RunState.start(hero, HeroLoadout.kit(hero.style), EnemyRoster.encounters, 12345)
+	while run.phase != RunPhase.BATTLE:
+		run.move_to(run.choices[0].id, EnemyRoster.encounters)
+		if run.phase != RunPhase.BATTLE:
+			run.finish_event()
+	var setup := run.create_hero_setup(CardCatalog.get_definition)
+	var screen := BattleScreen.create(
+		setup,
+		RunState.MAX_HP,
+		run.hero.style,
+		enemy,
+		seed_value,
+		func(battle: Battle) -> void: _finished.append(battle),
+		func() -> void: _abandoned += 1,
+		func() -> void: _suspended += 1)
+	add_child_autofree(screen)
+	return screen
+
+
+func _node(screen: Node, node_name: String) -> Node:
+	return screen.find_child(node_name, true, false)
+
+
+func _text(screen: Node, node_name: String) -> String:
+	return (_node(screen, node_name) as Label).text
+
+
+func _hand(screen: Node) -> Array:
+	return _node(screen, "HandContainer").get_children()
+
+
+## 使えるカードを1枚、先頭の支払いで使う。使えたら true。
+func _play_one(screen: BattleScreen) -> bool:
+	var battle: Battle = screen._battle()
+	for card in battle.hero.playables:
+		if battle.hero.is_used(card.key):
+			continue
+		var options := PaymentOptions.options_for(battle, card.key)
+		if options.is_empty():
+			continue
+		var selection := PaymentSelection.create(card.key, options)
+		for slot in selection.slot_count():
+			if selection.selected_kind(slot) == null:
+				selection.select(slot, selection.choices_for(slot)[0])
+		if not selection.is_complete():
+			continue
+		screen._play_hero(selection.to_request())
+		return true
+	return false
+
+
+func _end_turn(screen: BattleScreen) -> void:
+	var none: Array[int] = []
+	screen._end_hero_turn(none)
+
+
+## 敵ターンを間合いを待たずに最後まで進める（タイマーの発火を直接呼ぶ）。
+func _run_enemy_turn(screen: BattleScreen) -> void:
+	var guard := 0
+	while screen._enemy_running and guard < 50:
+		screen._on_enemy_timer_timeout()
+		guard += 1
+	screen._render()
+
+
+## 決着まで自動で進める。ターン数の上限に達したら false。
+func _play_through(screen: BattleScreen) -> bool:
+	for turn in 80:
+		if screen._battle().is_over():
+			return true
+		while _play_one(screen):
+			pass
+		if screen._battle().is_over():
+			break
+		_end_turn(screen)
+		_run_enemy_turn(screen)
+	return screen._battle().is_over()
+
+
+func test_initial_display_reflects_the_battle() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var battle: Battle = screen._battle()
+	assert_eq(_text(screen, "EnemyNameLabel"), EnemyCatalog.soot_blade_sentry.name)
+	assert_eq(_text(screen, "EnemyHpLabel"), "HP %d / %d" % [battle.enemy.hp, EnemyCatalog.soot_blade_sentry.setup.hp])
+	assert_eq(_text(screen, "TurnLabel"), "ターン 1")
+	assert_eq(_text(screen, "SeedLabel"), "乱数の種 777")
+	assert_eq(_text(screen, "TurnIndicatorLabel"), "あなたの手番")
+	assert_eq(_hand(screen).size(), 5)
+	assert_false((_node(screen, "EndTurnButton") as Button).disabled)
+	assert_false((_node(screen, "ResultOverlay") as Control).visible)
+	assert_false((_node(screen, "EnemyErrorBanner") as Control).visible)
+
+
+func test_enemy_playables_are_shown_with_one_part_each() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var enemy_row := _node(screen, "EnemyPlayables")
+	assert_eq(enemy_row.get_child_count(), screen._battle().enemy.playables.size())
+
+
+func test_king_battle_shows_the_trait_panel() -> void:
+	var normal := _make(EnemyCatalog.soot_blade_sentry)
+	assert_false((_node(normal, "TraitPanel") as Control).visible)
+	var king := _make(EnemyCatalog.first_king)
+	assert_true((_node(king, "TraitPanel") as Control).visible)
+	assert_eq(_node(king, "TraitList").get_child_count(), screen_trait_count(king))
+
+
+func screen_trait_count(screen: BattleScreen) -> int:
+	return screen._battle().enemy.traits.size()
+
+
+func test_playing_a_card_reuses_the_hand_nodes_and_marks_it_used() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var before := _hand(screen)
+	assert_true(_play_one(screen))
+	screen._render()
+	var after := _hand(screen)
+	assert_eq(after.size(), before.size())
+	for i in before.size():
+		assert_same(after[i], before[i], "手札%d枚目の部品は作り直さない" % i)
+
+	var used := 0
+	for view in after:
+		if (view.find_child("UsedLabel", true, false) as Label).visible:
+			used += 1
+	assert_eq(used, 1)
+
+
+func test_persistent_nodes_survive_a_whole_turn() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var names := ["EnemyHpBar", "HeroHpBar", "HandContainer", "EndTurnButton", "EnemyMana", "AvailableOrbs", "PoolOrbs", "ResultOverlay"]
+	var nodes: Array = []
+	for node_name in names:
+		nodes.append(_node(screen, node_name))
+
+	var child_count := screen.get_child_count()
+	_play_one(screen)
+	_end_turn(screen)
+	_run_enemy_turn(screen)
+	for i in names.size():
+		assert_same(_node(screen, names[i]), nodes[i], "%s は常駐ノード" % names[i])
+	assert_eq(screen.get_child_count(), child_count, "画面直下のノードは増減しない")
+
+
+func test_hand_card_is_disabled_when_it_cannot_be_played_and_enabled_otherwise() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var battle: Battle = screen._battle()
+	var views := _hand(screen)
+	for i in views.size():
+		var card: CardInstance = battle.hero.playables[i]
+		var can_play := not PaymentOptions.options_for(battle, card.key).is_empty()
+		assert_eq((views[i] as Button).disabled, not can_play, "手札%d枚目" % i)
+
+
+func test_input_is_blocked_during_the_enemy_turn() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	_end_turn(screen)
+	assert_true(screen._enemy_running)
+	screen._render()
+	assert_true((_node(screen, "EndTurnButton") as Button).disabled)
+	assert_true((_node(screen, "MenuButton") as Button).disabled)
+	assert_eq(_text(screen, "TurnIndicatorLabel"), "敵の手番")
+	for view in _hand(screen):
+		assert_true((view as Button).disabled)
+
+	_run_enemy_turn(screen)
+	if not screen._battle().is_over():
+		assert_false((_node(screen, "EndTurnButton") as Button).disabled)
+		assert_eq(_text(screen, "TurnIndicatorLabel"), "あなたの手番")
+
+
+func test_pressing_a_card_opens_the_play_dialog_once_and_blocks_input() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var playable: Button = null
+	for view in _hand(screen):
+		if not (view as Button).disabled:
+			playable = view
+			break
+	assert_not_null(playable)
+	playable.pressed.emit()
+	assert_not_null(screen._modal)
+	assert_true(screen._modal is PlayDialog)
+	var modal: Modal = screen._modal
+	playable.pressed.emit()
+	assert_same(screen._modal, modal, "開いている間は二重に開かない")
+	assert_false(screen._accepts_hero_input())
+
+
+func test_end_turn_with_nothing_to_save_goes_straight_to_the_enemy_turn() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	# 使えるマナを全部使い切る（保存の候補が無い状態にする）。
+	while _play_one(screen):
+		pass
+	screen._on_end_turn_pressed()
+	if screen._modal == null:
+		assert_true(screen._enemy_running or screen._battle().is_over())
+	else:
+		assert_true(screen._modal is SaveDialog)
+
+
+func test_enemy_error_banner_shows_the_message_and_keeps_the_menu_available() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	screen._enemy_error = "テスト用のエラー"
+	screen._render()
+	var banner := _node(screen, "EnemyErrorBanner") as Control
+	assert_true(banner.visible)
+	assert_string_contains(_text(screen, "ErrorMessageLabel"), "テスト用のエラー")
+	assert_false((_node(screen, "MenuButton") as Button).disabled)
+	assert_true((_node(screen, "EndTurnButton") as Button).disabled)
+
+
+func test_abandon_button_asks_for_retire_confirmation() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	screen._enemy_error = "テスト用のエラー"
+	screen._render()
+	(_node(screen, "AbandonButton") as Button).pressed.emit()
+	assert_true(screen._modal is RunMenu)
+	assert_eq(_abandoned, 0, "確認を経るまでは通知しない")
+
+
+func test_menu_button_opens_run_menu_and_suspend_notifies_once() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	(_node(screen, "MenuButton") as Button).pressed.emit()
+	assert_true(screen._modal is RunMenu)
+	screen._leave(screen._suspend)
+	screen._leave(screen._suspend)
+	assert_eq(_suspended, 1)
+	screen._render()
+	assert_true((_node(screen, "MenuButton") as Button).disabled)
+
+
+func test_log_button_opens_the_log_dialog_once() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var log_button := _node(screen, "LogButton") as Button
+	log_button.pressed.emit()
+	var dialog := screen._log_dialog
+	assert_not_null(dialog)
+	log_button.pressed.emit()
+	assert_same(screen._log_dialog, dialog)
+	await get_tree().process_frame
+	screen._close_log()
+	assert_null(screen._log_dialog)
+
+
+func test_normal_battle_runs_through_and_notifies_the_result_once() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	assert_true(_play_through(screen), "通常戦が決着する")
+	screen._render()
+	var overlay := _node(screen, "ResultOverlay") as Control
+	assert_true(overlay.visible)
+	var won: bool = screen._battle().winner == Side.HERO
+	assert_eq(_text(screen, "ResultTitleLabel"), "勝利" if won else "敗北")
+	assert_eq(_text(screen, "TurnIndicatorLabel"), "勝利" if won else "敗北")
+	assert_eq((_node(screen, "NextButton") as Button).text, "マップへ戻る" if won else "ランを終える")
+	assert_true((_node(screen, "EndTurnButton") as Button).disabled)
+	var next := _node(screen, "NextButton") as Button
+	next.pressed.emit()
+	next.pressed.emit()
+	assert_eq(_finished.size(), 1)
+	assert_same(_finished[0], screen._battle())
+
+
+func test_king_battle_runs_through() -> void:
+	var screen := _make(EnemyCatalog.first_king)
+	assert_true(_play_through(screen), "王戦が決着する")
+	screen._render()
+	assert_true((_node(screen, "ResultOverlay") as Control).visible)
+	(_node(screen, "NextButton") as Button).pressed.emit()
+	assert_eq(_finished.size(), 1)
+
+
+func test_result_overlay_blocks_the_menu_and_keeps_the_log_reachable() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	assert_true(_play_through(screen))
+	screen._render()
+	assert_true((_node(screen, "MenuButton") as Button).disabled)
+	(_node(screen, "ResultLogButton") as Button).pressed.emit()
+	assert_not_null(screen._log_dialog)
+	await get_tree().process_frame
+	screen._close_log()
+
+
+func test_bag_rows_show_remaining_counts() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var bag: ManaBag = screen._battle().hero.bag
+	assert_eq(_text(screen, "BagTotalLabel"), "%d / %d" % [bag.remaining_count(), bag.refill_composition.size()])
+	assert_eq(_text(screen, "RedBagCountLabel"), str(bag.count_of(ManaColor.RED)))
+	var red_orbs := _node(screen, "RedBagOrbs")
+	assert_eq(red_orbs.get_child_count(), bag.refill_composition.count(ManaColor.RED))
+
+
+func test_pending_effect_chips_follow_the_hero_effects() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var chips := _node(screen, "HeroEffectChips") as PendingEffectChips
+	assert_eq(chips.get_child_count(), screen._battle().hero.pending_effects.size())
+	# 補助カードを使うと待機効果が付くので、チップが1つ増える。
+	for card in screen._battle().hero.playables:
+		if card.kind == CardKind.SUPPORT and not PaymentOptions.options_for(screen._battle(), card.key).is_empty():
+			var selection := PaymentSelection.create(card.key, PaymentOptions.options_for(screen._battle(), card.key))
+			for slot in selection.slot_count():
+				selection.select(slot, selection.choices_for(slot)[0])
+			screen._play_hero(selection.to_request())
+			break
+	screen._render()
+	assert_eq(chips.get_child_count(), screen._battle().hero.pending_effects.size())
+	assert_gt(chips.get_child_count(), 0)
+
+
+func test_dev_panel_exists_in_debug_builds_and_f3_toggles_it() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	if not OS.is_debug_build():
+		assert_null(screen._dev_panel)
+		return
+	assert_not_null(screen._dev_panel)
+	var lines := _node(screen, "Lines")
+	var labels := lines.get_children()
+	screen._render()
+	assert_eq(lines.get_children(), labels, "開発用パネルの行も使い回す")
