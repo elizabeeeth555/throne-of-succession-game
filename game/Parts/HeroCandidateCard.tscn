@@ -1,0 +1,171 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Parts/hero_candidate_card.gd" id="1_card"]
+
+[node name="HeroCandidateCard" type="Button"]
+custom_minimum_size = Vector2(358, 560)
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+script = ExtResource("1_card")
+
+[node name="PortraitFrame" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = -1.0
+offset_bottom = 301.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="PortraitPlaceholder" type="PanelContainer" parent="PortraitFrame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"PortraitPlaceholderPanel"
+
+[node name="PlaceholderLabel" type="Label" parent="PortraitFrame/PortraitPlaceholder"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PortraitPlaceholderLabel"
+text = "（立ち絵）"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="PortraitImage" type="TextureRect" parent="PortraitFrame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SchoolBadge" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 12.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_type_variation = &"SchoolBadgePanel"
+
+[node name="SchoolLabel" type="Label" parent="SchoolBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SchoolLabel"
+
+[node name="TickBadge" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 40.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"TickBadgePanel"
+
+[node name="TickLabel" type="Label" parent="TickBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TickLabel"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InfoColumn" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 13.0
+offset_top = 306.0
+offset_right = -13.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="NameLabel" type="Label" parent="InfoColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeroNameLabel"
+horizontal_alignment = 1
+
+[node name="CardItem" type="PanelContainer" parent="InfoColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"InfoItemPanel"
+
+[node name="CardItemBody" type="VBoxContainer" parent="InfoColumn/CardItem"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="CardKickerLabel" type="Label" parent="InfoColumn/CardItem/CardItemBody"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ItemKickerLabel"
+text = "初期固有カード"
+
+[node name="CardLine" type="HBoxContainer" parent="InfoColumn/CardItem/CardItemBody"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="CardNameLabel" type="Label" parent="InfoColumn/CardItem/CardItemBody/CardLine"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardTitleLabel"
+
+[node name="CardDescriptionLabel" type="Label" parent="InfoColumn/CardItem/CardItemBody"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ItemSmallLabel"
+autowrap_mode = 3
+
+[node name="SealItem" type="PanelContainer" parent="InfoColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"InfoItemPanel"
+
+[node name="SealItemBody" type="VBoxContainer" parent="InfoColumn/SealItem"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="SealKickerLabel" type="Label" parent="InfoColumn/SealItem/SealItemBody"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ItemKickerLabel"
+text = "初期刻印"
+
+[node name="SealDescriptionLabel" type="Label" parent="InfoColumn/SealItem/SealItemBody"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ItemBodyLabel"
+autowrap_mode = 3

@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=10 format=3]
+[gd_resource type="Theme" load_steps=18 format=3]
 
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonNormal.tres" id="1_ButtonNormal"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonHover.tres" id="2_ButtonHover"]
@@ -8,6 +8,14 @@
 [ext_resource type="StyleBox" path="res://Theme/Styles/PrimaryButtonDisabled.tres" id="6_PrimaryButtonDisabled"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/DialogPanel.tres" id="7_DialogPanel"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/Scrim.tres" id="8_Scrim"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CandidateCardNormal.tres" id="10_CandidateCardNormal"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CandidateCardHover.tres" id="11_CandidateCardHover"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CandidateCardSelected.tres" id="12_CandidateCardSelected"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CandidateCardSelectedHover.tres" id="13_CandidateCardSelectedHover"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/SchoolBadge.tres" id="14_SchoolBadge"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/TickBadge.tres" id="15_TickBadge"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/InfoItem.tres" id="16_InfoItem"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PortraitPlaceholder.tres" id="17_PortraitPlaceholder"]
 
 [sub_resource type="SystemFont" id="SystemFont_main"]
 font_names = PackedStringArray("Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans")
@@ -54,3 +62,51 @@ TitleLabel/font_sizes/font_size = 48
 TitleSubLabel/base_type = &"Label"
 TitleSubLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
 TitleSubLabel/font_sizes/font_size = 14
+CandidateCard/base_type = &"Button"
+CandidateCard/styles/disabled = ExtResource("10_CandidateCardNormal")
+CandidateCard/styles/hover = ExtResource("11_CandidateCardHover")
+CandidateCard/styles/normal = ExtResource("10_CandidateCardNormal")
+CandidateCard/styles/pressed = ExtResource("11_CandidateCardHover")
+SelectedCandidateCard/base_type = &"Button"
+SelectedCandidateCard/styles/disabled = ExtResource("12_CandidateCardSelected")
+SelectedCandidateCard/styles/hover = ExtResource("13_CandidateCardSelectedHover")
+SelectedCandidateCard/styles/normal = ExtResource("12_CandidateCardSelected")
+SelectedCandidateCard/styles/pressed = ExtResource("13_CandidateCardSelectedHover")
+SchoolBadgePanel/base_type = &"PanelContainer"
+SchoolBadgePanel/styles/panel = ExtResource("14_SchoolBadge")
+TickBadgePanel/base_type = &"PanelContainer"
+TickBadgePanel/styles/panel = ExtResource("15_TickBadge")
+InfoItemPanel/base_type = &"PanelContainer"
+InfoItemPanel/styles/panel = ExtResource("16_InfoItem")
+PortraitPlaceholderPanel/base_type = &"PanelContainer"
+PortraitPlaceholderPanel/styles/panel = ExtResource("17_PortraitPlaceholder")
+ScreenHeadingLabel/base_type = &"Label"
+ScreenHeadingLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+ScreenHeadingLabel/font_sizes/font_size = 26
+HeroNameLabel/base_type = &"Label"
+HeroNameLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+HeroNameLabel/font_sizes/font_size = 23
+SchoolLabel/base_type = &"Label"
+SchoolLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+SchoolLabel/font_sizes/font_size = 17
+CardTitleLabel/base_type = &"Label"
+CardTitleLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+CardTitleLabel/font_sizes/font_size = 17
+ItemKickerLabel/base_type = &"Label"
+ItemKickerLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+ItemKickerLabel/font_sizes/font_size = 11
+ItemSmallLabel/base_type = &"Label"
+ItemSmallLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+ItemSmallLabel/font_sizes/font_size = 12
+ItemBodyLabel/base_type = &"Label"
+ItemBodyLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+ItemBodyLabel/font_sizes/font_size = 13
+TickLabel/base_type = &"Label"
+TickLabel/colors/font_color = Color(0.0941, 0.1255, 0.1647, 1.0000)
+TickLabel/font_sizes/font_size = 18
+HintLabel/base_type = &"Label"
+HintLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+HintLabel/font_sizes/font_size = 12
+PortraitPlaceholderLabel/base_type = &"Label"
+PortraitPlaceholderLabel/colors/font_color = Color(0.5608, 0.6078, 0.6627, 1.0000)
+PortraitPlaceholderLabel/font_sizes/font_size = 11
