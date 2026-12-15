@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=26 format=3]
+[gd_resource type="Theme" load_steps=27 format=3]
 
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonNormal.tres" id="1_ButtonNormal"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonHover.tres" id="2_ButtonHover"]
@@ -24,6 +24,7 @@
 [ext_resource type="StyleBox" path="res://Theme/Styles/MapHeroPanel.tres" id="24_MapHeroPanel"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/HeroHpBarBackground.tres" id="25_HeroHpBarBackground"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/HeroHpBarFill.tres" id="26_HeroHpBarFill"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/ResultPanel.tres" id="27_ResultPanel"]
 
 [sub_resource type="SystemFont" id="SystemFont_main"]
 font_names = PackedStringArray("Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans")
@@ -209,3 +210,26 @@ MapHeroPanel/styles/panel = ExtResource("24_MapHeroPanel")
 HeroHpProgressBar/base_type = &"ProgressBar"
 HeroHpProgressBar/styles/background = ExtResource("25_HeroHpBarBackground")
 HeroHpProgressBar/styles/fill = ExtResource("26_HeroHpBarFill")
+ResultKickerLabel/base_type = &"Label"
+ResultKickerLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+ResultKickerLabel/font_sizes/font_size = 10
+ResultHeadingLabel/base_type = &"Label"
+ResultHeadingLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+ResultHeadingLabel/font_sizes/font_size = 25
+ResultOutcomeVictoryLabel/base_type = &"Label"
+ResultOutcomeVictoryLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+ResultOutcomeVictoryLabel/font_sizes/font_size = 40
+ResultOutcomeDefeatLabel/base_type = &"Label"
+ResultOutcomeDefeatLabel/colors/font_color = Color(0.8784, 0.5412, 0.4941, 1.0000)
+ResultOutcomeDefeatLabel/font_sizes/font_size = 40
+ResultOutcomeRetiredLabel/base_type = &"Label"
+ResultOutcomeRetiredLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+ResultOutcomeRetiredLabel/font_sizes/font_size = 40
+ResultKeyLabel/base_type = &"Label"
+ResultKeyLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+ResultKeyLabel/font_sizes/font_size = 14
+ResultValueLabel/base_type = &"Label"
+ResultValueLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+ResultValueLabel/font_sizes/font_size = 15
+ResultPanel/base_type = &"PanelContainer"
+ResultPanel/styles/panel = ExtResource("27_ResultPanel")

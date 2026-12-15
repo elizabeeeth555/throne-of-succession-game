@@ -2,12 +2,33 @@ class_name ResultScreen
 extends Control
 ## ランの結果画面（M4-RUN-003）：結果・終了地点・英雄（名前・立ち絵・流派・終了時HP）・最終到達マス・撃破数・プレイ時間・
 ## 最終デッキ・控え・恒久袋・刻印を文字の一覧で出す。値は終わったランの状態（RunState）から読むだけで、戦闘内の一時変化は含まない。
+## 見た目と配置は ResultScreen.tscn、ここは状態の反映と入力だけ。
 ## 「タイトルへ戻る」「新しいランを始める」は追加確認なしで呼ぶ。中断・再開の操作は置かない。
+
+const SCENE_PATH: String = "res://Screens/ResultScreen.tscn"
 
 var _run: RunState = null
 var _to_title: Callable = Callable()
 var _new_run: Callable = Callable()
 var _acted: bool = false
+
+@onready var _outcome_label: Label = %OutcomeLabel
+@onready var _portrait_placeholder: Control = %PortraitPlaceholder
+@onready var _placeholder_label: Label = %PlaceholderLabel
+@onready var _portrait_image: TextureRect = %PortraitImage
+@onready var _outcome_value_label: Label = %OutcomeValueLabel
+@onready var _end_point_value_label: Label = %EndPointValueLabel
+@onready var _hero_value_label: Label = %HeroValueLabel
+@onready var _hp_value_label: Label = %HpValueLabel
+@onready var _reached_value_label: Label = %ReachedValueLabel
+@onready var _defeated_value_label: Label = %DefeatedValueLabel
+@onready var _play_time_value_label: Label = %PlayTimeValueLabel
+@onready var _deck_value_label: Label = %DeckValueLabel
+@onready var _reserve_value_label: Label = %ReserveValueLabel
+@onready var _bag_value_label: Label = %BagValueLabel
+@onready var _inscription_value_label: Label = %InscriptionValueLabel
+@onready var _to_title_button: Button = %ToTitleButton
+@onready var _new_run_button: Button = %NewRunButton
 
 
 ## run は終わったラン。to_title は「タイトルへ戻る」、new_run は「新しいランを始める」を押したときに呼ぶ。
@@ -17,79 +38,46 @@ static func create(run: RunState, to_title: Callable, new_run: Callable) -> Resu
 		push_error("ランが終わっていません。")
 		return null
 
-	var screen := ResultScreen.new()
+	var screen := (load(SCENE_PATH) as PackedScene).instantiate() as ResultScreen
 	screen._run = run
 	screen._to_title = to_title
 	screen._new_run = new_run
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen._build()
 	return screen
 
 
-func _build() -> void:
+func _ready() -> void:
 	var outcome: int = _run.outcome
-	var header := Widgets.column(2)
-	Widgets.place(header, 24, 14, 400, 70)
-	header.add_child(Widgets.label("THRONE OF SUCCESSION", 10, Palette.GOLD))
-	header.add_child(Widgets.label("ランの結果", 25))
-	add_child(header)
-
-	var color: Color = Palette.ERROR
-	if outcome == RunOutcome.VICTORY:
-		color = Palette.GOLD
-	elif outcome == RunOutcome.RETIRED:
-		color = Palette.MUTED
-	var title := Widgets.label(GameText.outcome(outcome), 40, color)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Widgets.place(title, 0, 70, 1366, 60)
-	add_child(title)
+	# 結果の見出しの色は結果ごと（見た目はTheme側の型バリエーション）。
+	match outcome:
+		RunOutcome.VICTORY:
+			_outcome_label.theme_type_variation = &"ResultOutcomeVictoryLabel"
+		RunOutcome.RETIRED:
+			_outcome_label.theme_type_variation = &"ResultOutcomeRetiredLabel"
+		_:
+			_outcome_label.theme_type_variation = &"ResultOutcomeDefeatLabel"
+	_outcome_label.text = GameText.outcome(outcome)
 
 	var hero := _run.hero
-	var portrait := ArtView.create(AssetIds.hero_portrait(hero.appearance), "%s\n（立ち絵）" % hero.name)
-	Widgets.place(portrait, 120, 160, 234, 296)
-	add_child(portrait)
+	var texture := AssetLibrary.texture(AssetIds.hero_portrait(hero.appearance))
+	_portrait_image.texture = texture
+	_portrait_image.visible = texture != null
+	_portrait_placeholder.visible = texture == null
+	_placeholder_label.text = "%s\n（立ち絵）" % hero.name
 
-	var panel := Widgets.panel(Widgets.box(Palette.PANEL_BG, Palette.PANEL_BORDER, 1, 8, 18))
-	Widgets.place(panel, 390, 150, 856, 470)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 10)
-	for entry in _rows(outcome):
-		grid.add_child(Widgets.label(entry[0], 14, Palette.MUTED))
-		var text := Widgets.wrapped_label(entry[1], 15)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(text)
-	panel.add_child(grid)
-	add_child(panel)
+	_outcome_value_label.text = GameText.outcome(outcome)
+	_end_point_value_label.text = _end_point()
+	_hero_value_label.text = "%s（%s）" % [hero.name, GameText.style(hero.style)]
+	_hp_value_label.text = "%d / %d" % [_run.hp, RunState.MAX_HP]
+	_reached_value_label.text = _reached_row()
+	_defeated_value_label.text = "%d" % _run.defeated
+	_play_time_value_label.text = GameText.play_time(_run.play_time_ticks)
+	_deck_value_label.text = _cards(_run.deck)
+	_reserve_value_label.text = _cards(_run.reserve)
+	_bag_value_label.text = _bag()
+	_inscription_value_label.text = InscriptionText.describe(_run.inscription)
 
-	var to_title_button := Widgets.button("タイトルへ戻る", false, 16)
-	Widgets.place(to_title_button, 453, 650, 220, 50)
-	var new_run_button := Widgets.button("新しいランを始める", true, 16)
-	Widgets.place(new_run_button, 693, 650, 220, 50)
-	_add_action(to_title_button, new_run_button, _to_title)
-	_add_action(new_run_button, to_title_button, _new_run)
-	add_child(to_title_button)
-	add_child(new_run_button)
-
-
-## 一覧の行（[項目名, 値]の並び）。
-func _rows(outcome: int) -> Array:
-	var hero := _run.hero
-	return [
-		["結果", GameText.outcome(outcome)],
-		["終了地点", _end_point()],
-		["英雄", "%s（%s）" % [hero.name, GameText.style(hero.style)]],
-		["終了時HP", "%d / %d" % [_run.hp, RunState.MAX_HP]],
-		["最終到達マス", _reached_row()],
-		["撃破数", "%d" % _run.defeated],
-		["プレイ時間", GameText.play_time(_run.play_time_ticks)],
-		["デッキ", _cards(_run.deck)],
-		["控え", _cards(_run.reserve)],
-		["恒久マナ袋", _bag()],
-		["刻印", InscriptionText.describe(_run.inscription)],
-	]
+	_to_title_button.pressed.connect(_act.bind(_to_title))
+	_new_run_button.pressed.connect(_act.bind(_new_run))
 
 
 ## 終了地点：マスの番号と種類（戦闘のマスなら敵の名前も）。どのマスにも入っていなければ出発前。
@@ -133,12 +121,12 @@ func _bag() -> String:
 	return "・".join(parts) if not parts.is_empty() else "なし"
 
 
-## 遷移のボタン。二重に押されても、もう一方と合わせて1回だけ呼ぶ。
-func _add_action(button: Button, other: Button, action: Callable) -> void:
-	button.pressed.connect(func() -> void:
-		if _acted:
-			return
-		_acted = true
-		button.disabled = true
-		other.disabled = true
-		action.call())
+## 遷移の通知。二重に押されても、もう一方のボタンと合わせて1回だけ呼ぶ。
+func _act(action: Callable) -> void:
+	if _acted:
+		return
+
+	_acted = true
+	_to_title_button.disabled = true
+	_new_run_button.disabled = true
+	action.call()
