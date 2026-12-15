@@ -107,6 +107,9 @@ func _show_run() -> void:
 			if _run.is_mana_workshop():
 				_show_mana_workshop()
 				return
+			if _run.is_inscription_workshop():
+				_show_inscription_workshop()
+				return
 
 	_show(MapScreen.create(
 		_run,
@@ -215,6 +218,30 @@ func _show_mana_workshop() -> void:
 		func(mana_id: int, enhancement: int) -> void: _defer(_workshop_enhance.bind(mana_id, enhancement)),
 		_defer.bind(_suspend),
 		_defer.bind(_retire)))
+
+
+## 刻印工房の画面を出す（M4-INS-002）。条件の候補はここで確定し（確定済みなら引き直さない）、条件の確定後は効果候補つきで画面を出し直す。
+## 効果の確定で刻印を作り替えてマップへ戻る（次の戦闘から反映。保存はマップへ戻った時点で行う）。
+func _show_inscription_workshop() -> void:
+	_report(_run.begin_inscription_workshop(InscriptionCatalog.workshop_pool()))
+	_show(InscriptionWorkshopScreen.create(
+		_run,
+		func(condition: String, color: Variant) -> void: _defer(_inscription_condition.bind(condition, color)),
+		func(effect: String) -> void: _defer(_inscription_effect.bind(effect)),
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+func _inscription_condition(condition: String, color: Variant) -> void:
+	_count_play_time()
+	_report(_run.choose_inscription_condition(InscriptionCatalog.workshop_pool(), condition, color))
+	_show_run()
+
+
+func _inscription_effect(effect: String) -> void:
+	_count_play_time()
+	_report(_run.choose_inscription_effect(effect))
+	_show_run()
 
 
 func _workshop_add(color: int) -> void:

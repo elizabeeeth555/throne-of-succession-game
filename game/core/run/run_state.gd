@@ -64,6 +64,8 @@ var play_time_ticks: int = 0
 var phase: int = RunPhase.MAP
 ## 提示中のカード候補。通常戦・エリート戦に勝った直後（REWARD）と、カード獲得イベントで流派を選んだ後に入る。なければ null。保存しない。
 var reward_offer: RewardOffer = null
+## 刻印工房（M4-INS-002）で提示中の候補。刻印工房に入って begin_inscription_workshop を呼んだ後に入る。保存しない。
+var inscription_offer: InscriptionOffer = null
 ## ランの終わり方（RunOutcome）。終わっていなければ null。
 var outcome: Variant = null
 ## 乱数の状態（次の抽選に使う）。写しで、書き換えてもランの状態は変わらない。
@@ -265,6 +267,7 @@ func move_to(next: MapNodeId, encounters: EncounterTable) -> String:
 
 	_route.append(node.id)
 	reward_offer = null
+	inscription_offer = null
 	current_encounter = Encounter.new(node.id, enemy, encounter_seed)
 	if node.kind == MapNodeKind.NORMAL_BATTLE:
 		last_normal_enemy = enemy
@@ -359,6 +362,7 @@ func finish_event() -> String:
 	if phase_error != "":
 		return phase_error
 	reward_offer = null
+	inscription_offer = null
 	phase = RunPhase.MAP
 	return ""
 
@@ -413,6 +417,90 @@ func workshop_enhance_mana(mana_id: int, enhancement: int) -> String:
 		_finish_workshop()
 		return ""
 	return "袋にないマナです：%d" % mana_id
+
+
+## 今が刻印工房（M4-INS-002）か：刻印工房のマスに入っている段階。
+func is_inscription_workshop() -> bool:
+	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.INSCRIPTION_WORKSHOP
+
+
+## 刻印工房の条件候補を確定する：低・中・高から各1個（現条件は除く）。すでに候補があれば何もしない（引き直さない）。
+## 刻印工房でなければ、何も変えずに理由を返す。成功なら空文字。
+func begin_inscription_workshop(pool: InscriptionPool) -> String:
+	if pool == null:
+		return "刻印の母集団が指定されていません。"
+	if not is_inscription_workshop():
+		return "刻印工房ではありません。"
+	if inscription_offer != null:
+		return ""
+	var random := DeterministicRandom.from_state(_random_state)
+	var picked: Array[String] = []
+	for tier in InscriptionPool.Tier.size():
+		picked.append(_draw_without(pool.conditions_in(tier), [inscription.condition], random))
+	_random_state = random.get_state()
+	inscription_offer = InscriptionOffer.new(picked)
+	return ""
+
+
+## 刻印工房の条件を確定し、効果候補を引く。条件は候補3個か現条件の維持から選ぶ。確定後は条件を選び直せない。
+## 同調（色を指定する条件）を新しく選ぶには color（赤・青・黄）が要る。現条件が同調のまま維持するなら color は省略（色を維持）か赤・青・黄（色の調整）。
+## 色を持たない条件に color は指定できない。効果候補は新しい条件の難度の区分比率で、現効果を除いて重複なしの2個。
+## 刻印工房の条件の段階でない、候補にない条件、色が合わない場合は、何も変えずに理由を返す。成功なら空文字。
+func choose_inscription_condition(pool: InscriptionPool, condition: String, color: Variant = null) -> String:
+	if pool == null:
+		return "刻印の母集団が指定されていません。"
+	var error: String = _require_inscription_stage(InscriptionOffer.Stage.CONDITION)
+	if error != "":
+		return error
+	var keeps: bool = condition == inscription.condition
+	if not keeps and not inscription_offer.conditions.has(condition):
+		return "候補にない条件です：%s" % condition
+	var final_color: Variant = null
+	if pool.needs_color(condition):
+		var kept: bool = keeps and color == null
+		if kept:
+			final_color = inscription.condition_color
+		elif color is int and (color == ManaColor.RED or color == ManaColor.BLUE or color == ManaColor.YELLOW):
+			final_color = color
+		else:
+			return "同調には色（赤・青・黄）を指定してください。"
+	elif color != null:
+		return "この条件には色を指定できません：%s" % condition
+
+	var random := DeterministicRandom.from_state(_random_state)
+	var percents: Array = InscriptionPool.CATEGORY_PERCENTS[pool.tier_of(condition)]
+	var picked: Array[String] = []
+	for i in 2:
+		var roll: int = random.next_below(100)
+		var category: int = 0
+		var threshold: int = percents[0]
+		while roll >= threshold and category < percents.size() - 1:
+			category += 1
+			threshold += percents[category]
+		picked.append(_draw_without(pool.effects_in(category), [inscription.effect] + picked, random))
+	_random_state = random.get_state()
+	var offer := InscriptionOffer.new(inscription_offer.conditions)
+	offer.stage = InscriptionOffer.Stage.EFFECT
+	offer.condition = condition
+	offer.condition_color = final_color
+	offer.effects = picked
+	offer.effects.make_read_only()
+	inscription_offer = offer
+	return ""
+
+
+## 刻印工房の効果を確定する（必ず効果候補2個のどちらかへ交換）。確定した条件・色と効果で刻印を置き換えてマップへ戻る。刻印の変更は次の戦闘から反映される。
+## 刻印工房の効果の段階でない、候補にない効果は、何も変えずに理由を返す。成功なら空文字。
+func choose_inscription_effect(effect: String) -> String:
+	var error: String = _require_inscription_stage(InscriptionOffer.Stage.EFFECT)
+	if error != "":
+		return error
+	if not inscription_offer.effects.has(effect):
+		return "候補にない効果です：%s" % effect
+	inscription = Inscription.new(inscription_offer.condition, inscription_offer.condition_color, effect)
+	inscription_offer = null
+	_finish_workshop()
+	return ""
 
 
 ## 所持カードの数（デッキ＋控え）。
@@ -582,6 +670,25 @@ func _require_mana_workshop() -> String:
 	if not is_mana_workshop():
 		return "マナ工房ではありません。"
 	return ""
+
+
+func _require_inscription_stage(stage: int) -> String:
+	if not is_inscription_workshop():
+		return "刻印工房ではありません。"
+	if inscription_offer == null:
+		return "刻印工房の候補がまだありません。"
+	if inscription_offer.stage != stage:
+		return "今の段階ではこの操作はできません。"
+	return ""
+
+
+# candidates から excluded を除いて等確率に1個選ぶ。
+static func _draw_without(candidates: Array[String], excluded: Array, random: RandomSource) -> String:
+	var rest: Array[String] = []
+	for id in candidates:
+		if not excluded.has(id):
+			rest.append(id)
+	return rest[random.next_below(rest.size())]
 
 
 func _finish_workshop() -> void:

@@ -23,6 +23,7 @@
 | 勝利報酬 | `RewardScreen`（`Screens/RewardScreen.tscn`＋`reward_screen.gd`。候補の提示・選択・交換の入力は部品`Parts/CardOfferPanel.tscn`＋`card_offer_panel.gd`、カードは部品`Parts/RewardCardButton.tscn`（交換の一覧は小さい版`Parts/OwnedCardButton.tscn`）、交換は`Dialogs/ExchangeDialog.tscn`＋`exchange_dialog.gd`。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち。スクリーンショットは`screenshots/reward/`） | 取得済み |
 | カード獲得イベント | `CardEventScreen`（`Screens/CardEventScreen.tscn`＋`card_event_screen.gd`。候補・交換は上の`CardOfferPanel`・`ExchangeDialog`を共有。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち）。マップ上の「準備中」のイベント画面（`MapEventDialog`）は、カード獲得のマスでは出さない | 取得済み |
 | マナ工房 | `ManaWorkshopScreen`（`Screens/ManaWorkshopScreen.tscn`＋`mana_workshop_screen.gd`。袋のマナは`ManaChoiceButton`部品。#90） | シーン | 新規（シーン方式・機能優先の最小構成。モック寄せはスライス6。目視はユーザー確認待ち）。マナ工房のマスでは`MapEventDialog`を出さずこの画面へ移る | 取得済み |
+| 刻印工房 | `InscriptionWorkshopScreen`（`Screens/InscriptionWorkshopScreen.tscn`＋`inscription_workshop_screen.gd`。#94） | シーン | 新規（シーン方式・機能優先の最小構成。モック寄せはスライス6。目視はユーザー確認待ち）。刻印工房のマスでは`MapEventDialog`を出さずこの画面へ移る。条件の段階と効果の段階は同じシーンで、条件の確定後はランの状態から画面を出し直す | 取得済み |
 | 編成 | `DeckDialog`（`Dialogs/DeckDialog.tscn`＋`deck_dialog.gd`。カードは小さい版の部品`Parts/OwnedCardButton.tscn`を個体IDで使い回す。マップの`HeroPanel`内「編成」ボタン`DeckButton`から開く。#59） | シーン | 新規（シーン方式のモーダル。目視はユーザー確認待ち。スクリーンショットは`screenshots/deck/`） | 取得済み |
 | ラン結果 | `ResultScreen`（`Screens/ResultScreen.tscn`＋`result_screen.gd`） | シーン | 移行済み（#64。目視はユーザー確認待ち） | 取得済み |
 | ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`。マップ・戦闘が共有） | コード生成（GDScript） | 未移行（#65では対象外。マップと戦闘が共有するモーダルで、シーン化は別Issueにする） | 取得済み |

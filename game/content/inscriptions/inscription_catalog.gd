@@ -31,6 +31,8 @@ const SMASH: String = "smash"
 ## 同調（色を指定する条件）。
 const COLOR_CONDITIONS: Array[String] = [ATTUNEMENT]
 
+static var _workshop_pool: InscriptionPool = null
+
 
 ## 条件のID（低・中・高の順）。
 static func condition_ids() -> Array[String]:
@@ -40,6 +42,16 @@ static func condition_ids() -> Array[String]:
 ## 効果のID（基本・戦術・強力の順。初期刻印の専用弱効果は含まない）。
 static func effect_ids() -> Array[String]:
 	return [PURSUIT, PROTECTION, EMPOWER, SHATTER, RECOLOR, PIERCE, RESTRAIN, REFLUX, EXTRACT, SMASH]
+
+
+## 刻印工房（M4-INS-002）の母集団：条件は難度（低・中・高）、効果は区分（基本・戦術・強力）の順。
+static func workshop_pool() -> InscriptionPool:
+	if _workshop_pool == null:
+		_workshop_pool = InscriptionPool.create(
+			[[MODULATION, ATTACK_DEFENSE, GROUNDWORK], [ATTUNEMENT, ENSEMBLE, EXHAUST, CHAIN_SLASH], [TRICOLOR, FULL_POWER, CHARGE, IRON_WALL]],
+			[[PURSUIT, PROTECTION, EMPOWER, SHATTER], [RECOLOR, PIERCE, RESTRAIN], [REFLUX, EXTRACT, SMASH]],
+			COLOR_CONDITIONS)
+	return _workshop_pool
 
 
 ## ランの刻印が、戦闘で働く定義を持つか。
