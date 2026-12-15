@@ -137,5 +137,18 @@ static func expiry(value: int) -> String:
 			return "直後の相手ターン終了まで"
 		PendingEffectExpiry.OWNER_NEXT_TURN_END:
 			return "持ち主の次の自ターン終了まで"
+		PendingEffectExpiry.OWNER_TURN_END:
+			return "持ち主の自ターン終了まで"
 	push_error("待機効果の期限が不正です：%d" % value)
+	return ""
+
+
+## 使用前の選択（ChoicePrompt）の見出し。
+static func choice_prompt(kind: int) -> String:
+	match kind:
+		ChoicePromptKind.RETURN_PAID_RED:
+			return "点火：返却する赤を選ぶ"
+		ChoicePromptKind.DESTROY_ENEMY_POOL_MANA:
+			return "剥奪：破壊する敵のマナを選ぶ"
+	push_error("選択の種類が不正です：%d" % kind)
 	return ""

@@ -8,9 +8,15 @@ var playable: Variant
 var payment: Array[int]
 ## 固有の選択。型は効果が定義する。選択を受け付けないものでは null。
 var choice: Variant
+## 印字コストに加えて追加で支払う実マナのID（CardEffect.allows_extra_payment のカードだけ。任意の色・個数）。
+var extra_payment: Array[int]
+## 使う陣営の待機効果が求める選択（待機効果のキー → 選んだ実マナのID。PendingEffect.choice_prompt）。
+var pending_choices: Dictionary
 
 
-func _init(p_playable: Variant = 0, p_payment: Array[int] = [], p_choice: Variant = null) -> void:
+func _init(p_playable: Variant = 0, p_payment: Array[int] = [], p_choice: Variant = null, p_extra_payment: Array[int] = [], p_pending_choices: Dictionary = {}) -> void:
 	playable = p_playable
 	payment = p_payment
 	choice = p_choice
+	extra_payment = p_extra_payment
+	pending_choices = p_pending_choices

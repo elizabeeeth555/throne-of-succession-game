@@ -25,6 +25,34 @@ var _card_effects: Array = [
 	["branch_art", true, "任意枠が赤：11ダメージ／青：バリア10／黄：6ダメージ＋バリア4＋1個引く"],
 	["amplify", false, "次のダメージを1.5倍（切り捨て）。次の自ターン終了まで"],
 	["amplify", true, "次のダメージを1.8倍（切り捨て）。次の自ターン終了まで"],
+	["chain_blade", false, "4ダメージ。この自ターンに別のカードが敵のHPかバリアを削っていれば7ダメージ"],
+	["chain_blade", true, "6ダメージ。この自ターンに別のカードが敵のHPかバリアを削っていれば9ダメージ"],
+	["finisher", false, "4＋使用前に使った別のカード1枚につき4ダメージ"],
+	["finisher", true, "7＋使用前に使った別のカード1枚につき4ダメージ"],
+	["king_cleave", false, "18ダメージ"],
+	["king_cleave", true, "22ダメージ"],
+	["ignite", false, "1ダメージ。次のカードで支払った赤1個を選んで返却（自ターン終了まで）"],
+	["ignite", true, "3ダメージ。次のカードで支払った赤1個を選んで返却（自ターン終了まで）"],
+	["intercept", false, "バリア5。次の敵ターンに直接攻撃を吸収した分を、敵のバリアを無視して反撃（累計8まで）"],
+	["intercept", true, "バリア7。次の敵ターンに直接攻撃を吸収した分を、敵のバリアを無視して反撃（累計9まで）"],
+	["barrier_release", false, "使用直前の全バリアを消費し、8＋消費した量のダメージ"],
+	["barrier_release", true, "使用直前の全バリアを消費し、11＋消費した量のダメージ"],
+	["barrier_extend", false, "バリア3。次の敵ターン終了時の残りバリアを、次の自ターンへ持ち越す"],
+	["barrier_extend", true, "バリア5。次の敵ターン終了時の残りバリアを、次の自ターンへ持ち越す"],
+	["shield_bash", false, "3＋現在のバリアの半分のダメージ（合計10まで。バリアは消費しない）"],
+	["shield_bash", true, "5＋現在のバリアの半分のダメージ（合計12まで。バリアは消費しない）"],
+	["zanshin", false, "迎撃の待機中だけ使える。次の敵ターン終了時の迎撃の残り反撃量を、次の自ターンの最初の正の直接ダメージに加算"],
+	["zanshin", true, "迎撃の待機中だけ使える。次の敵ターン終了時の迎撃の残り反撃量＋2を、次の自ターンの最初の正の直接ダメージに加算"],
+	["deprive", false, "5ダメージ。敵のマナプールの1個を選んで破壊（空ならバリア4）"],
+	["deprive", true, "8ダメージ。敵のマナプールの1個を選んで破壊（空ならバリア4）"],
+	["tenjin", false, "任意のマナを追加で支払える。追加0〜3個で10／18／25／31ダメージ、以降は1個につき＋6。追加2個以上なら、削った敵バリアの50%をHPへの追加ダメージ"],
+	["tenjin", true, "任意のマナを追加で支払える。追加0〜3個で10／18／25／31ダメージ、以降は1個につき＋6。追加2個以上なら、削った敵バリアの100%をHPへの追加ダメージ"],
+	["warfire", false, "自ターン中、以後の攻撃カードの直接ダメージ＋3"],
+	["warfire", true, "自ターン中、以後の攻撃カードの直接ダメージ＋3（攻撃カードを使うごとに加算＋1）"],
+	["mirror_realm", false, "次の敵ターンの最初の直接攻撃を完全に無効にし、その量（最大15）を次の自ターンの最初の攻撃カードのダメージに加算"],
+	["mirror_realm", true, "次の敵ターンの最初の直接攻撃を完全に無効にし、その量（上限なし）を次の自ターンの最初の攻撃カードのダメージに加算"],
+	["guardian_oath", false, "バリア3。自ターン中、以後に別のカードを使うごとにバリア2"],
+	["guardian_oath", true, "バリア3。自ターン中、以後に別のカードを使うごとにバリア2。自ターン終了時の現バリアの半分を通常ダメージ"],
 ]
 
 
@@ -35,9 +63,10 @@ func test_the_effect_sentence_of_a_card_is_made_from_the_effect_values() -> void
 		assert_eq(PlayableText.describe(card), case[2], "%s %s" % [case[0], case[1]])
 
 
-func test_every_card_in_the_catalog_has_an_effect_sentence() -> void:
+func test_every_card_in_the_catalog_has_an_effect_sentence_normal_and_upgraded() -> void:
 	for definition in CardCatalog.all():
 		assert_ne(PlayableText.describe(CardInstance.new(1, definition, false)), "", definition.id)
+		assert_ne(PlayableText.describe(CardInstance.new(1, definition, true)), "", definition.id)
 
 
 func test_the_name_of_a_card_is_the_display_name() -> void:
@@ -87,6 +116,10 @@ func test_the_short_names_of_pending_effects() -> void:
 	assert_eq(PendingEffectText.describe(AmplifyPending.new(150)), "増幅")
 	assert_eq(PendingEffectText.describe(ParryWatchPending.new()), "受け流しの監視")
 	assert_eq(PendingEffectText.describe(ParryExtraDrawPending.new()), "受け流しの追加抽選")
+	for case in [[IgnitePending.new(), "点火の返却"], [BarrierCarryPending.new(), "結界展延"], [InterceptPending.new(8), "迎撃"], [ZanshinPending.new(), "残心"],
+			[ZanshinBonusPending.new(3), "残心の加算"], [WarfirePending.new(3), "戦火"], [MirrorRealmPending.new(15), "鏡界"],
+			[MirrorSavedPending.new(5), "鏡界の保存"], [GuardianOathPending.new(2), "守護の誓い"]]:
+		assert_eq(PendingEffectText.describe(case[0]), case[1])
 	assert_eq(PendingEffectText.describe(P.TestPending.new("test_pending")), "")
 	assert_push_error_count(1)
 

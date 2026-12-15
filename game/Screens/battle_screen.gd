@@ -6,6 +6,7 @@ extends Control
 ## ルールの判断（使えるか・どの支払いが合法か・保存できるか・敵が何をするか）は core に聞き、ここでは表示と入力だけを扱う。
 ## 刻印は出さない。
 ## 別の画面として出すもの（ラン中メニュー RunMenu・カード使用 PlayDialog・マナ保存 SaveDialog・戦闘ログ LogDialog）は、まだコード構築のモーダルで、この画面の上に重ねて開く。
+## 使う前の必要選択（追加の支払い・点火の返却対象・剥奪の破壊対象）の PlayChoiceDialog はシーン方式で、PlayDialog の後に重ねて開く。
 
 const SCENE_PATH: String = "res://Screens/BattleScreen.tscn"
 ## 袋の玉・プールの玉・使えるマナの玉の直径（部品 ManaOrb への指定）。
@@ -26,6 +27,7 @@ var _style: int = CardStyle.POWER
 var _hero_max_hp: int = 0
 var _modal: Modal = null
 var _log_dialog: LogDialog = null
+var _choice_dialog: PlayChoiceDialog = null
 var _finished: Callable = Callable()
 var _abandon: Callable = Callable()
 var _suspend: Callable = Callable()
@@ -154,7 +156,7 @@ func _battle() -> Battle:
 ## 英雄の操作（カード・ターン終了）を受け付けるか。画面の上に別の画面が開いている間・敵ターンの進行中・敵の進行のエラー後・決着後・英雄の手番でない間は受け付けない。
 ## 進め役の側でも手番と合法性を確かめるので、ここをすり抜けた二重の入力も二重には解決されない。
 func _accepts_hero_input() -> bool:
-	return _modal == null and _log_dialog == null and not _enemy_running and _enemy_error.is_empty() \
+	return _modal == null and _log_dialog == null and _choice_dialog == null and not _enemy_running and _enemy_error.is_empty() \
 		and not _battle().is_over() and _battle().active_side == Side.HERO
 
 
@@ -339,7 +341,37 @@ func _open_play_dialog(card: CardInstance) -> void:
 	var selection := PaymentSelection.create(card.key, options)
 	if selection == null:
 		return
-	_open_modal(PlayDialog.create(card, selection, _play_hero, _close_modal))
+	_open_modal(PlayDialog.create(card, selection, _on_play_requested.bind(card), _close_modal))
+
+
+## 支払いを選び終えて使うが押された。追加の支払い・使う前の選択が要るなら、その選択の画面へ進む。要らなければそのまま使う。
+func _on_play_requested(request: PlayRequest, card: CardInstance) -> void:
+	if PlayChoiceDialog.is_needed(_battle(), card, request):
+		_close_modal()
+		_open_choice_dialog(card, request)
+	else:
+		_play_hero(request)
+
+
+func _open_choice_dialog(card: CardInstance, base: PlayRequest) -> void:
+	_choice_dialog = PlayChoiceDialog.create(_battle(), card, base, _play_chosen, _close_choice_dialog)
+	add_child(_choice_dialog)
+	_queue_render()
+
+
+func _play_chosen(request: PlayRequest) -> void:
+	_close_choice_dialog()
+	_play_hero(request)
+
+
+func _close_choice_dialog() -> void:
+	if _choice_dialog == null:
+		return
+
+	_choice_dialog.hide()
+	_choice_dialog.queue_free()
+	_choice_dialog = null
+	_queue_render()
 
 
 func _play_hero(request: PlayRequest) -> void:

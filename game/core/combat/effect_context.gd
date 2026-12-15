@@ -55,3 +55,34 @@ func add_pending_effect(effect: PendingEffect) -> bool:
 	if not _try_begin_operation() or not _usage.can_attach_pending_effect:
 		return false
 	return _battle.try_add_pending_effect(_usage.user_side, effect)
+
+
+## 使う陣営の今のバリアをすべて消費し、その量を返す（護壁解放）。既に勝敗が決まっていれば何もせず0。
+func spend_all_barrier() -> int:
+	if not _try_begin_operation():
+		return 0
+	var user_combatant: Combatant = _battle.get_combatant(_usage.user_side)
+	var amount: int = user_combatant.barrier
+	user_combatant.spend_barrier(amount)
+	return amount
+
+
+## 相手のマナプールの実マナを、IDで1個破壊する（剥奪）。破壊したら true。
+## 既に勝敗が決まっている、またはプールにそのIDがなければ、何もせず false。
+func destroy_opponent_pool_mana(mana_id: int) -> bool:
+	if not _try_begin_operation():
+		return false
+	return _battle.get_combatant(Side.other(_usage.user_side)).destroy_pool_mana(mana_id)
+
+
+## 本体の直接ダメージに続く追加ダメージ（天尽の、削ったバリアの一部のHPへの追加）を、バリアを無視して与える。
+## 独立のダメージで、使う陣営の待機効果による修正（倍率・加算）は受けず、本体のダメージの履歴にも記録しない。
+## 適用した結果を返す。既に勝敗が決まっていれば、すべて0。
+func deal_follow_up_damage(amount: int) -> DamageResult:
+	if amount < 0:
+		push_error("ダメージの基礎値が負です：%d" % amount)
+		return DamageResult.new()
+	var context := DamageContext.create(_usage.user_side, _usage.used, DamageOrigin.INDEPENDENT, DamageMitigation.IGNORE_BARRIER)
+	if context == null or not _try_begin_operation():
+		return DamageResult.new()
+	return _battle.apply_damage(Side.other(_usage.user_side), amount, context, null)

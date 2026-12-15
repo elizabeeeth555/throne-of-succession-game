@@ -5,14 +5,59 @@ extends RefCounted
 
 
 ## 手番の陣営がこの要求で使えるかを判定し、使えるなら使用の内容を返す。
-static func validate(battle: Battle, request: PlayRequest) -> PlayCheck:
+## require_choices が false なら、必要な選択がまだ出ていなくてもよい（出ている選択が不正なら使えない）。
+## 支払い方の列挙・使えるかの表示に使い、使うとき（Battle.play）は true にする。
+static func validate(battle: Battle, request: PlayRequest, require_choices: bool = true) -> PlayCheck:
 	var prepared: PlayCheck = prepare(battle, request)
 	if not prepared.is_ok():
 		return prepared
 	var error: String = prepared.usage.used.effect.find_error(prepared.usage)
+	if error == "":
+		error = _find_choice_error(prepared.usage, require_choices)
 	if error != "":
 		return PlayCheck.new(null, error)
 	return prepared
+
+
+## この使用に求める選択（カード本体の選択、続いて待機効果の選択）。選択が要らなければ空。
+static func choice_prompts(usage: Usage) -> Array[ChoicePrompt]:
+	var prompts: Array[ChoicePrompt] = []
+	var body: ChoicePrompt = usage.used.effect.choice_prompt(usage)
+	if body != null:
+		prompts.append(body)
+	for effect in usage.user.pending_effects:
+		var prompt: ChoicePrompt = effect.choice_prompt(usage)
+		if prompt != null:
+			prompt.pending_key = effect.key()
+			prompts.append(prompt)
+	return prompts
+
+
+# 求める選択が出ているか・選択肢にあるか、求めていない選択が付いていないか。
+static func _find_choice_error(usage: Usage, require_choices: bool) -> String:
+	var body: ChoicePrompt = usage.used.effect.choice_prompt(usage)
+	if body != null:
+		if usage.choice == null:
+			if require_choices:
+				return "選択が必要です。"
+		elif not body.accepts(usage.choice):
+			return "選択が選択肢にありません。"
+
+	var expected: Dictionary = {}
+	for effect in usage.user.pending_effects:
+		var prompt: ChoicePrompt = effect.choice_prompt(usage)
+		if prompt == null:
+			continue
+		expected[effect.key()] = true
+		if not usage.pending_choices.has(effect.key()):
+			if require_choices:
+				return "待機効果 %s の選択が必要です。" % effect.key()
+		elif not prompt.accepts(usage.pending_choices[effect.key()]):
+			return "待機効果 %s の選択が選択肢にありません。" % effect.key()
+	for key in usage.pending_choices:
+		if not expected.has(key):
+			return "待機効果 %s は選択を求めていません。" % str(key)
+	return ""
 
 
 ## 共通の判定だけを行い、使用の内容を組み立てる。候補を出す効果なら候補も作る（戦闘の乱数は進めない）。
@@ -30,6 +75,8 @@ static func prepare(battle: Battle, request: PlayRequest) -> PlayCheck:
 
 	var usage := Usage.new(battle, battle.active_side, used, paid, request.choice)
 	usage.can_attach_pending_effect = attach["can_attach"]
+	usage.extra_paid_count = request.extra_payment.size()
+	usage.pending_choices = request.pending_choices
 	if used.effect.is_candidate_effect():
 		if not battle.can_peek_candidates():
 			return PlayCheck.new(null, "候補を出すカードには、状態を取り出せる乱数（DeterministicRandom）が必要です。")
@@ -72,6 +119,19 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 		if not satisfies(cost[i], slot_mana.color):
 			return {"error": "コストの%d枠目（%d）を%sのマナでは満たせません。" % [i + 1, cost[i], ManaColor.to_name(slot_mana.color)]}
 		paid.append(slot_mana)
+
+	# 追加の支払い：追加を認めるカードだけ。どの色の実マナでもよく、印字の枠と同じマナは使えない。
+	if not request.extra_payment.is_empty():
+		if not found.effect.allows_extra_payment():
+			return {"error": "このカードは追加で支払えません。"}
+		for id in request.extra_payment:
+			if distinct.has(id):
+				return {"error": "同じマナを複数の枠に使えません。"}
+			distinct[id] = true
+			var extra_mana: Mana = _find_available(active, id)
+			if extra_mana == null:
+				return {"error": "使えるマナにID %d がありません。" % id}
+			paid.append(extra_mana)
 	return {"used": found, "paid": paid}
 
 

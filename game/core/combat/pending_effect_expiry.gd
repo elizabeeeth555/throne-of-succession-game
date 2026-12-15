@@ -9,4 +9,6 @@ enum {
 	NEXT_OPPONENT_TURN_END,
 	## 持ち主の次の自ターンの終了で失効する（付けた自ターンの終了では失効しない）。
 	OWNER_NEXT_TURN_END,
+	## 持ち主の自ターンの終了で失効する（付けたその自ターン。終了のフック on_owner_turn_ending を受け取る）。
+	OWNER_TURN_END,
 }

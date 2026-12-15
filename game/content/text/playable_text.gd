@@ -38,6 +38,49 @@ static func describe(playable: Playable) -> String:
 	if effect is BranchArtEffect:
 		var branch := effect as BranchArtEffect
 		return "任意枠が赤：%s／青：%s／黄：%s" % [_branch(branch.red, upgraded), _branch(branch.blue, upgraded), _branch(branch.yellow, upgraded)]
+	if effect is ChainBladeEffect:
+		var chain := effect as ChainBladeEffect
+		return "%dダメージ。この自ターンに別のカードが敵のHPかバリアを削っていれば%dダメージ" % [chain.damage.get_value(upgraded), chain.boosted_damage.get_value(upgraded)]
+	if effect is FinisherEffect:
+		var finisher := effect as FinisherEffect
+		return "%d＋使用前に使った別のカード1枚につき%dダメージ" % [finisher.base.get_value(upgraded), finisher.per_card]
+	if effect is IgniteEffect:
+		return "%dダメージ。次のカードで支払った赤1個を選んで返却（自ターン終了まで）" % (effect as IgniteEffect).damage.get_value(upgraded)
+	if effect is InterceptEffect:
+		var intercept := effect as InterceptEffect
+		return "バリア%d。次の敵ターンに直接攻撃を吸収した分を、敵のバリアを無視して反撃（累計%dまで）" % [intercept.barrier.get_value(upgraded), intercept.counter_cap.get_value(upgraded)]
+	if effect is BarrierReleaseEffect:
+		return "使用直前の全バリアを消費し、%d＋消費した量のダメージ" % (effect as BarrierReleaseEffect).damage.get_value(upgraded)
+	if effect is BarrierExtendEffect:
+		return "バリア%d。次の敵ターン終了時の残りバリアを、次の自ターンへ持ち越す" % (effect as BarrierExtendEffect).barrier.get_value(upgraded)
+	if effect is ShieldBashEffect:
+		var bash := effect as ShieldBashEffect
+		return "%d＋現在のバリアの半分のダメージ（合計%dまで。バリアは消費しない）" % [bash.damage.get_value(upgraded), bash.cap.get_value(upgraded)]
+	if effect is ZanshinEffect:
+		var extra: int = (effect as ZanshinEffect).extra.get_value(upgraded)
+		return "迎撃の待機中だけ使える。次の敵ターン終了時の迎撃の残り反撃量%sを、次の自ターンの最初の正の直接ダメージに加算" % ("＋%d" % extra if extra > 0 else "")
+	if effect is DepriveEffect:
+		var deprive := effect as DepriveEffect
+		return "%dダメージ。敵のマナプールの1個を選んで破壊（空ならバリア%d）" % [deprive.damage.get_value(upgraded), deprive.fallback_barrier]
+	if effect is TenjinEffect:
+		var tenjin := effect as TenjinEffect
+		var table := PackedStringArray()
+		for value in tenjin.damages:
+			table.append(str(value))
+		return "任意のマナを追加で支払える。追加0〜%d個で%sダメージ、以降は1個につき＋%d。追加%d個以上なら、削った敵バリアの%d%%をHPへの追加ダメージ" % [
+			tenjin.damages.size() - 1, "／".join(table), tenjin.per_extra_beyond, tenjin.conversion_threshold, tenjin.conversion_percent.get_value(upgraded)]
+	if effect is WarfireEffect:
+		var warfire := effect as WarfireEffect
+		var growth: int = warfire.growth.get_value(upgraded)
+		var text: String = "自ターン中、以後の攻撃カードの直接ダメージ＋%d" % warfire.bonus
+		return text + ("（攻撃カードを使うごとに加算＋%d）" % growth if growth > 0 else "")
+	if effect is MirrorRealmEffect:
+		var cap: int = (effect as MirrorRealmEffect).cap.get_value(upgraded)
+		return "次の敵ターンの最初の直接攻撃を完全に無効にし、その量（%s）を次の自ターンの最初の攻撃カードのダメージに加算" % ("上限なし" if cap < 0 else "最大%d" % cap)
+	if effect is GuardianOathEffect:
+		var oath := effect as GuardianOathEffect
+		var oath_text: String = "バリア%d。自ターン中、以後に別のカードを使うごとにバリア%d" % [oath.barrier, oath.per_play_barrier]
+		return oath_text + ("。自ターン終了時の現バリアの半分を通常ダメージ" if oath.converts_at_turn_end.get_value(upgraded) else "")
 	push_error("この効果の文は作れません。")
 	return ""
 

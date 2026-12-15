@@ -79,3 +79,9 @@ func test_expiry_names() -> void:
 	assert_eq(GameText.expiry(PendingEffectExpiry.OWNER_NEXT_TURN_START), "持ち主の次の自ターン開始まで")
 	assert_eq(GameText.expiry(PendingEffectExpiry.NEXT_OPPONENT_TURN_END), "直後の相手ターン終了まで")
 	assert_eq(GameText.expiry(PendingEffectExpiry.OWNER_NEXT_TURN_END), "持ち主の次の自ターン終了まで")
+	assert_eq(GameText.expiry(PendingEffectExpiry.OWNER_TURN_END), "持ち主の自ターン終了まで")
+
+
+func test_choice_prompt_titles() -> void:
+	assert_eq(GameText.choice_prompt(ChoicePromptKind.RETURN_PAID_RED), "点火：返却する赤を選ぶ")
+	assert_eq(GameText.choice_prompt(ChoicePromptKind.DESTROY_ENEMY_POOL_MANA), "剥奪：破壊する敵のマナを選ぶ")

@@ -18,6 +18,10 @@ var candidates: Array = []
 ## 本体の解決で待機効果を付けられるか。同名の待機効果が残っている間は false で、即時効果だけを解決する。
 ## 合法性の判定（PlayLegality）が、効果の宣言と使う陣営の待機効果から決める。
 var can_attach_pending_effect: bool = true
+## 印字コストに加えて追加で支払った実マナの個数（paid の末尾のこの個数が追加分）。
+var extra_paid_count: int = 0
+## 使う陣営の待機効果が求める選択（待機効果のキー → 選んだ実マナのID）。
+var pending_choices: Dictionary = {}
 
 
 func _init(p_battle: Battle, p_user_side: int, p_used: Playable, p_paid: Array[Mana], p_choice: Variant) -> void:
@@ -44,4 +48,6 @@ func with_candidates(p_candidates: Array) -> Usage:
 	var copy := Usage.new(_battle, user_side, used, paid, choice)
 	copy.candidates = p_candidates
 	copy.can_attach_pending_effect = can_attach_pending_effect
+	copy.extra_paid_count = extra_paid_count
+	copy.pending_choices = pending_choices
 	return copy

@@ -195,8 +195,9 @@ func is_used(id: Variant) -> bool:
 
 
 ## 自ターン開始の処理。旧バリア・使用済みの状態・前の自ターンの履歴を戻し、保存マナを持ち越し分として加えてから新たに引く。
-func start_turn(drawn: Array[Mana]) -> void:
-	barrier = 0
+## kept_barrier は旧バリアのうち持ち越すバリア（結界展延）。
+func start_turn(drawn: Array[Mana], kept_barrier: int = 0) -> void:
+	barrier = kept_barrier
 	_used.clear()
 	turn_record.clear()
 	for mana in _pool:
@@ -227,6 +228,48 @@ func contains_pending_effect(effect: PendingEffect) -> bool:
 		if is_same(candidate, effect):
 			return true
 	return false
+
+
+## この待機効果（同じ参照）を、別の効果に付け替える。付けた使用の通し番号は引き継ぐ（その使用の解決中に付いた効果が、付け替えで反応し始めない）。
+## 付いていなければエラーにして何もしない。キーが違う効果にも付け替えられる（元のキーの効果は消える）。
+func replace_pending_effect(old_effect: PendingEffect, new_effect: PendingEffect) -> void:
+	for i in _pending_effects.size():
+		if is_same(_pending_effects[i], old_effect):
+			_pending_effects[i] = new_effect
+			_added_in_play[new_effect.get_instance_id()] = _added_in_play.get(old_effect.get_instance_id(), 0)
+			_added_in_play.erase(old_effect.get_instance_id())
+			return
+	push_error("付け替える待機効果が付いていません。")
+
+
+## このキーの待機効果。付いていなければ null。
+func find_pending_effect(key: String) -> PendingEffect:
+	for effect in _pending_effects:
+		if effect.key() == key:
+			return effect
+	return null
+
+
+## 支払いに使った実マナを、使えるマナへ戻す（点火）。持ち越しの資格など、マナの性質はそのまま。
+func return_mana(mana: Mana) -> void:
+	_available_mana.append(mana)
+
+
+## マナプールの実マナを1個、IDで破壊する（剥奪）。なければ false。
+func destroy_pool_mana(id: int) -> bool:
+	for i in _pool.size():
+		if _pool[i].id == id:
+			_pool.remove_at(i)
+			return true
+	return false
+
+
+## バリアを消費する（護壁解放）。今のバリアを超えては消費できない（エラーにして何もしない）。
+func spend_barrier(amount: int) -> void:
+	if amount < 0 or amount > barrier:
+		push_error("今のバリアを超えて消費できません。")
+		return
+	barrier -= amount
 
 
 ## この待機効果（同じ参照）を取り除く。付いていなければ何もしない。値が等しい別の効果は取り除かない。
