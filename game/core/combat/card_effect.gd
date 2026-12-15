@@ -29,6 +29,17 @@ func create_candidates(_usage: Usage, _random: RandomSource) -> Array:
 	return []
 
 
+## このカードが求める選択。選択が要らなければ null。選択は PlayRequest.choice に、選択肢の実マナのIDで入れる。
+## 状態は変えない。同じ状態からは同じ選択肢を返す。
+func choice_prompt(_usage: Usage) -> ChoicePrompt:
+	return null
+
+
+## 印字コストに加えて、任意の実マナを追加で支払えるか（PlayRequest.extra_payment）。
+func allows_extra_payment() -> bool:
+	return false
+
+
 ## 待機効果を付ける効果か（付ける待機効果のキーを宣言する効果）。同名の待機効果が残っている間の扱いは、この宣言をもとに合法性の判定1か所で決める。
 func declares_pending_effect() -> bool:
 	return false

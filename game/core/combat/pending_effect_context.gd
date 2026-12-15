@@ -26,3 +26,60 @@ func add_pending_effect(effect: PendingEffect) -> bool:
 	if not _try_begin_operation():
 		return false
 	return _battle.try_add_pending_effect(actor, effect)
+
+
+## このキーの待機効果（持ち主に付いているもの）。付いていなければ null。
+func find_pending_effect(key: String) -> PendingEffect:
+	return _battle.get_combatant(actor).find_pending_effect(key)
+
+
+## このフックを受けた待機効果を、別の待機効果に付け替える（値を変えながら続く効果）。付いた使用の通し番号は引き継ぐ。
+## 既に勝敗が決まっていれば何もしない。フックが終わった後に呼んだ場合はエラーにして何もしない。
+func replace(effect: PendingEffect) -> void:
+	if effect == null:
+		push_error("待機効果が指定されていません。")
+		return
+	if not _try_begin_operation():
+		return
+	_battle.get_combatant(actor).replace_pending_effect(_effect, effect)
+
+
+## 持ち主の今のバリア。
+func owner_barrier() -> int:
+	return _battle.get_combatant(actor).barrier
+
+
+## 持ち主から相手へダメージを与える。待機効果の反応なので、カード・固有行動の本体ではない（本体の使用も、使ったものも持たない）。
+## したがって直接攻撃にならず、迎撃・受け流しなどの反応は起きない。履歴にも記録しない。
+## 勝敗は適用のたびに判定される。適用した結果を返す。既に勝敗が決まっていれば、すべて0。
+func deal_damage(amount: int, origin: int, mitigation: int) -> DamageResult:
+	if amount < 0:
+		push_error("ダメージの基礎値が負です：%d" % amount)
+		return DamageResult.new()
+	var context := DamageContext.create(actor, null, origin, mitigation)
+	if context == null:
+		return DamageResult.new()
+	if not _try_begin_operation():
+		return DamageResult.new()
+	return _battle.apply_damage(Side.other(actor), amount, context, null)
+
+
+## 持ち主がバリアを得る。カード・固有行動の本体によらない値なので、次のカードへの修正（基本補助の加算など）は乗らない。
+## 得た量はターン内の履歴の合計にも足す。既に勝敗が決まっていれば何もしない。
+func gain_barrier(amount: int) -> void:
+	if amount < 0:
+		push_error("バリアの基礎値が負です：%d" % amount)
+		return
+	if not _try_begin_operation():
+		return
+	_battle.gain_barrier(actor, amount, null)
+
+
+## 持ち主の支払いに使った実マナを、使えるマナへ戻す。既に勝敗が決まっていれば何もしない。
+func return_mana(mana: Mana) -> void:
+	if mana == null:
+		push_error("戻すマナが指定されていません。")
+		return
+	if not _try_begin_operation():
+		return
+	_battle.get_combatant(actor).return_mana(mana)

@@ -87,9 +87,11 @@ func _add_played(side: int, record: PlayRecord, before: Snapshot) -> void:
 func _add_turn_ended(side: int, before: Snapshot) -> void:
 	# 自ターンを終えた陣営のプールは、自ターン中は空なので、終えた後のプールが今回保存したマナ。
 	log.append(ManaSavedEntry.new(side, battle.get_combatant(side).pool.duplicate()))
-	if battle.active_side == Side.HERO:
-		turn += 1
-	_add_turn_started()
+	# 自ターン終了のフック（守護の誓い＋のダメージ）で決着したら、ターンは移らない。
+	if not battle.is_over():
+		if battle.active_side == Side.HERO:
+			turn += 1
+		_add_turn_started()
 	_add_state_changes(before)
 
 

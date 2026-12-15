@@ -32,6 +32,34 @@ func on_damage_taken(_context: DamageContext, _result: DamageResult, _effect_con
 	pass
 
 
+## 持ち主が受けるダメージ1件を、完全に無効にするか（無効化の段）。無効にした量は DamageResult.nullified に入り、バリアもHPも削らない。
+## 状態は変えない。無効にしたダメージは、on_damage_taken で受け取って引き継ぐ。
+func nullifies_damage(_context: DamageContext) -> bool:
+	return false
+
+
+## 持ち主の自ターンが始まるとき、直前の相手ターン終了時のバリアを、この待機効果が持ち越させるか（バリアの持ち越し）。
+## 自ターン開始で失効する待機効果（OWNER_NEXT_TURN_START）だけが数えられる。
+func carries_barrier() -> bool:
+	return false
+
+
+## 持ち主がカード・固有行動を使い、その本体を解決し終えたときに呼ぶ（この使用で付いた待機効果は呼ばない）。
+## is_consumed_by による消費より前に呼ぶ。
+func on_play_resolved(_usage: Usage, _effect_context: PendingEffectContext) -> void:
+	pass
+
+
+## 期限が OWNER_TURN_END の待機効果が、持ち主の自ターンの終了で失効する直前に呼ぶ。
+func on_owner_turn_ending(_effect_context: PendingEffectContext) -> void:
+	pass
+
+
+## この待機効果が、持ち主の次の使用に求める選択。選択がなければ null。選択は PlayRequest.pending_choices にキーで入れる。
+func choice_prompt(_usage: Usage) -> ChoicePrompt:
+	return null
+
+
 ## 次の自ターン開始のフックで追加で引くと確定している個数（既定は0）。
 ## 順列表示の「次回抽選個体」の強調数に足す。自ターン開始で失効する待機効果（OWNER_NEXT_TURN_START）だけが数えられる。
 func scheduled_extra_draws() -> int:

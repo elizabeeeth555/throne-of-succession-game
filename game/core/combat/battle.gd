@@ -151,6 +151,21 @@ func can_play(request: PlayRequest) -> bool:
 	return PlayLegality.validate(self, request).is_ok()
 
 
+## 必要な選択がまだ出ていなくても、選択が済めば使えるか。支払い方の列挙・使えるカードの表示に使う。判定だけで、状態も乱数も変えない。
+## 出ている選択が不正なら false。
+func can_play_before_choosing(request: PlayRequest) -> bool:
+	return PlayLegality.validate(self, request, false).is_ok()
+
+
+## この要求（使うもの・支払い・追加の支払い）で、使う前に選ばせる選択。選択が要らない、または要求が選択以外の理由で使えないなら空。
+## 画面はこの選択を出し終えてから、選択を付けた要求を play に渡す。判定だけで、状態も乱数も変えない。
+func choice_prompts(request: PlayRequest) -> Array[ChoicePrompt]:
+	var check: PlayCheck = PlayLegality.validate(self, request, false)
+	if not check.is_ok():
+		return []
+	return PlayLegality.choice_prompts(check.usage)
+
+
 ## 候補を出すカードの候補を提示する。状態も乱数も変えないので、何度呼んでも同じ候補になる。
 ## 選択はこの候補から選んで play に渡す。確定のときに同じ候補を作り直して解決する。
 ## request は使うものと支払い。選択は付けない（選択の検証を含む固有の判定は can_play で行う）。
@@ -196,6 +211,18 @@ func end_turn(pool_mana_ids: Array[int]) -> String:
 	if check.has("error"):
 		return check["error"]
 	var saved: Array[Mana] = check["saved"]
+
+	# 期限が自ターンの終了の待機効果：終了のフックを受けてから失効する。決着したらターンは移らない。
+	var ending: Array[PendingEffect] = []
+	for effect in active.pending_effects:
+		if effect.expiry() == PendingEffectExpiry.OWNER_TURN_END:
+			ending.append(effect)
+	for effect in ending:
+		_run_hook(active_side, effect, func(hook_context: PendingEffectContext) -> void:
+			effect.on_owner_turn_ending(hook_context))
+	_remove_pending_effects(active_side, ending)
+	if is_over():
+		return ""
 
 	active.end_turn(saved)
 	# 手番の陣営の待機効果のうち、次の自ターンの終了が期限で、今の自ターンより前に付いたもの（今終えた自ターンが「次の自ターン」）を失効させる。
@@ -250,7 +277,7 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 
 	# 与える側の待機効果の修正は倍率・加算の段に入り、消費するものは適用した直後に取り除く。
 	var modification: Dictionary = _collect_modifications(context.source, OutgoingValue.new(OutgoingValueKind.DAMAGE, amount, body, context))
-	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, context, modification["total"])
+	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, context, modification["total"], _is_nullified(target, context))
 	_remove_pending_effects(context.source, modification["consumed"])
 	winner = decide_winner(hero.hp, enemy.hp)
 
@@ -266,6 +293,16 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 		damage_taken.emit(context, result, target)
 		_notify_damage_taken(target, context, result)
 	return result
+
+
+## 受ける陣営の待機効果が、このダメージを完全に無効にするか（自分自身へのダメージは対象外）。
+func _is_nullified(target: int, context: DamageContext) -> bool:
+	if context.source == target:
+		return false
+	for effect in _reacting_pending_effects(get_combatant(target)):
+		if effect.nullifies_damage(context):
+			return true
+	return false
 
 
 ## 陣営がバリアを得る。得た量はターン内の履歴の合計にも足す。body はバリアを出したカード・固有行動の本体の使用（本体によらないバリアでは null）。
@@ -390,6 +427,12 @@ func _consume_by_play(usage: Usage) -> void:
 	if is_over():
 		return
 	var user: Combatant = usage.user
+	# 使用の解決を受けるフック（点火の返却・戦火の加算の増加・守護の誓いのバリアなど）。フックが付け替えた効果も、次の消費の判定に入る。
+	for effect in _reacting_pending_effects(user):
+		_run_hook(usage.user_side, effect, func(hook_context: PendingEffectContext) -> void:
+			effect.on_play_resolved(usage, hook_context))
+	if is_over():
+		return
 	for effect in _reacting_pending_effects(user):
 		if effect.is_consumed_by(usage):
 			user.remove_pending_effect(effect)
@@ -458,7 +501,12 @@ func _start_turn(side: int) -> void:
 	var drawn: Array[Mana] = []
 	for i in combatant.draw_count:
 		drawn.append(_draw_one(combatant))
-	combatant.start_turn(drawn)
+	# 直前の相手ターン終了時のバリアを持ち越させる待機効果があれば、そのバリアを残す（失効は下で行うので1回だけ）。
+	var kept_barrier: int = 0
+	for effect in combatant.pending_effects:
+		if effect.expiry() == PendingEffectExpiry.OWNER_NEXT_TURN_START and effect.carries_barrier():
+			kept_barrier = combatant.barrier
+	combatant.start_turn(drawn, kept_barrier)
 
 	# 失効させるのは自ターン開始の時点で付いていたものだけ（フックで新たに付いたものは、その次の自ターン開始まで残す）。
 	var expiring: Array[PendingEffect] = []

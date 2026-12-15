@@ -10,3 +10,21 @@ const AMPLIFY: String = "amplify"
 const PARRY_WATCH: String = "parry_watch"
 ## 受け流しの2段目：次の自ターンの追加抽選の権利。監視とは別の効果として、同名の判定に含めない。
 const PARRY_EXTRA_DRAW: String = "parry_extra_draw"
+## 点火：次のカードの支払いに使った赤1個を返却する。
+const IGNITE: String = "ignite"
+## 結界展延：直後の敵ターン終了時の残バリアを、次の自ターンへ持ち越す。
+const BARRIER_CARRY: String = "barrier_carry"
+## 迎撃：直後の相手ターンに吸収した分を、敵のバリアを無視して反撃する（累計上限つき）。
+const INTERCEPT: String = "intercept"
+## 残心：迎撃の残りの反撃量を、次の自ターンの最初の正の直接ダメージへの加算に引き継ぐ。
+const ZANSHIN: String = "zanshin"
+## 残心の2段目：次の自ターンの最初の正の直接ダメージへの加算。残心とは別の効果として、同名の判定に含めない。
+const ZANSHIN_BONUS: String = "zanshin_bonus"
+## 戦火：自ターン中、以後の攻撃カードの直接ダメージに加算する。
+const WARFIRE: String = "warfire"
+## 鏡界：直後の敵ターンの最初の直接攻撃を完全に無効にして、その量を保存する。
+const MIRROR_REALM: String = "mirror_realm"
+## 鏡界の2段目：保存した量を、次の自ターンの最初の攻撃カードのダメージへ加算する。鏡界とは別の効果として、同名の判定に含めない。
+const MIRROR_SAVED: String = "mirror_saved"
+## 守護の誓い：自ターン中、以後に別のカードを使うごとにバリアを得る。
+const GUARDIAN_OATH: String = "guardian_oath"

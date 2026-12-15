@@ -329,3 +329,81 @@ func test_dev_panel_exists_in_debug_builds_and_f3_toggles_it() -> void:
 	var labels := lines.get_children()
 	screen._render()
 	assert_eq(lines.get_children(), labels, "開発用パネルの行も使い回す")
+
+
+## 英雄の手札を指定した戦闘画面（袋は赤・青・黄を3個ずつ。9個すべて引く）。
+func _make_with_hand(hand: Array[Playable]) -> BattleScreen:
+	var bag: Array[int] = [ManaColor.RED, ManaColor.RED, ManaColor.RED, ManaColor.BLUE, ManaColor.BLUE, ManaColor.BLUE, ManaColor.YELLOW, ManaColor.YELLOW, ManaColor.YELLOW]
+	var setup := CombatantSetup.new(40, hand, bag, 9, 2)
+	var screen := BattleScreen.create(setup, 40, CardStyle.POWER, EnemyCatalog.soot_blade_sentry, 777,
+		func(_battle: Battle) -> void: pass, func() -> void: pass, func() -> void: pass)
+	add_child_autofree(screen)
+	return screen
+
+
+func _five(first: CardInstance) -> Array[Playable]:
+	var hand: Array[Playable] = [first]
+	for i in 4:
+		hand.append(CardInstance.new(100 + i, CardCatalog.basic_attack))
+	return hand
+
+
+func test_a_card_that_needs_a_choice_opens_the_choice_dialog_after_the_payment_and_plays_with_the_chosen_extra_payment() -> void:
+	var tenjin := CardInstance.new(1, CardCatalog.tenjin)
+	var screen := _make_with_hand(_five(tenjin))
+	var battle: Battle = screen._battle()
+	var reds: Array[int] = []
+	for mana in battle.hero.available_mana:
+		if mana.color == ManaColor.RED and reds.size() < 2:
+			reds.append(mana.id)
+	var request := PlayRequest.new(tenjin.key, reds)
+	var before_hp: int = battle.enemy.hp + battle.enemy.barrier
+
+	screen._on_play_requested(request, tenjin)
+
+	var dialog: PlayChoiceDialog = screen._choice_dialog
+	assert_not_null(dialog)
+	assert_false(screen._accepts_hero_input())
+	assert_eq(battle.enemy.hp + battle.enemy.barrier, before_hp)
+	var extra: Node = dialog.find_child("ExtraSection", true, false)
+	extra.find_child("Options", true, false).get_child(0).pressed.emit()
+	(dialog.find_child("ConfirmButton", true, false) as Button).pressed.emit()
+
+	assert_null(screen._choice_dialog)
+	assert_true(battle.hero.is_used(tenjin.key))
+	assert_eq(battle.hero.turn_record.plays[0].paid.size(), 3)
+	# 追加1個で18ダメージ（敵のバリアの分も含めた削った量）。
+	assert_eq(before_hp - (battle.enemy.hp + battle.enemy.barrier), 18)
+
+
+func test_cancelling_the_choice_dialog_changes_nothing_and_accepts_input_again() -> void:
+	var tenjin := CardInstance.new(1, CardCatalog.tenjin)
+	var screen := _make_with_hand(_five(tenjin))
+	var battle: Battle = screen._battle()
+	var reds: Array[int] = []
+	for mana in battle.hero.available_mana:
+		if mana.color == ManaColor.RED and reds.size() < 2:
+			reds.append(mana.id)
+	screen._on_play_requested(PlayRequest.new(tenjin.key, reds), tenjin)
+
+	(screen._choice_dialog.find_child("CancelButton", true, false) as Button).pressed.emit()
+
+	assert_null(screen._choice_dialog)
+	assert_false(battle.hero.is_used(tenjin.key))
+	assert_true(screen._accepts_hero_input())
+
+
+func test_a_card_without_a_choice_is_played_straight_away() -> void:
+	var slash := CardInstance.new(1, CardCatalog.slash)
+	var screen := _make_with_hand(_five(slash))
+	var battle: Battle = screen._battle()
+	var red: int = 0
+	for mana in battle.hero.available_mana:
+		if mana.color == ManaColor.RED:
+			red = mana.id
+			break
+
+	screen._on_play_requested(PlayRequest.new(slash.key, [red] as Array[int]), slash)
+
+	assert_null(screen._choice_dialog)
+	assert_true(battle.hero.is_used(slash.key))

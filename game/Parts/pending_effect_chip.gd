@@ -5,6 +5,19 @@ extends PanelContainer
 
 const SCENE_PATH: String = "res://Parts/PendingEffectChip.tscn"
 
+## 補助の色のチップに出す、待機効果のキーごとの記号（専用の色を持たないもの）。
+const _SUPPORT_SYMBOLS: Dictionary = {
+	PendingEffectKeys.IGNITE: "点",
+	PendingEffectKeys.BARRIER_CARRY: "展",
+	PendingEffectKeys.INTERCEPT: "迎",
+	PendingEffectKeys.ZANSHIN: "残",
+	PendingEffectKeys.ZANSHIN_BONUS: "残",
+	PendingEffectKeys.WARFIRE: "戦",
+	PendingEffectKeys.MIRROR_REALM: "鏡",
+	PendingEffectKeys.MIRROR_SAVED: "鏡",
+	PendingEffectKeys.GUARDIAN_OATH: "誓",
+}
+
 @onready var _symbol_label: Label = %SymbolLabel
 
 
@@ -35,4 +48,8 @@ static func _look(effect: PendingEffect) -> Dictionary:
 		return {"symbol": "受", "panel": &"PendingChipParryWatch", "label": &"PendingChipParryWatchLabel"}
 	if effect is ParryExtraDrawPending:
 		return {"symbol": "抽", "panel": &"PendingChipParryExtraDraw", "label": &"PendingChipParryExtraDrawLabel"}
+	# 迎撃・残心・戦火・鏡界・守護の誓いなどは、専用の色を決めるまで補助の色のチップに記号だけ変える。
+	var symbol: String = _SUPPORT_SYMBOLS.get(effect.key(), "")
+	if symbol != "":
+		return {"symbol": symbol, "panel": &"PendingChipSupport", "label": &"PendingChipSupportLabel"}
 	return {"symbol": "？", "panel": &"PendingChipUnknown", "label": &"PendingChipUnknownLabel"}

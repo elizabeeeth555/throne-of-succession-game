@@ -34,6 +34,26 @@ static func hero_turn(hand: Array, available: Array, enemy_actions: Array = [], 
 	return builder.build()
 
 
+## 英雄の自ターンの途中。英雄・敵の状態を {項目名: 値} で上書きする（敵の手札は既定のテスト用。HPは40）。
+## マナIDは、英雄の使えるマナ→英雄のプール→敵の使えるマナ→敵のプールの順に1から振る。
+static func versus(hand: Array, available: Array, hero_overrides: Dictionary = {}, enemy_overrides: Dictionary = {}) -> Battle:
+	var builder := Builder.new()
+	var hero_state := {"hand": fill_hand(hand), "available": available, "draw_count": maxi(S.DRAW_COUNT, available.size())}
+	hero_state.merge(hero_overrides, true)
+	builder.hero = Builder.CombatantState.new(hero_state)
+	builder.enemy = Builder.CombatantState.new(enemy_overrides)
+	builder.random = S.ScriptedRandom.new()
+	return builder.build()
+
+
+## 手番の陣営がこのカードを、選択つきで使う。pending_choices は待機効果のキー→選んだ実マナのID。
+static func play_with(battle: Battle, card: Playable, colors: Array, choice: Variant = null, extra_colors: Array = [], pending_choices: Dictionary = {}) -> PlayOutcome:
+	var all_colors: Array = colors + extra_colors
+	var all_ids: Array[int] = S.ids(battle, all_colors)
+	var extra: Array[int] = all_ids.slice(colors.size())
+	return battle.play(PlayRequest.new(card.key, all_ids.slice(0, colors.size()), choice, extra, pending_choices))
+
+
 ## 手番の陣営がこのカードを、指定した色の使えるマナで（印字コストの左から右の順に）使う。
 static func play(battle: Battle, card: Playable, colors: Array) -> PlayOutcome:
 	return battle.play(PlayRequest.new(card.key, S.ids(battle, colors)))

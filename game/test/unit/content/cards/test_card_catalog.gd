@@ -1,5 +1,5 @@
 extends GutTest
-## 実装済みの10種（数値だけの6種と、効果のある4種）の定義と、戦闘での本体解決まで。
+## 実装済みの24種（通常20種・レア4種。数値だけの7種と、効果のある17種）の定義と、戦闘での本体解決まで。
 
 const S = preload("res://test/unit/core/combat/combat_test_support.gd")
 const Builder = preload("res://test/unit/core/combat/battle_state_builder.gd")
@@ -14,6 +14,7 @@ var _spec_table: Array = [
 	["heavy_blow", "重撃", CardKind.ATTACK, CardStyle.POWER, [CostSlot.RED, CostSlot.RED], 11, 14, 0, 0],
 	["ward", "結界", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE], 0, 0, 4, 6],
 	["power_strike", "強撃", CardKind.ATTACK, CardStyle.POWER, [CostSlot.RED, CostSlot.ANY], 9, 12, 0, 0],
+	["king_cleave", "王断", CardKind.ATTACK, CardStyle.POWER, [CostSlot.RED, CostSlot.RED, CostSlot.RED], 18, 22, 0, 0],
 ]
 
 # 数値だけではないカード。効果の値は各カードのテストで確かめる。
@@ -23,6 +24,20 @@ var _effect_card_table: Array = [
 	["parry", "受け流し", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE]],
 	["branch_art", "分岐術", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW, CostSlot.ANY]],
 	["amplify", "増幅", CardKind.SUPPORT, CardStyle.TECHNIQUE, [CostSlot.YELLOW, CostSlot.ANY]],
+	# M4-CARD-001 の通常10種（効果の値は各カードのテストで確かめる。王断は数値だけなので上の表）と、M4-CARD-002 のレア4種。
+	["chain_blade", "連刃", CardKind.ATTACK, CardStyle.POWER, [CostSlot.RED]],
+	["finisher", "終撃", CardKind.ATTACK, CardStyle.POWER, [CostSlot.RED, CostSlot.RED]],
+	["ignite", "点火", CardKind.SUPPORT, CardStyle.POWER, [CostSlot.YELLOW]],
+	["intercept", "迎撃", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE, CostSlot.ANY]],
+	["barrier_release", "護壁解放", CardKind.ATTACK, CardStyle.GUARD, [CostSlot.RED, CostSlot.ANY]],
+	["barrier_extend", "結界展延", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.YELLOW]],
+	["shield_bash", "盾打", CardKind.ATTACK, CardStyle.GUARD, [CostSlot.RED]],
+	["zanshin", "残心", CardKind.SUPPORT, CardStyle.GUARD, [CostSlot.BLUE]],
+	["deprive", "剥奪", CardKind.ATTACK, CardStyle.TECHNIQUE, [CostSlot.YELLOW, CostSlot.BLUE]],
+	["tenjin", "天尽", CardKind.ATTACK, CardStyle.POWER, [CostSlot.RED, CostSlot.RED]],
+	["warfire", "戦火", CardKind.SUPPORT, CardStyle.POWER, [CostSlot.YELLOW]],
+	["mirror_realm", "鏡界", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE, CostSlot.BLUE]],
+	["guardian_oath", "守護の誓い", CardKind.DEFENSE, CardStyle.GUARD, [CostSlot.BLUE]],
 ]
 
 
@@ -44,7 +59,7 @@ func test_numeric_cards_have_the_spec_values() -> void:
 		assert_eq(definition.kind, row[2], row[0])
 		assert_eq(definition.style, row[3], row[0])
 		assert_eq(definition.cost, row[4], row[0])
-		# 6種はどれも数値だけのカードなので、共通効果に数値を持たせる。
+		# 数値だけのカードなので、共通効果に数値を持たせる。
 		assert_true(definition.effect is FixedEffect, row[0])
 		var effect := definition.effect as FixedEffect
 		assert_eq([effect.damage.normal, effect.damage.upgraded], [row[5], row[6]], row[0])

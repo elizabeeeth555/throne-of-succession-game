@@ -13,5 +13,23 @@ static func describe(effect: PendingEffect) -> String:
 		return "受け流しの監視"
 	if effect is ParryExtraDrawPending:
 		return "受け流しの追加抽選"
+	if effect is IgnitePending:
+		return "点火の返却"
+	if effect is BarrierCarryPending:
+		return "結界展延"
+	if effect is InterceptPending:
+		return "迎撃"
+	if effect is ZanshinPending:
+		return "残心"
+	if effect is ZanshinBonusPending:
+		return "残心の加算"
+	if effect is WarfirePending:
+		return "戦火"
+	if effect is MirrorRealmPending:
+		return "鏡界"
+	if effect is MirrorSavedPending:
+		return "鏡界の保存"
+	if effect is GuardianOathPending:
+		return "守護の誓い"
 	push_error("この待機効果の名前は作れません：%s" % effect.key() if effect != null else "待機効果が指定されていません。")
 	return ""
