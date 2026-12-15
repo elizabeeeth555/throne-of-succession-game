@@ -76,13 +76,14 @@ func gain_barrier(amount: int) -> void:
 
 
 ## 持ち主の支払いに使った実マナを、使えるマナへ戻す。既に勝敗が決まっていれば何もしない。
-func return_mana(mana: Mana) -> void:
+## 同じ個体が既に戻っていれば（点火と還流の二重返却）、戻さずに false。戻したら true。
+func return_mana(mana: Mana) -> bool:
 	if mana == null:
 		push_error("戻すマナが指定されていません。")
-		return
+		return false
 	if not _try_begin_operation():
-		return
-	_battle.get_combatant(actor).return_mana(mana)
+		return false
+	return _battle.get_combatant(actor).return_mana(mana)
 
 
 ## 持ち主のバリアを指定の量に再設定する（得る・削るのではなく置き換える）。修正は乗らず、得たバリアの履歴にも足さない。

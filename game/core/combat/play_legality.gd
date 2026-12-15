@@ -119,15 +119,22 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 
 	var paid: Array[Mana] = []
 	var paid_colors: Array[int] = []
+	var wildcards: int = wildcard_budget(active)
+	var recolored: int = 0
 	for i in cost.size():
 		var slot_mana: Mana = _find_available(active, payment[i])
 		if slot_mana == null:
 			return {"error": "使えるマナにID %d がありません。" % payment[i]}
-		var paid_color: int = _resolve_paid_color(cost[i], slot_mana, requested[i] if not requested.is_empty() else -1)
+		var paid_color: int = _resolve_paid_color(cost[i], slot_mana, requested[i] if not requested.is_empty() else -1, wildcards > 0)
 		if paid_color < 0:
 			return {"error": "コストの%d枠目（%d）を%sのマナでは満たせません（払う色が合わないか、白の払う色が未指定です）。" % [i + 1, cost[i], ManaColor.to_name(slot_mana.color)]}
+		# 白以外の実マナを元の色と違う色で払えるのは、彩換が許す個数まで。
+		if not slot_mana.is_white() and paid_color != slot_mana.color:
+			recolored += 1
 		paid.append(slot_mana)
 		paid_colors.append(paid_color)
+	if recolored > wildcards:
+		return {"error": "元の色と違う色で払えるのは%d個までです。" % wildcards}
 
 	# 追加の支払い：追加を認めるカードだけ。どの色の実マナでもよく、印字の枠と同じマナは使えない。
 	if not request.extra_payment.is_empty():
@@ -165,11 +172,21 @@ static func _check_same_name_pending_effect(user: Combatant, used: Playable) -> 
 	return {"can_attach": false}
 
 
+## 手番の陣営が次の使用の支払いで、実マナを任意の色として払える個数（待機効果 PendingEffect.payment_wildcards の合計。彩換）。
+static func wildcard_budget(combatant: Combatant) -> int:
+	var total: int = 0
+	for effect in combatant.pending_effects:
+		total += effect.payment_wildcards()
+	return total
+
+
 ## このマナ1個で印字コストの1枠を払うときの、払う色の選択肢（赤・青・黄）。
 ## 白以外は自分の色（枠に合わなければ空）、白は枠の色（任意枠なら赤・青・黄のどれでも）。
-static func payable_colors(slot: int, mana: Mana) -> Array[int]:
+## wildcard（彩換が許す）なら、白以外も白と同じく枠の色（任意枠なら赤・青・黄のどれでも）で払える
+## （どの実マナを何個任意色にするかの上限は、使用の合法性の判定で見る）。
+static func payable_colors(slot: int, mana: Mana, wildcard: bool = false) -> Array[int]:
 	var result: Array[int] = []
-	if mana.color != ManaColor.WHITE:
+	if mana.color != ManaColor.WHITE and not wildcard:
 		if satisfies(slot, mana.color):
 			result.append(mana.color)
 		return result
@@ -180,11 +197,11 @@ static func payable_colors(slot: int, mana: Mana) -> Array[int]:
 
 
 # 払う色を決める。requested は指定された色（なければ -1）。決まらない・枠に合わないなら -1。
-# 白以外は自分の色で払い、白は枠の色（任意枠は指定が要る）で払う。
-static func _resolve_paid_color(slot: int, mana: Mana, requested: int) -> int:
-	var options: Array[int] = payable_colors(slot, mana)
+# 白以外は自分の色で払い、白は枠の色（任意枠は指定が要る）で払う。色の指定がなければ、彩換があっても元の色（白は枠の色）で払う。
+static func _resolve_paid_color(slot: int, mana: Mana, requested: int, wildcard: bool = false) -> int:
 	if requested >= 0:
-		return requested if options.has(requested) else -1
+		return requested if payable_colors(slot, mana, wildcard).has(requested) else -1
+	var options: Array[int] = payable_colors(slot, mana)
 	return options[0] if options.size() == 1 else -1
 
 

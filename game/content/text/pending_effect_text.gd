@@ -35,6 +35,16 @@ static func describe(effect: PendingEffect) -> String:
 		return "反照の鎧"
 	if effect is ReflectionPending:
 		return "反照"
+	if effect is InscriptionBonusPending:
+		return "刻印：次カードへの加算"
+	if effect is RecolorPending:
+		return "刻印：彩換"
+	if effect is PiercePending:
+		return "刻印：穿孔"
+	if effect is RestrainPending:
+		return "刻印：牽制"
+	if effect is RefluxPending:
+		return "刻印：還流"
 	if effect is BellRitualPending:
 		return "砕鐘の儀の状態"
 	push_error("この待機効果の名前は作れません：%s" % effect.key() if effect != null else "待機効果が指定されていません。")

@@ -119,11 +119,11 @@ func show_mana(mana: Mana, diameter: float, selected: bool = false) -> void:
 
 
 ## 実マナの種類の玉にする（支払いの選択肢）。
-## 白は、払う色を小さな丸で添える。
+## 白、または彩換で別の色として払う実マナは、払う色を小さな丸で添える。
 func show_kind(kind: ManaKind, diameter: float, selected: bool) -> void:
 	_set_look(Palette.of_color(kind.color), diameter, kind.is_carried, selected)
 	_set_special(kind.color, kind.enhancement)
-	if kind.color == ManaColor.WHITE:
+	if kind.paid_as != kind.color:
 		_paid_as = kind.paid_as
 
 
@@ -245,9 +245,6 @@ func _draw() -> void:
 		var shine: float = radius * 0.55
 		draw_line(center - Vector2(shine, 0), center + Vector2(shine, 0), Color(1, 1, 1, 0.9), 1.5, true)
 		draw_line(center - Vector2(0, shine), center + Vector2(0, shine), Color(1, 1, 1, 0.9), 1.5, true)
-		if _paid_as >= 0:
-			draw_circle(center + Vector2(radius * 0.7, -radius * 0.7), maxf(radius * 0.38, 4.0), Palette.of_color(_paid_as))
-			draw_arc(center + Vector2(radius * 0.7, -radius * 0.7), maxf(radius * 0.38, 4.0), 0, TAU, 16, Color("#1b2430"), 1.0, true)
 	elif _is_bomb and not _is_ghost:
 		# 爆弾は暗色の玉に導火線と火花。強い爆弾（爆撃＋）は赤い輪を足す。
 		var top: Vector2 = center + Vector2(radius * 0.35, -radius * 0.85)
@@ -255,6 +252,10 @@ func _draw() -> void:
 		draw_circle(top, maxf(radius * 0.22, 2.0), Color("#f0883e"))
 		if _is_strong_bomb:
 			draw_arc(center, radius - 1.0, 0, TAU, 32, Color("#e05a4c"), 2.0, true)
+
+	if _paid_as >= 0 and not _is_ghost and not _is_empty and not _is_undetermined:
+		draw_circle(center + Vector2(radius * 0.7, -radius * 0.7), maxf(radius * 0.38, 4.0), Palette.of_color(_paid_as))
+		draw_arc(center + Vector2(radius * 0.7, -radius * 0.7), maxf(radius * 0.38, 4.0), 0, TAU, 16, Color("#1b2430"), 1.0, true)
 
 	if _enhancement != ManaEnhancement.NONE and not _is_ghost and not _is_empty:
 		_draw_enhancement_badge(center, radius)

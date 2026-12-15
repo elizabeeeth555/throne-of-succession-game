@@ -67,6 +67,12 @@ func scheduled_extra_draws() -> int:
 	return 0
 
 
+## 持ち主が次に使うカード・固有行動の支払いで、実マナを何個まで任意の色として払えるか（彩換）。
+## 任意の色として払った実マナは、元の面・強化・持ち越しの資格を保ち、払う色だけが変わる（白と同じ扱い）。既定は0。
+func payment_wildcards() -> int:
+	return 0
+
+
 ## 持ち主の自ターンが始まった。通常の抽選の後に呼ぶ。
 func on_owner_turn_started(_effect_context: PendingEffectContext) -> void:
 	pass

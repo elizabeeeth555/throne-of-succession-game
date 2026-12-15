@@ -11,4 +11,6 @@ enum {
 	REORGANIZE_BAG_MANA,
 	## 調律：色を変える未使用の実マナ1個と、その色（特殊強化では、さらに引く色）。
 	RETUNE_MANA,
+	## 還流（刻印）：次のカードの支払いに使った実マナのうち、返却する1個。
+	RETURN_PAID_MANA,
 }

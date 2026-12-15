@@ -34,3 +34,16 @@ const REFLECTIVE_ARMOR: String = "reflective_armor"
 const REFLECTION: String = "reflection"
 ## 砕鐘の儀の状態（灰鐘の司祭）：蓄力と、今のバリア付与で削られたバリアの累計。戦闘の間続く。
 const BELL_RITUAL: String = "bell_ritual"
+
+## 刻印の増強：次のカードの正のダメージ・バリアに加算する。基本補助とは別名。
+const INSCRIPTION_EMPOWER: String = "inscription_empower"
+## 刻印の初期の専用弱効果（技）：次のカードの正のダメージ・バリアに1加算する。
+const INSCRIPTION_STARTER_BONUS: String = "inscription_starter_bonus"
+## 刻印の彩換：次のカードの支払いで、実マナ1個を任意の色として払える。
+const INSCRIPTION_RECOLOR: String = "inscription_recolor"
+## 刻印の穿孔：次の攻撃カードの直接ダメージのうち最大5を貫通させる。
+const INSCRIPTION_PIERCE: String = "inscription_pierce"
+## 刻印の牽制（敵に付く）：次の敵ターン中、敵の各攻撃ダメージを減らす。
+const INSCRIPTION_RESTRAIN: String = "inscription_restrain"
+## 刻印の還流：次のカードの支払いに使った実マナ1個を選んで返却する。
+const INSCRIPTION_REFLUX: String = "inscription_reflux"

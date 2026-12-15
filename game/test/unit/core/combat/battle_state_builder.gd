@@ -48,6 +48,8 @@ class CombatantState:
 	var pending_effects: Array[PendingEffect] = []
 	## 陣営の特性。
 	var traits: Array[CombatantTrait] = []
+	## 陣営の刻印。
+	var inscription: CombatInscription = null
 
 	func _init(overrides: Dictionary = {}) -> void:
 		hand = load("res://test/unit/core/combat/combat_test_support.gd").hand()
@@ -74,5 +76,5 @@ class CombatantState:
 		var contents: Array[int] = []
 		contents.assign(bag_contents if bag_contents != null else bag_composition)
 		return Combatant.restore(
-			CombatantSetup.new(hp, hand, bag_composition, draw_count, max_pool_size, traits, reveal_bag_sequence),
+			CombatantSetup.new(hp, hand, bag_composition, draw_count, max_pool_size, traits, reveal_bag_sequence, inscription),
 			hp, barrier, available_mana, pool_mana, used, contents, pending_effects)

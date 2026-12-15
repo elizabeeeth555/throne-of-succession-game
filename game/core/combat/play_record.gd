@@ -12,10 +12,13 @@ var paid_colors: Array[int]
 var body_damage: Array[DamageResult]
 ## この使用で誘発した陣営の特性（誘発した順）。
 var triggered: Array[CombatantTrait]
+## この使用の後に発動した刻印。発動しなければ null。
+var inscription: CombatInscription
 
 
-func _init(p_used: Playable = null, p_paid: Array[Mana] = [], p_body_damage: Array[DamageResult] = [], p_triggered: Array[CombatantTrait] = [], p_paid_colors: Array[int] = []) -> void:
+func _init(p_used: Playable = null, p_paid: Array[Mana] = [], p_body_damage: Array[DamageResult] = [], p_triggered: Array[CombatantTrait] = [], p_paid_colors: Array[int] = [], p_inscription: CombatInscription = null) -> void:
 	used = p_used
+	inscription = p_inscription
 	# 払った色が渡されなければ、面そのもの（白以外の色）で払ったものとする。
 	paid_colors = p_paid_colors.duplicate()
 	if paid_colors.is_empty():
@@ -39,10 +42,14 @@ func kind() -> int:
 func with_body_damage(result: DamageResult) -> PlayRecord:
 	var damage: Array[DamageResult] = body_damage.duplicate()
 	damage.append(result)
-	return PlayRecord.new(used, paid, damage, triggered, paid_colors)
+	return PlayRecord.new(used, paid, damage, triggered, paid_colors, inscription)
 
 
 func with_triggered(trait_instance: CombatantTrait) -> PlayRecord:
 	var list: Array[CombatantTrait] = triggered.duplicate()
 	list.append(trait_instance)
-	return PlayRecord.new(used, paid, body_damage, list, paid_colors)
+	return PlayRecord.new(used, paid, body_damage, list, paid_colors, inscription)
+
+
+func with_inscription(p_inscription: CombatInscription) -> PlayRecord:
+	return PlayRecord.new(used, paid, body_damage, triggered, paid_colors, p_inscription)

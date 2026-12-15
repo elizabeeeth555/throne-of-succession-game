@@ -286,7 +286,8 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 
 	# 与える側の待機効果の修正は倍率・加算の段に入り、消費するものは適用した直後に取り除く。
 	var modification: Dictionary = _collect_modifications(context.source, OutgoingValue.new(OutgoingValueKind.DAMAGE, amount, body, context))
-	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, context, modification["total"], _is_nullified(target, context, body))
+	var total: OutgoingTotal = modification["total"]
+	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, _with_extra_piercing(context, total.piercing), total, _is_nullified(target, context, body))
 	_remove_pending_effects(context.source, modification["consumed"])
 	winner = decide_winner(hero.hp, enemy.hp)
 
@@ -302,6 +303,13 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 		damage_taken.emit(context, result, target)
 		_notify_damage_taken(target, context, result)
 	return result
+
+
+# 待機効果による貫通の加算（穿孔）を足した文脈。通常ダメージだけが対象（バリア無視は全量が通る）。加算がなければ同じ文脈を返す。
+func _with_extra_piercing(context: DamageContext, extra: int) -> DamageContext:
+	if extra <= 0 or context.mitigation != DamageMitigation.NORMAL:
+		return context
+	return DamageContext.create(context.source, context.source_playable, context.origin, context.mitigation, context.piercing + extra)
 
 
 ## 受ける陣営の待機効果が、このダメージを完全に無効にするか（自分自身へのダメージは対象外）。
@@ -514,7 +522,8 @@ func _resolve_stages(usage: Usage) -> void:
 		return
 
 	_resolve_after_play_triggers(usage)
-	_try_enter_stage(ResolutionStage.INSCRIPTIONS)
+	if _try_enter_stage(ResolutionStage.INSCRIPTIONS):
+		_resolve_inscription(usage)
 
 
 # 使用した強化マナを支払い順に解決する：攻撃強化は通常4ダメージ、防御強化はバリア4。
@@ -553,6 +562,19 @@ func _resolve_after_play_triggers(usage: Usage) -> void:
 		context.close()
 		if context.has_operated:
 			user.turn_record.add_triggered_trait(trait_instance)
+
+
+# 刻印の判定・解決：使った陣営が刻印を持ち、この自ターンにまだ発動しておらず、条件を満たしていれば、効果を解決する。
+# 発動の記録は効果の解決の前に残す（効果で決着しても記録は残る）。刻印の効果では、再び刻印を判定しない（判定はこの段の1回だけ）。
+func _resolve_inscription(usage: Usage) -> void:
+	var user: Combatant = usage.user
+	var inscription: CombatInscription = user.inscription
+	if inscription == null or user.turn_record.inscription_fired or not inscription.condition.is_met(usage):
+		return
+	user.turn_record.add_inscription_fired(inscription)
+	var context := InscriptionContext.new(self, usage.user_side)
+	inscription.effect.resolve(context)
+	context.close()
 
 
 func _resolve_body(usage: Usage) -> void:
@@ -594,11 +616,16 @@ func _reacting_pending_effects(owner_combatant: Combatant) -> Array[PendingEffec
 func _collect_modifications(owner_side: int, value: OutgoingValue) -> Dictionary:
 	var multipliers: Array[int] = []
 	var addition: int = 0
+	var piercing: int = 0
+	var reduction: int = 0
 	var consumed: Array[PendingEffect] = []
 	for effect in _reacting_pending_effects(get_combatant(owner_side)):
 		var modification: OutgoingModification = effect.modify_outgoing(value)
 		if modification.addition < 0:
 			push_error("待機効果 %s が負の加算を返しました。" % effect.key())
+			continue
+		if modification.piercing < 0 or modification.reduction < 0:
+			push_error("待機効果 %s が負の貫通・減算を返しました。" % effect.key())
 			continue
 		if modification.multiplier_percent != null:
 			if modification.multiplier_percent < 0:
@@ -606,9 +633,11 @@ func _collect_modifications(owner_side: int, value: OutgoingValue) -> Dictionary
 				continue
 			multipliers.append(modification.multiplier_percent)
 		addition += modification.addition
+		piercing += modification.piercing
+		reduction += modification.reduction
 		if modification.consume:
 			consumed.append(effect)
-	return {"total": OutgoingTotal.new(multipliers, addition), "consumed": consumed}
+	return {"total": OutgoingTotal.new(multipliers, addition, piercing, reduction), "consumed": consumed}
 
 
 func _remove_pending_effects(owner_side: int, effects: Array[PendingEffect]) -> void:

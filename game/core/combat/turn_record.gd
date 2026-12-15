@@ -11,6 +11,8 @@ var plays: Array[PlayRecord]:
 		return copy
 ## この自ターンに得たバリアの合計。
 var barrier_gained: int = 0
+## この自ターンに刻印が発動済みか（刻印は各自ターン最大1回）。
+var inscription_fired: bool = false
 
 var _plays: Array[PlayRecord] = []
 
@@ -43,6 +45,15 @@ func add_triggered_trait(trait_instance: CombatantTrait) -> void:
 	_plays[_plays.size() - 1] = _plays[_plays.size() - 1].with_triggered(trait_instance)
 
 
+## 直近の使用の後に刻印が発動したことを記録する（この自ターンはもう発動しない）。使用がなければエラーにして何もしない。
+func add_inscription_fired(inscription: CombatInscription) -> void:
+	if _plays.is_empty():
+		push_error("刻印の発動を記録する使用がありません。")
+		return
+	inscription_fired = true
+	_plays[_plays.size() - 1] = _plays[_plays.size() - 1].with_inscription(inscription)
+
+
 func add_barrier_gained(amount: int) -> void:
 	if amount < 0:
 		push_error("バリアの量が負です：%d" % amount)
@@ -53,11 +64,13 @@ func add_barrier_gained(amount: int) -> void:
 func clear() -> void:
 	_plays.clear()
 	barrier_gained = 0
+	inscription_fired = false
 
 
 ## 履歴をそのまま写した別の履歴を作る。記録は書き換えない値なので共有する。
 func copy() -> TurnRecord:
 	var result := TurnRecord.new()
 	result.barrier_gained = barrier_gained
+	result.inscription_fired = inscription_fired
 	result._plays = _plays.duplicate()
 	return result

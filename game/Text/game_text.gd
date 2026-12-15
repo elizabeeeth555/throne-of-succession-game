@@ -138,7 +138,8 @@ static func slot(value: int) -> String:
 ## 白は「白→赤」のように、払う色を添える。強化は「・攻撃強化」を添える。
 static func mana_kind(kind: ManaKind) -> String:
 	var text: String = color(kind.color)
-	if kind.color == ManaColor.WHITE and kind.paid_as != ManaColor.WHITE:
+	# 白、または彩換で任意の色として払う実マナは、「→払う色」を添える。
+	if kind.paid_as != kind.color:
 		text = "%s→%s" % [text, color(kind.paid_as)]
 	var enhanced: String = enhancement(kind.enhancement)
 	if enhanced != "":
@@ -192,6 +193,8 @@ static func choice_prompt(kind: int) -> String:
 			return "再編：袋から提示された個体を1個選ぶ"
 		ChoicePromptKind.RETUNE_MANA:
 			return "調律：色を変える未使用のマナを選ぶ"
+		ChoicePromptKind.RETURN_PAID_MANA:
+			return "還流（刻印）：返却する支払い済みのマナを選ぶ"
 	push_error("選択の種類が不正です：%d" % kind)
 	return ""
 

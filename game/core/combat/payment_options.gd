@@ -16,7 +16,7 @@ static func options_for(battle: Battle, playable: Variant) -> Array[PaymentOptio
 	var available: Array[Mana] = battle.active.available_mana
 	var cost: Array[int] = found.cost
 	var assignments: Array = []
-	_collect_assignments(available, cost, [], [], {}, assignments)
+	_collect_assignments(available, cost, [], [], {}, assignments, PlayLegality.wildcard_budget(battle.active) > 0)
 	var seen: Dictionary = {}
 	for entry: Dictionary in assignments:
 		var assignment: Array = entry["mana"]
@@ -43,7 +43,8 @@ static func options_for(battle: Battle, playable: Variant) -> Array[PaymentOptio
 
 # 各枠に、色の合う未使用の個体（白は払う色ごとに別の割り当て）を割り当てる組み合わせを、使えるマナの並び順の深さ優先で集める。
 # 1件は {mana: 枠ごとの個体, colors: 枠ごとに払う色}。最終的な判定は合法性の判定で行う。
-static func _collect_assignments(available: Array[Mana], cost: Array[int], current: Array, colors: Array, taken: Dictionary, out: Array) -> void:
+# wildcard なら、白以外の実マナも別の色で払う並びを集める（何個まで許すかは合法性の判定で絞る）。
+static func _collect_assignments(available: Array[Mana], cost: Array[int], current: Array, colors: Array, taken: Dictionary, out: Array, wildcard: bool = false) -> void:
 	var slot: int = current.size()
 	if slot == cost.size():
 		out.append({"mana": current.duplicate(), "colors": colors.duplicate()})
@@ -51,11 +52,11 @@ static func _collect_assignments(available: Array[Mana], cost: Array[int], curre
 	for i in available.size():
 		if taken.has(i):
 			continue
-		for paid_color in PlayLegality.payable_colors(cost[slot], available[i]):
+		for paid_color in PlayLegality.payable_colors(cost[slot], available[i], wildcard):
 			taken[i] = true
 			current.append(available[i])
 			colors.append(paid_color)
-			_collect_assignments(available, cost, current, colors, taken, out)
+			_collect_assignments(available, cost, current, colors, taken, out, wildcard)
 			colors.pop_back()
 			current.pop_back()
 			taken.erase(i)
