@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=18 format=3]
+[gd_resource type="Theme" load_steps=26 format=3]
 
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonNormal.tres" id="1_ButtonNormal"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonHover.tres" id="2_ButtonHover"]
@@ -16,6 +16,14 @@
 [ext_resource type="StyleBox" path="res://Theme/Styles/TickBadge.tres" id="15_TickBadge"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/InfoItem.tres" id="16_InfoItem"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/PortraitPlaceholder.tres" id="17_PortraitPlaceholder"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/MapNodeAhead.tres" id="19_MapNodeAhead"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/MapNodeVisited.tres" id="20_MapNodeVisited"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/MapNodeCurrent.tres" id="21_MapNodeCurrent"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/MapNodeChoice.tres" id="22_MapNodeChoice"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/MapNodeClosed.tres" id="23_MapNodeClosed"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/MapHeroPanel.tres" id="24_MapHeroPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/HeroHpBarBackground.tres" id="25_HeroHpBarBackground"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/HeroHpBarFill.tres" id="26_HeroHpBarFill"]
 
 [sub_resource type="SystemFont" id="SystemFont_main"]
 font_names = PackedStringArray("Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans")
@@ -110,3 +118,94 @@ HintLabel/font_sizes/font_size = 12
 PortraitPlaceholderLabel/base_type = &"Label"
 PortraitPlaceholderLabel/colors/font_color = Color(0.5608, 0.6078, 0.6627, 1.0000)
 PortraitPlaceholderLabel/font_sizes/font_size = 11
+MapNodeButtonAhead/base_type = &"Button"
+MapNodeButtonAhead/styles/disabled = ExtResource("19_MapNodeAhead")
+MapNodeButtonAhead/styles/hover = ExtResource("19_MapNodeAhead")
+MapNodeButtonAhead/styles/normal = ExtResource("19_MapNodeAhead")
+MapNodeButtonAhead/styles/pressed = ExtResource("19_MapNodeAhead")
+MapNodeButtonAhead/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapNodeButtonAhead/colors/font_disabled_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapNodeButtonAhead/colors/font_hover_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapNodeButtonAhead/colors/font_pressed_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapNodeButtonAhead/font_sizes/font_size = 12
+MapNodeButtonVisited/base_type = &"Button"
+MapNodeButtonVisited/styles/disabled = ExtResource("20_MapNodeVisited")
+MapNodeButtonVisited/styles/hover = ExtResource("20_MapNodeVisited")
+MapNodeButtonVisited/styles/normal = ExtResource("20_MapNodeVisited")
+MapNodeButtonVisited/styles/pressed = ExtResource("20_MapNodeVisited")
+MapNodeButtonVisited/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+MapNodeButtonVisited/colors/font_disabled_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+MapNodeButtonVisited/colors/font_hover_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+MapNodeButtonVisited/colors/font_pressed_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+MapNodeButtonVisited/font_sizes/font_size = 12
+MapNodeButtonCurrent/base_type = &"Button"
+MapNodeButtonCurrent/styles/disabled = ExtResource("21_MapNodeCurrent")
+MapNodeButtonCurrent/styles/hover = ExtResource("21_MapNodeCurrent")
+MapNodeButtonCurrent/styles/normal = ExtResource("21_MapNodeCurrent")
+MapNodeButtonCurrent/styles/pressed = ExtResource("21_MapNodeCurrent")
+MapNodeButtonCurrent/colors/font_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonCurrent/colors/font_disabled_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonCurrent/colors/font_hover_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonCurrent/colors/font_pressed_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonCurrent/font_sizes/font_size = 12
+MapNodeButtonChoice/base_type = &"Button"
+MapNodeButtonChoice/styles/disabled = ExtResource("22_MapNodeChoice")
+MapNodeButtonChoice/styles/hover = ExtResource("22_MapNodeChoice")
+MapNodeButtonChoice/styles/normal = ExtResource("22_MapNodeChoice")
+MapNodeButtonChoice/styles/pressed = ExtResource("22_MapNodeChoice")
+MapNodeButtonChoice/colors/font_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonChoice/colors/font_disabled_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonChoice/colors/font_hover_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonChoice/colors/font_pressed_color = Color(0.9137, 0.8588, 0.7059, 1.0000)
+MapNodeButtonChoice/font_sizes/font_size = 12
+MapNodeButtonClosed/base_type = &"Button"
+MapNodeButtonClosed/styles/disabled = ExtResource("23_MapNodeClosed")
+MapNodeButtonClosed/styles/hover = ExtResource("23_MapNodeClosed")
+MapNodeButtonClosed/styles/normal = ExtResource("23_MapNodeClosed")
+MapNodeButtonClosed/styles/pressed = ExtResource("23_MapNodeClosed")
+MapNodeButtonClosed/colors/font_color = Color(0.6392, 0.6784, 0.7255, 0.4510)
+MapNodeButtonClosed/colors/font_disabled_color = Color(0.6392, 0.6784, 0.7255, 0.4510)
+MapNodeButtonClosed/colors/font_hover_color = Color(0.6392, 0.6784, 0.7255, 0.4510)
+MapNodeButtonClosed/colors/font_pressed_color = Color(0.6392, 0.6784, 0.7255, 0.4510)
+MapNodeButtonClosed/font_sizes/font_size = 12
+MapEliteNameLabel/base_type = &"Label"
+MapEliteNameLabel/colors/font_color = Color(0.7804, 0.4941, 0.4588, 1.0000)
+MapEliteNameLabel/font_sizes/font_size = 11
+MapEliteNameLabelClosed/base_type = &"Label"
+MapEliteNameLabelClosed/colors/font_color = Color(0.6392, 0.6784, 0.7255, 0.4510)
+MapEliteNameLabelClosed/font_sizes/font_size = 11
+MapHereLabel/base_type = &"Label"
+MapHereLabel/colors/font_color = Color(0.9373, 0.8392, 0.6078, 1.0000)
+MapHereLabel/font_sizes/font_size = 11
+MapKickerLabel/base_type = &"Label"
+MapKickerLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+MapKickerLabel/font_sizes/font_size = 10
+MapTitleLabel/base_type = &"Label"
+MapTitleLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapTitleLabel/font_sizes/font_size = 25
+MapProgressLabel/base_type = &"Label"
+MapProgressLabel/colors/font_color = Color(0.9373, 0.8392, 0.6078, 1.0000)
+MapProgressLabel/font_sizes/font_size = 18
+MapGoldLabel/base_type = &"Label"
+MapGoldLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapGoldLabel/font_sizes/font_size = 15
+MapHeroNameLabel/base_type = &"Label"
+MapHeroNameLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapHeroNameLabel/font_sizes/font_size = 16
+MapHeroHpLabel/base_type = &"Label"
+MapHeroHpLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+MapHeroHpLabel/font_sizes/font_size = 15
+DialogEnemyLabel/base_type = &"Label"
+DialogEnemyLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+DialogEnemyLabel/font_sizes/font_size = 15
+DialogNoteLabel/base_type = &"Label"
+DialogNoteLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+DialogNoteLabel/font_sizes/font_size = 12
+DialogMutedLabel/base_type = &"Label"
+DialogMutedLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+DialogMutedLabel/font_sizes/font_size = 16
+MapHeroPanel/base_type = &"PanelContainer"
+MapHeroPanel/styles/panel = ExtResource("24_MapHeroPanel")
+HeroHpProgressBar/base_type = &"ProgressBar"
+HeroHpProgressBar/styles/background = ExtResource("25_HeroHpBarBackground")
+HeroHpProgressBar/styles/fill = ExtResource("26_HeroHpBarFill")
