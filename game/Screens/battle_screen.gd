@@ -1,25 +1,31 @@
 class_name BattleScreen
 extends Control
-## 英雄と敵1体の戦闘画面（M4-UI-001 の一部）。戦闘の進め役（BattleSession）を1つ持ち、操作のたびに表示を状態から描き直す。
+## 英雄と敵1体の戦闘画面（M4-UI-001 の一部）。戦闘の進め役（BattleSession）を1つ持ち、操作のたびに表示を状態から更新する。
+## 見た目と配置は BattleScreen.tscn と Theme（盤面の枠・手札置き場・敵／英雄の情報・敵マナ欄・ボタン・決着の表示などの骨格は常駐ノード）、ここは状態の反映と入力だけ。
+## カード・待機効果のチップ・敵の公開カード・玉などの可変部分は部品シーンで、IDで既存のノードを使い回して内容だけ更新する（画面全体の消去・再構築をしない）。
 ## ルールの判断（使えるか・どの支払いが合法か・保存できるか・敵が何をするか）は core に聞き、ここでは表示と入力だけを扱う。
-## 配置は承認済みモック（戦闘）の 1366×768 の座標に合わせ、刻印は出さない。
+## 刻印は出さない。
+## 別の画面として出すもの（ラン中メニュー RunMenu・カード使用 PlayDialog・マナ保存 SaveDialog・戦闘ログ LogDialog）は、まだコード構築のモーダルで、この画面の上に重ねて開く。
 
-## 敵の行動1つごとの間合い（秒）。敵の行動を1つずつ見せるため。
-const ENEMY_STEP_SECONDS: float = 0.7
-
-const _ENEMY_CARD_ROW_TOP: float = 104.0
-const _ENEMY_MANA_PANEL_HEIGHT: float = 218.0
+const SCENE_PATH: String = "res://Screens/BattleScreen.tscn"
+## 袋の玉・プールの玉・使えるマナの玉の直径（部品 ManaOrb への指定）。
+const _AVAILABLE_ORB_DIAMETER: float = 28.0
+const _POOL_ORB_DIAMETER: float = 23.0
+const _BAG_ORB_DIAMETER: float = 20.0
+## 手番の表示の文字の型バリエーション（Theme）。
+const _INDICATOR_HERO: StringName = &"BattleIndicatorHeroLabel"
+const _INDICATOR_ENEMY: StringName = &"BattleIndicatorEnemyLabel"
+const _INDICATOR_VICTORY: StringName = &"BattleIndicatorVictoryLabel"
+const _INDICATOR_DEFEAT: StringName = &"BattleIndicatorDefeatLabel"
+const _RESULT_VICTORY: StringName = &"BattleResultVictoryLabel"
+const _RESULT_DEFEAT: StringName = &"BattleResultDefeatLabel"
 
 var _session: BattleSession = null
 var _enemy: EnemyDefinition = null
 var _style: int = CardStyle.POWER
 var _hero_max_hp: int = 0
-var _board: Control = null
-var _sound: SoundPlayer = null
-var _enemy_timer: Timer = null
 var _modal: Modal = null
 var _log_dialog: LogDialog = null
-var _dev_panel: DevPanel = null
 var _finished: Callable = Callable()
 var _abandon: Callable = Callable()
 var _suspend: Callable = Callable()
@@ -28,6 +34,51 @@ var _left: bool = false
 var _render_queued: bool = false
 var _enemy_running: bool = false
 var _enemy_error: String = ""
+## 「ID → 部品」の対応（手札のカード・敵の公開カード・敵の特性）。
+var _hand_views: Dictionary = {}
+var _enemy_playable_views: Dictionary = {}
+var _trait_views: Dictionary = {}
+## 袋の色ごとの玉の置き場とその残数のラベル。
+var _bag_rows: Array[Dictionary] = []
+
+@onready var _sound: SoundPlayer = %SoundPlayer
+@onready var _enemy_timer: Timer = %EnemyTimer
+@onready var _turn_label: Label = %TurnLabel
+@onready var _seed_label: Label = %SeedLabel
+@onready var _turn_indicator_label: Label = %TurnIndicatorLabel
+@onready var _enemy_name_label: Label = %EnemyNameLabel
+@onready var _enemy_hp_label: Label = %EnemyHpLabel
+@onready var _enemy_hp_bar: ProgressBar = %EnemyHpBar
+@onready var _enemy_effect_chips: PendingEffectChips = %EnemyEffectChips
+@onready var _enemy_barrier_label: Label = %EnemyBarrierLabel
+@onready var _enemy_playables: Control = %EnemyPlayables
+@onready var _trait_panel: Control = %TraitPanel
+@onready var _trait_list: Control = %TraitList
+@onready var _enemy_portrait: ArtFrame = %EnemyPortrait
+@onready var _enemy_mana: EnemyManaPanel = %EnemyMana
+@onready var _available_orbs: Control = %AvailableOrbs
+@onready var _available_empty_label: Label = %AvailableEmptyLabel
+@onready var _pool_orbs: Control = %PoolOrbs
+@onready var _bag_total_label: Label = %BagTotalLabel
+@onready var _hero_name_label: Label = %HeroNameLabel
+@onready var _hero_hp_label: Label = %HeroHpLabel
+@onready var _hero_hp_bar: ProgressBar = %HeroHpBar
+@onready var _hero_effect_chips: PendingEffectChips = %HeroEffectChips
+@onready var _hero_barrier_label: Label = %HeroBarrierLabel
+@onready var _hand_container: Control = %HandContainer
+@onready var _end_turn_button: Button = %EndTurnButton
+@onready var _log_button: Button = %LogButton
+@onready var _menu_button: Button = %MenuButton
+@onready var _enemy_error_banner: Control = %EnemyErrorBanner
+@onready var _error_message_label: Label = %ErrorMessageLabel
+@onready var _abandon_button: Button = %AbandonButton
+@onready var _result_overlay: Control = %ResultOverlay
+@onready var _result_title_label: Label = %ResultTitleLabel
+@onready var _result_detail_label: Label = %ResultDetailLabel
+@onready var _result_note_label: Label = %ResultNoteLabel
+@onready var _next_button: Button = %NextButton
+@onready var _result_log_button: Button = %ResultLogButton
+@onready var _dev_panel: DevPanel = %DevPanel
 
 
 ## hero は英雄の戦闘開始時の条件（ランの今のHP・デッキ・恒久袋から作ったもの）、hero_max_hp は英雄の最大HP（HPのバーの表示に使う）、
@@ -49,7 +100,7 @@ static func create(
 	if session == null:
 		return null
 
-	var screen := BattleScreen.new()
+	var screen := (load(SCENE_PATH) as PackedScene).instantiate() as BattleScreen
 	screen._session = session
 	screen._enemy = enemy
 	screen._style = style
@@ -57,29 +108,34 @@ static func create(
 	screen._finished = finished
 	screen._abandon = abandon
 	screen._suspend = suspend
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen._board = Control.new()
-	screen._board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen._board.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(screen._board)
-	screen._sound = SoundPlayer.new()
-	screen.add_child(screen._sound)
-	# 敵の行動は間合いを取りながら1つずつ進める。画面が解放されれば、タイマーも一緒に止まる。
-	screen._enemy_timer = Timer.new()
-	screen._enemy_timer.wait_time = ENEMY_STEP_SECONDS
-	screen._enemy_timer.one_shot = false
-	screen._enemy_timer.timeout.connect(screen._on_enemy_timer_timeout)
-	screen.add_child(screen._enemy_timer)
-	# 開発用パネルは開発ビルド（エディタからの実行・デバッグ書き出し）でだけ作る。
-	if OS.is_debug_build():
-		screen._dev_panel = DevPanel.create()
-		screen.add_child(screen._dev_panel)
-
-	screen._render()
 	return screen
 
 
 func _ready() -> void:
+	# 開発用パネルは開発ビルド（エディタからの実行・デバッグ書き出し）でだけ使う。
+	if not OS.is_debug_build():
+		_dev_panel.queue_free()
+		_dev_panel = null
+
+	_bag_rows = [
+		{"color": ManaColor.RED, "orbs": %RedBagOrbs, "count": %RedBagCountLabel},
+		{"color": ManaColor.BLUE, "orbs": %BlueBagOrbs, "count": %BlueBagCountLabel},
+		{"color": ManaColor.YELLOW, "orbs": %YellowBagOrbs, "count": %YellowBagCountLabel},
+	]
+	# 状態が変わっても変わらない表示は、ここで1回だけ入れる。
+	_seed_label.text = "乱数の種 %d" % _session.seed_value
+	_enemy_name_label.text = _enemy.name
+	_enemy_portrait.show_art(AssetIds.portrait(_enemy.id), "%s\n（立ち絵）" % _enemy.name)
+	_hero_name_label.text = "英雄（%s）" % GameText.style(_style)
+	# 敵の行動は間合いを取りながら1つずつ進める（間合いはシーンの Timer の wait_time）。画面が解放されれば、タイマーも一緒に止まる。
+	_enemy_timer.timeout.connect(_on_enemy_timer_timeout)
+	_end_turn_button.pressed.connect(_on_end_turn_pressed)
+	_log_button.pressed.connect(_open_log)
+	_menu_button.pressed.connect(_open_menu)
+	_abandon_button.pressed.connect(_open_retire_confirm)
+	_next_button.pressed.connect(_on_next_pressed)
+	_result_log_button.pressed.connect(_open_log)
+	_render()
 	_sound.play_bgm(AssetIds.BATTLE_BGM)
 
 
@@ -102,7 +158,7 @@ func _accepts_hero_input() -> bool:
 		and not _battle().is_over() and _battle().active_side == Side.HERO
 
 
-## 描き直しを次のフレームの頭に1回だけ行う（押されたボタンを、その処理中に解放しない）。
+## 表示の更新を次のフレームの頭に1回だけ行う（押されたボタンの処理中に、状態を書き換えない）。
 func _queue_render() -> void:
 	if _render_queued:
 		return
@@ -116,8 +172,8 @@ func _render_now() -> void:
 	_render()
 
 
+## 状態を表示へ反映する。常駐ノードの文字・値・表示の切り替えと、可変部分の部品の更新だけを行う（ノードの作り直しはしない）。
 func _render() -> void:
-	Widgets.clear_children(_board)
 	_render_header()
 	_render_enemy()
 	_render_enemy_mana()
@@ -125,9 +181,7 @@ func _render() -> void:
 	_render_bag()
 	_render_hero()
 	_render_hand()
-	_render_end_turn()
-	_render_log_button()
-	_render_menu_button()
+	_render_buttons()
 	_render_enemy_error()
 	_render_result()
 	if _dev_panel != null:
@@ -135,241 +189,143 @@ func _render() -> void:
 
 
 func _render_header() -> void:
-	var header := Widgets.column(2)
-	Widgets.place(header, 24, 14, 260, 80)
-	header.add_child(Widgets.label("THRONE OF SUCCESSION", 10, Palette.GOLD))
-	header.add_child(Widgets.label("ターン %d" % _session.turn, 25))
-	header.add_child(Widgets.label("乱数の種 %d" % _session.seed_value, 11, Palette.MUTED))
-	_board.add_child(header)
-
-	var text: String
-	var color: Color
+	_turn_label.text = "ターン %d" % _session.turn
 	var battle := _battle()
 	if battle.winner == Side.HERO:
-		text = "勝利"
-		color = Palette.GOLD
+		_turn_indicator_label.text = "勝利"
+		_turn_indicator_label.theme_type_variation = _INDICATOR_VICTORY
 	elif battle.winner == Side.ENEMY:
-		text = "敗北"
-		color = Palette.ERROR
+		_turn_indicator_label.text = "敗北"
+		_turn_indicator_label.theme_type_variation = _INDICATOR_DEFEAT
 	elif battle.active_side == Side.HERO:
-		text = "あなたの手番"
-		color = Palette.BARRIER_TEXT
+		_turn_indicator_label.text = "あなたの手番"
+		_turn_indicator_label.theme_type_variation = _INDICATOR_HERO
 	else:
-		text = "敵の手番"
-		color = Palette.ENEMY_HP
-	var indicator := Widgets.panel(Widgets.box(Palette.PANEL_BG, Palette.PANEL_BORDER))
-	Widgets.place(indicator, 1221, 496, 121, 30)
-	var label := Widgets.label(text, 13, color)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	indicator.add_child(label)
-	_board.add_child(indicator)
+		_turn_indicator_label.text = "敵の手番"
+		_turn_indicator_label.theme_type_variation = _INDICATOR_ENEMY
 
 
 func _render_enemy() -> void:
 	var enemy := _battle().enemy
-	var top := Widgets.column(2)
-	Widgets.place(top, 323, 18, 720, 80)
-	var title := Widgets.row(10)
-	var enemy_name := Widgets.label(_enemy.name, 21)
-	enemy_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_child(enemy_name)
-	title.add_child(Widgets.label("HP %d / %d" % [enemy.hp, _enemy.setup.hp], 15))
-	top.add_child(title)
-	top.add_child(Widgets.bar(enemy.hp, _enemy.setup.hp, Palette.ENEMY_HP, 720))
-	var barrier := Widgets.label("バリア %d" % enemy.barrier, 14, Palette.BARRIER_TEXT)
-	barrier.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	top.add_child(_barrier_and_effects(Side.ENEMY, barrier))
-	_board.add_child(top)
+	_enemy_hp_label.text = "HP %d / %d" % [enemy.hp, _enemy.setup.hp]
+	_show_bar(_enemy_hp_bar, enemy.hp, _enemy.setup.hp)
+	_enemy_barrier_label.text = "バリア %d" % enemy.barrier
+	_enemy_effect_chips.show_effects(enemy.pending_effects)
 
-	# 使えるもの（コストの玉＋名前と効果の文）。モックの公開行動の並びに合わせ、中央に寄せる。
-	# 王の手札のカードは名前を添え、敵の手番の間は使用済みを暗くする（固有行動は何度でも使えるので暗くならない。
-	# 英雄の手番の間、敵の使用済みは前の敵ターンのものなので出さない）。
-	const width: float = 164.0
-	const gap: float = 10.0
+	# 使えるもの（コストの玉＋名前と効果の文）。王の手札のカードは名前を添え、敵の手番の間は使用済みを暗くする
+	# （固有行動は何度でも使えるので暗くならない。英雄の手番の間、敵の使用済みは前の敵ターンのものなので出さない）。
 	var playables := enemy.playables
-	var left: float = 683 - (playables.size() * width + (playables.size() - 1) * gap) / 2
+	var ids: Array[String] = []
+	for playable in playables:
+		ids.append(str(playable.key))
+	PartSync.sync(_enemy_playables, _enemy_playable_views, ids, func(_id: String) -> Node: return EnemyPlayableView.create())
 	for i in playables.size():
-		var playable := playables[i]
-		var box := Widgets.panel(Widgets.box(Palette.PANEL_BG, Palette.PANEL_BORDER, 1, 5, 8))
-		Widgets.place(box, left + i * (width + gap), 104, width, 56)
-		if _battle().active_side == Side.ENEMY and enemy.is_used(playable.key):
-			box.modulate = Color(1, 1, 1, 0.4)
-
-		var line := Widgets.row(6)
-		var text := Widgets.column(0)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if playable is CardInstance:
-			var card := playable as CardInstance
-			text.add_child(Widgets.label(card.name, 13))
-			text.add_child(Widgets.wrapped_label(PlayableText.describe(card), 10, Palette.MUTED))
-		else:
-			text.add_child(Widgets.label(PlayableText.describe(playable), 13))
-
-		line.add_child(text)
-		for slot in playable.cost:
-			var orb := ManaOrb.for_slot(slot, 15)
-			orb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.add_child(orb)
-
-		box.add_child(line)
-		_board.add_child(box)
+		var dimmed: bool = _battle().active_side == Side.ENEMY and enemy.is_used(playables[i].key)
+		(_enemy_playable_views[ids[i]] as EnemyPlayableView).show_playable(playables[i], dimmed)
 
 	_render_enemy_traits()
-
-	var portrait := ArtView.create(AssetIds.portrait(_enemy.id), "%s\n（立ち絵）" % _enemy.name)
-	Widgets.place(portrait, 566, 168, 234, 296)
-	_board.add_child(portrait)
 
 
 ## 敵の特性（王の号令など）と、その今の状態。状態は敵の手番の間だけ出す（英雄の手番の間、敵の履歴は前の敵ターンのもの）。
 func _render_enemy_traits() -> void:
 	var enemy := _battle().enemy
-	if enemy.traits.is_empty():
-		return
-
-	var panel := Widgets.panel(Widgets.box(Color("#121a24c4"), Color("#7b6c48"), 1, 7, 10))
-	Widgets.place(panel, 323, 172, 230, 96)
-	var column := Widgets.column(3)
+	_trait_panel.visible = not enemy.traits.is_empty()
+	var raw: Array[String] = []
 	for trait_instance in enemy.traits:
-		column.add_child(Widgets.label("特性「%s」" % TraitText.name_of(trait_instance), 13, Palette.GOLD))
-		column.add_child(Widgets.wrapped_label(TraitText.describe(trait_instance), 11))
+		raw.append(TraitText.name_of(trait_instance))
+
+	var ids := PartSync.unique_ids(raw)
+	PartSync.sync(_trait_list, _trait_views, ids, func(_id: String) -> Node: return TraitView.create())
+	for i in enemy.traits.size():
+		var state: Variant = null
 		if not _battle().is_over() and _battle().active_side == Side.ENEMY:
-			var state: Variant = TraitText.state_of(trait_instance, enemy)
-			if state != null:
-				column.add_child(Widgets.label("状態：%s" % state, 11, Palette.BARRIER_TEXT))
-
-	panel.add_child(column)
-	_board.add_child(panel)
+			state = TraitText.state_of(enemy.traits[i], enemy)
+		(_trait_views[ids[i]] as TraitView).show_trait(enemy.traits[i], state)
 
 
-## 右側の敵マナ欄（当ターン・持越・抽選順）。上辺は敵の公開カード行（y=104）にそろえる。
+## 右側の敵マナ欄（当ターン・持越・抽選順）。
 func _render_enemy_mana() -> void:
-	var panel := EnemyManaPanel.create(_session)
-	Widgets.place(panel, 1124, _ENEMY_CARD_ROW_TOP, 218, _ENEMY_MANA_PANEL_HEIGHT)
-	_board.add_child(panel)
-
-
-## HPバーの下の行：左に待機効果のチップ、右にバリア。
-func _barrier_and_effects(side: int, barrier: Label) -> Control:
-	var line := Widgets.row(8)
-	line.add_child(PendingEffectChips.create(_battle().get_combatant(side).pending_effects))
-	line.add_child(barrier)
-	return line
+	_enemy_mana.show_session(_session)
 
 
 ## 使えるマナ（持ち越し分は角型枠）とプール。英雄の手番でなければ、使えるマナは空。
 func _render_mana_tray() -> void:
 	var hero := _battle().hero
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Widgets.place(center, 0, 472, 1366, 62)
-	var tray := Widgets.panel(Widgets.box(Color("#1b2634ee"), Color("#7b6c48"), 1, 8, 6))
-	var line := Widgets.row(16)
+	var available := hero.available_mana
+	ManaOrb.sync(_available_orbs, available.size(), func(orb: ManaOrb, i: int) -> void: orb.show_mana(available[i], _AVAILABLE_ORB_DIAMETER))
+	_available_empty_label.visible = available.is_empty()
 
-	var available := Widgets.column(3)
-	available.add_child(Widgets.label("使えるマナ", 11, Palette.MUTED))
-	var orbs := Widgets.row(5)
-	for mana in hero.available_mana:
-		orbs.add_child(ManaOrb.for_mana(mana, 28))
-
-	if hero.available_mana.is_empty():
-		orbs.add_child(Widgets.label("—", 14, Palette.MUTED))
-
-	available.add_child(orbs)
-	line.add_child(available)
-	line.add_child(VSeparator.new())
-
-	# プールは自ターンを終えるときに保存したマナ。次の自ターン開始で持ち越し分として使えるマナに移る。
-	var pool := Widgets.column(3)
-	pool.add_child(Widgets.label("プール", 11, Palette.MUTED))
-	var slots := Widgets.row(5)
-	for mana in hero.pool:
-		slots.add_child(ManaOrb.for_mana(mana.with_carried(true), 23))
-
-	for i in range(hero.pool.size(), hero.max_pool_size):
-		slots.add_child(ManaOrb.empty_slot(23, true))
-
-	pool.add_child(slots)
-	line.add_child(pool)
-
-	tray.add_child(line)
-	center.add_child(tray)
-	_board.add_child(center)
+	# プールは自ターンを終えるときに保存したマナ。次の自ターン開始で持ち越し分として使えるマナに移る。空きはプール上限まで空枠で示す。
+	var pool := hero.pool
+	var slot_count: int = maxi(pool.size(), hero.max_pool_size)
+	ManaOrb.sync(_pool_orbs, slot_count, func(orb: ManaOrb, i: int) -> void:
+		if i < pool.size():
+			orb.show_mana(pool[i].with_carried(true), _POOL_ORB_DIAMETER)
+		else:
+			orb.show_empty_slot(_POOL_ORB_DIAMETER, true))
 
 
 ## 英雄の袋：色ごとの残数（引き済みは中抜き）と合計。将来の順は出さない（M4-BAT-002）。
 func _render_bag() -> void:
 	var bag := _battle().hero.bag
-	var panel := Widgets.panel(Widgets.box(Color("#101823b8"), Color("#3a4558"), 1, 8, 8))
-	Widgets.place(panel, 24, 472, 200, 124)
-	var column := Widgets.column(6)
-	var header := Widgets.row()
-	var title := Widgets.label("袋", 11, Palette.MUTED)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	header.add_child(Widgets.label("%d / %d" % [bag.remaining_count(), bag.refill_composition.size()], 13, Palette.MUTED))
-	column.add_child(header)
-
-	for color in [ManaColor.RED, ManaColor.BLUE, ManaColor.YELLOW]:
+	_bag_total_label.text = "%d / %d" % [bag.remaining_count(), bag.refill_composition.size()]
+	for row in _bag_rows:
+		var color: int = row["color"]
 		var total: int = bag.refill_composition.count(color)
 		var remaining: int = bag.count_of(color)
-		var line := Widgets.row()
-		var orbs := Widgets.row(5)
-		orbs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for i in total:
-			orbs.add_child(ManaOrb.for_bag(color, 20, i >= remaining))
-
-		line.add_child(orbs)
-		line.add_child(Widgets.label(str(remaining), 13, Palette.MUTED))
-		column.add_child(line)
-
-	panel.add_child(column)
-	_board.add_child(panel)
+		ManaOrb.sync(row["orbs"], total, func(orb: ManaOrb, i: int) -> void: orb.show_bag(color, _BAG_ORB_DIAMETER, i >= remaining))
+		(row["count"] as Label).text = str(remaining)
 
 
 func _render_hero() -> void:
 	var hero := _battle().hero
-	var line := Widgets.row(9)
-	Widgets.place(line, 24, 636, 260, 70)
-	var avatar := ArtView.placeholder("肖像")
-	avatar.custom_minimum_size = Vector2(42, 42)
-	avatar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	line.add_child(avatar)
-
-	var info := Widgets.column(3)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title := Widgets.row()
-	var hero_name := Widgets.label("英雄（%s）" % GameText.style(_style), 14)
-	hero_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_child(hero_name)
-	title.add_child(Widgets.label("HP %d / %d" % [hero.hp, _hero_max_hp], 12, Palette.MUTED))
-	info.add_child(title)
-	info.add_child(Widgets.bar(hero.hp, _hero_max_hp, Palette.HERO_HP, 200))
-	info.add_child(_barrier_and_effects(Side.HERO, Widgets.label("バリア %d" % hero.barrier, 13, Palette.BARRIER_TEXT)))
-	line.add_child(info)
-	_board.add_child(line)
+	_hero_hp_label.text = "HP %d / %d" % [hero.hp, _hero_max_hp]
+	_show_bar(_hero_hp_bar, hero.hp, _hero_max_hp)
+	_hero_barrier_label.text = "バリア %d" % hero.barrier
+	_hero_effect_chips.show_effects(hero.pending_effects)
 
 
+## HPのバーの値。最大が0以下なら空にする。
+static func _show_bar(bar: ProgressBar, value: int, max_value: int) -> void:
+	bar.max_value = maxi(max_value, 1)
+	bar.value = clampi(value, 0, maxi(max_value, 0))
+
+
+## 手札。同じカード（キー）には同じ部品を使い回し、内容（使用済み・使えるか）だけ更新する。
 func _render_hand() -> void:
 	var hero := _battle().hero
+	var ids: Array[String] = []
+	for card in hero.playables:
+		ids.append(str(card.key))
+
+	PartSync.sync(_hand_container, _hand_views, ids, _create_card_view)
 	for i in hero.playables.size():
 		var card := hero.playables[i] as CardInstance
 		# 使えるかは合法な支払いがあるか（使用済み・同名の待機効果・マナの不足は core が判定する）。
 		var playable: bool = _accepts_hero_input() and not PaymentOptions.options_for(_battle(), card.key).is_empty()
-		var view := CardView.create(card, hero.is_used(card.key), playable)
-		Widgets.place(view, 362 + i * 134, 542, 126, 189)
-		view.pressed.connect(_open_play_dialog.bind(card))
-		_board.add_child(view)
+		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable)
 
 
-func _render_end_turn() -> void:
-	var button := Widgets.button("ターン終了 →", true, 16)
-	Widgets.place(button, 1142, 683, 200, 49)
-	button.disabled = not _accepts_hero_input()
-	button.pressed.connect(_on_end_turn_pressed)
-	_board.add_child(button)
+func _create_card_view(id: String) -> Node:
+	var view := CardView.create()
+	view.pressed.connect(_on_card_pressed.bind(id))
+	return view
+
+
+func _on_card_pressed(id: String) -> void:
+	for card in _battle().hero.playables:
+		if str(card.key) == id:
+			_open_play_dialog(card as CardInstance)
+			return
+
+
+## ターン終了・戦闘ログ・メニューのボタンの状態。
+## メニューは英雄の操作を受け付ける間か、敵の進行のエラーで止まっている間だけ開ける（敵ターンの進行中・決着後・別の画面を開いている間は開かない）。
+## 戦闘ログの入口は、敵ターンの進行中・エラー後・決着後も開ける。
+func _render_buttons() -> void:
+	_end_turn_button.disabled = not _accepts_hero_input()
+	var error_idle: bool = not _enemy_error.is_empty() and _modal == null and _log_dialog == null
+	_menu_button.disabled = not (_accepts_hero_input() or error_idle) or _left
 
 
 func _open_play_dialog(card: CardInstance) -> void:
@@ -391,7 +347,7 @@ func _play_hero(request: PlayRequest) -> void:
 	if _session.try_play_hero(request):
 		_sound.play_se(AssetIds.CARD_PLAYED_SE)
 	else:
-		# 画面の作った要求が受け付けられないのは、画面と状態がずれたとき。状態は変わっていないので描き直すだけにする。
+		# 画面の作った要求が受け付けられないのは、画面と状態がずれたとき。状態は変わっていないので表示を更新するだけにする。
 		push_warning("カードを使えませんでした：%s" % str(request.playable))
 
 	_on_state_changed()
@@ -464,25 +420,6 @@ func _side_name(side: int) -> String:
 	return "英雄" if side == Side.HERO else _enemy.name
 
 
-## 戦闘ログの入口。敵ターンの進行中・エラー後・決着後も開ける。
-func _render_log_button() -> void:
-	var button := Widgets.button("戦闘ログ", false, 12)
-	Widgets.place(button, 1257, 413, 85, 33)
-	button.pressed.connect(_open_log)
-	_board.add_child(button)
-
-
-## ラン中メニューのボタン。英雄の操作を受け付ける間か、敵の進行のエラーで止まっている間だけ開ける
-## （敵ターンの進行中・決着後・別の画面を開いている間は開かない）。
-func _render_menu_button() -> void:
-	var button := Widgets.button("メニュー", false, 13)
-	Widgets.place(button, 1252, 26, 90, 34)
-	var error_idle: bool = not _enemy_error.is_empty() and _modal == null and _log_dialog == null
-	button.disabled = not (_accepts_hero_input() or error_idle) or _left
-	button.pressed.connect(_open_menu)
-	_board.add_child(button)
-
-
 func _open_menu() -> void:
 	if _modal != null or _left:
 		return
@@ -519,44 +456,32 @@ func _close_log() -> void:
 ## 決着の表示。暗幕で戦闘の画面を止め、先へ進む（勝てばマップへ、負ければランの終わりへ）かログを選べる。
 func _render_result() -> void:
 	var winner: Variant = _battle().winner
+	_result_overlay.visible = winner != null
 	if winner == null:
 		return
 
-	var result := Modal.with_width(380)
 	var won: bool = winner == Side.HERO
-	result.add_centered_label("勝利" if won else "敗北", 36, Palette.GOLD if won else Palette.ERROR)
-	result.add_centered_label("%sを倒した" % _enemy.name if won else "%sに倒された" % _enemy.name, 14, Palette.TEXT)
-	result.add_centered_label("ターン %d　乱数の種 %d" % [_session.turn, _session.seed_value], 12, Palette.MUTED)
-	var next := Widgets.button("マップへ戻る" if won else "ランを終える", true)
-	next.custom_minimum_size = Vector2(0, 40)
-	# 結果の反映と画面の切り替えは1回だけにする（二重に押されても、描き直した後に押されても2回反映しない）。
+	_result_title_label.text = "勝利" if won else "敗北"
+	_result_title_label.theme_type_variation = _RESULT_VICTORY if won else _RESULT_DEFEAT
+	_result_detail_label.text = "%sを倒した" % _enemy.name if won else "%sに倒された" % _enemy.name
+	_result_note_label.text = "ターン %d　乱数の種 %d" % [_session.turn, _session.seed_value]
+	_next_button.text = "マップへ戻る" if won else "ランを終える"
+
+
+## 結果の反映と画面の切り替えは1回だけにする（二重に押されても、更新の後に押されても2回反映しない）。
+func _on_next_pressed() -> void:
+	if _left or not _battle().is_over():
+		return
+
+	_next_button.disabled = true
 	var battle := _battle()
-	next.pressed.connect(func() -> void:
-		next.disabled = true
-		_leave(func() -> void: _finished.call(battle)))
-	result.content.add_child(next)
-	var log_button := Widgets.button("戦闘ログを見る", false, 13)
-	log_button.pressed.connect(_open_log)
-	result.content.add_child(log_button)
-	_board.add_child(result)
+	_leave(func() -> void: _finished.call(battle))
 
 
 func _render_enemy_error() -> void:
-	if _enemy_error.is_empty():
-		return
-
-	var banner := Widgets.panel(Widgets.box(Color("#3a1f22f0"), Palette.ERROR, 1, 6, 10))
-	Widgets.place(banner, 383, 404, 600, 60)
-	var line := Widgets.row(12)
-	var message := Widgets.wrapped_label("敵の進行でエラー：%s" % _enemy_error, 13, Palette.ERROR)
-	message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(message)
-	var back := Widgets.button("ランをやめる", false, 13)
-	# 実質リタイア（結果はリタイア扱い・保存は消える）なので、ラン中メニューのリタイアと同じ確認を通す。
-	back.pressed.connect(_open_retire_confirm)
-	line.add_child(back)
-	banner.add_child(line)
-	_board.add_child(banner)
+	_enemy_error_banner.visible = not _enemy_error.is_empty()
+	if not _enemy_error.is_empty():
+		_error_message_label.text = "敵の進行でエラー：%s" % _enemy_error
 
 
 ## 戦闘の画面から出る通知（決着の反映・ランをやめる）を、この画面で1回だけ行う。

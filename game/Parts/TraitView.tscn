@@ -1,0 +1,28 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Parts/trait_view.gd" id="1_trait_view"]
+
+[node name="TraitView" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 3
+script = ExtResource("1_trait_view")
+
+[node name="NameLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleTraitNameLabel"
+
+[node name="BodyLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleTraitBodyLabel"
+autowrap_mode = 3
+
+[node name="StateLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleTraitStateLabel"

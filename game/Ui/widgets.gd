@@ -59,13 +59,6 @@ static func button(text: String, primary: bool = false, font_size: int = 15) -> 
 	return result
 
 
-## モックの座標（1366×768）に置く。
-static func place(control: Control, x: float, y: float, width: float, height: float) -> Control:
-	control.position = Vector2(x, y)
-	control.size = Vector2(width, height)
-	return control
-
-
 static func row(separation: int = 5) -> HBoxContainer:
 	var result := HBoxContainer.new()
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -78,23 +71,6 @@ static func column(separation: int = 5) -> VBoxContainer:
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result.add_theme_constant_override("separation", separation)
 	return result
-
-
-## HPのバー。枠の幅は width を最小とし、親が広げたらそれに従う。
-## 塗りは枠に対する割合（アンカー）で置くので、枠が広がっても満タンなら端まで満ちる。
-static func bar(value: int, max_value: int, fill: Color, width: float) -> Control:
-	var background := ColorRect.new()
-	background.color = Palette.BAR_BG
-	background.custom_minimum_size = Vector2(width, 8)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ratio: float = clampf(float(value) / max_value, 0.0, 1.0) if max_value > 0 else 0.0
-	var fill_rect := ColorRect.new()
-	fill_rect.color = fill
-	fill_rect.anchor_right = ratio
-	fill_rect.anchor_bottom = 1.0
-	fill_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.add_child(fill_rect)
-	return background
 
 
 ## 子をすべて取り除いて解放する。

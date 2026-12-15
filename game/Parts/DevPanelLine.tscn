@@ -1,0 +1,7 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="DevPanelLine" type="Label"]
+mouse_filter = 2
+theme_type_variation = &"BattleDevLabel"
+autowrap_mode = 3

@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Parts/dev_panel.gd" id="1_dev_panel"]
+
+[node name="DevPanel" type="PanelContainer"]
+z_index = 100
+mouse_filter = 2
+theme_type_variation = &"BattleDevPanel"
+layout_mode = 0
+offset_left = 8.0
+offset_top = 96.0
+offset_right = 348.0
+offset_bottom = 96.0
+script = ExtResource("1_dev_panel")
+
+[node name="Lines" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(324.0, 0.0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1

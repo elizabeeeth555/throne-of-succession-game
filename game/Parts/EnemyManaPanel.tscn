@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Parts/enemy_mana_panel.gd" id="1_enemy_mana_p"]
+[ext_resource type="PackedScene" path="res://Parts/ManaOrbRow.tscn" id="2_ManaOrbRow"]
+
+[node name="EnemyManaPanel" type="PanelContainer"]
+mouse_filter = 2
+theme_type_variation = &"BattleEnemyManaPanel"
+script = ExtResource("1_enemy_mana_p")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattlePanelTitleLabel"
+text = "敵マナ"
+
+[node name="DrawnRow" parent="Column" instance=ExtResource("2_ManaOrbRow")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "当ターン"
+
+[node name="CarriedRow" parent="Column" instance=ExtResource("2_ManaOrbRow")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "持越"
+
+[node name="SequenceTitleLabel" type="Label" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+text = "抽選順"
+
+[node name="SequenceRow0" parent="Column" instance=ExtResource("2_ManaOrbRow")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "次"
+
+[node name="SequenceRow1" parent="Column" instance=ExtResource("2_ManaOrbRow")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "+1"
+
+[node name="SequenceRow2" parent="Column" instance=ExtResource("2_ManaOrbRow")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "+2"
+
+[node name="SequenceRow3" parent="Column" instance=ExtResource("2_ManaOrbRow")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "+3"

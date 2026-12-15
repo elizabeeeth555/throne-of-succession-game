@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=27 format=3]
+[gd_resource type="Theme" load_steps=45 format=3]
 
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonNormal.tres" id="1_ButtonNormal"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonHover.tres" id="2_ButtonHover"]
@@ -25,6 +25,24 @@
 [ext_resource type="StyleBox" path="res://Theme/Styles/HeroHpBarBackground.tres" id="25_HeroHpBarBackground"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/HeroHpBarFill.tres" id="26_HeroHpBarFill"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/ResultPanel.tres" id="27_ResultPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattlePlayablePanel.tres" id="28_BattlePlayablePanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleIndicatorPanel.tres" id="29_BattleIndicatorPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleTraitPanel.tres" id="30_BattleTraitPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleEnemyManaPanel.tres" id="31_BattleEnemyManaPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleManaTray.tres" id="32_BattleManaTray"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleBagPanel.tres" id="33_BattleBagPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleErrorBanner.tres" id="34_BattleErrorBanner"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/BattleDevPanel.tres" id="35_BattleDevPanel"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CardAttackNormal.tres" id="36_CardAttackNormal"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CardDefenseNormal.tres" id="37_CardDefenseNormal"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CardSupportNormal.tres" id="38_CardSupportNormal"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/CardHover.tres" id="39_CardHover"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/EnemyHpBarFill.tres" id="40_EnemyHpBarFill"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipSupport.tres" id="41_PendingChipSupport"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipAmplify.tres" id="42_PendingChipAmplify"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipParryWatch.tres" id="43_PendingChipParryWatch"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipParryExtraDraw.tres" id="44_PendingChipParryExtraDraw"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipUnknown.tres" id="45_PendingChipUnknown"]
 
 [sub_resource type="SystemFont" id="SystemFont_main"]
 font_names = PackedStringArray("Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans")
@@ -233,3 +251,159 @@ ResultValueLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
 ResultValueLabel/font_sizes/font_size = 15
 ResultPanel/base_type = &"PanelContainer"
 ResultPanel/styles/panel = ExtResource("27_ResultPanel")
+
+BattleKickerLabel/base_type = &"Label"
+BattleKickerLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+BattleKickerLabel/font_sizes/font_size = 10
+BattleTurnLabel/base_type = &"Label"
+BattleTurnLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleTurnLabel/font_sizes/font_size = 25
+BattleSmallMutedLabel/base_type = &"Label"
+BattleSmallMutedLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattleSmallMutedLabel/font_sizes/font_size = 11
+BattleEnemyNameLabel/base_type = &"Label"
+BattleEnemyNameLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleEnemyNameLabel/font_sizes/font_size = 21
+BattleEnemyHpLabel/base_type = &"Label"
+BattleEnemyHpLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleEnemyHpLabel/font_sizes/font_size = 15
+BattleEnemyBarrierLabel/base_type = &"Label"
+BattleEnemyBarrierLabel/colors/font_color = Color(0.6471, 0.7843, 0.9020, 1.0000)
+BattleEnemyBarrierLabel/font_sizes/font_size = 14
+BattleHeroNameLabel/base_type = &"Label"
+BattleHeroNameLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleHeroNameLabel/font_sizes/font_size = 14
+BattleHeroHpLabel/base_type = &"Label"
+BattleHeroHpLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattleHeroHpLabel/font_sizes/font_size = 12
+BattleHeroBarrierLabel/base_type = &"Label"
+BattleHeroBarrierLabel/colors/font_color = Color(0.6471, 0.7843, 0.9020, 1.0000)
+BattleHeroBarrierLabel/font_sizes/font_size = 13
+BattlePlayableNameLabel/base_type = &"Label"
+BattlePlayableNameLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattlePlayableNameLabel/font_sizes/font_size = 13
+BattlePlayableDescLabel/base_type = &"Label"
+BattlePlayableDescLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattlePlayableDescLabel/font_sizes/font_size = 10
+BattleTraitNameLabel/base_type = &"Label"
+BattleTraitNameLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+BattleTraitNameLabel/font_sizes/font_size = 13
+BattleTraitBodyLabel/base_type = &"Label"
+BattleTraitBodyLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleTraitBodyLabel/font_sizes/font_size = 11
+BattleTraitStateLabel/base_type = &"Label"
+BattleTraitStateLabel/colors/font_color = Color(0.6471, 0.7843, 0.9020, 1.0000)
+BattleTraitStateLabel/font_sizes/font_size = 11
+BattlePanelTitleLabel/base_type = &"Label"
+BattlePanelTitleLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+BattlePanelTitleLabel/font_sizes/font_size = 13
+BattleMutedLabel/base_type = &"Label"
+BattleMutedLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattleMutedLabel/font_sizes/font_size = 13
+BattleTrayEmptyLabel/base_type = &"Label"
+BattleTrayEmptyLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattleTrayEmptyLabel/font_sizes/font_size = 14
+BattleCardNameLabel/base_type = &"Label"
+BattleCardNameLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleCardNameLabel/font_sizes/font_size = 14
+BattleCardEffectLabel/base_type = &"Label"
+BattleCardEffectLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleCardEffectLabel/font_sizes/font_size = 11
+BattleErrorLabel/base_type = &"Label"
+BattleErrorLabel/colors/font_color = Color(0.8784, 0.5412, 0.4941, 1.0000)
+BattleErrorLabel/font_sizes/font_size = 13
+BattleResultVictoryLabel/base_type = &"Label"
+BattleResultVictoryLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+BattleResultVictoryLabel/font_sizes/font_size = 36
+BattleResultDefeatLabel/base_type = &"Label"
+BattleResultDefeatLabel/colors/font_color = Color(0.8784, 0.5412, 0.4941, 1.0000)
+BattleResultDefeatLabel/font_sizes/font_size = 36
+BattleResultBodyLabel/base_type = &"Label"
+BattleResultBodyLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleResultBodyLabel/font_sizes/font_size = 14
+BattleResultNoteLabel/base_type = &"Label"
+BattleResultNoteLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattleResultNoteLabel/font_sizes/font_size = 12
+BattleIndicatorHeroLabel/base_type = &"Label"
+BattleIndicatorHeroLabel/colors/font_color = Color(0.6471, 0.7843, 0.9020, 1.0000)
+BattleIndicatorHeroLabel/font_sizes/font_size = 13
+BattleIndicatorEnemyLabel/base_type = &"Label"
+BattleIndicatorEnemyLabel/colors/font_color = Color(0.7804, 0.4941, 0.4588, 1.0000)
+BattleIndicatorEnemyLabel/font_sizes/font_size = 13
+BattleIndicatorVictoryLabel/base_type = &"Label"
+BattleIndicatorVictoryLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+BattleIndicatorVictoryLabel/font_sizes/font_size = 13
+BattleIndicatorDefeatLabel/base_type = &"Label"
+BattleIndicatorDefeatLabel/colors/font_color = Color(0.8784, 0.5412, 0.4941, 1.0000)
+BattleIndicatorDefeatLabel/font_sizes/font_size = 13
+BattleDevLabel/base_type = &"Label"
+BattleDevLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+BattleDevLabel/font_sizes/font_size = 11
+BattleDevHeadLabel/base_type = &"Label"
+BattleDevHeadLabel/colors/font_color = Color(0.5569, 0.7176, 0.6745, 1.0000)
+BattleDevHeadLabel/font_sizes/font_size = 11
+BattleDevMutedLabel/base_type = &"Label"
+BattleDevMutedLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+BattleDevMutedLabel/font_sizes/font_size = 11
+BattleDevGoldLabel/base_type = &"Label"
+BattleDevGoldLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+BattleDevGoldLabel/font_sizes/font_size = 11
+PendingChipSupportLabel/base_type = &"Label"
+PendingChipSupportLabel/colors/font_color = Color(0.8275, 0.7412, 0.5255, 1.0000)
+PendingChipSupportLabel/font_sizes/font_size = 12
+PendingChipSupport/base_type = &"PanelContainer"
+PendingChipSupport/styles/panel = ExtResource("41_PendingChipSupport")
+PendingChipAmplifyLabel/base_type = &"Label"
+PendingChipAmplifyLabel/colors/font_color = Color(0.8000, 0.4706, 0.4431, 1.0000)
+PendingChipAmplifyLabel/font_sizes/font_size = 12
+PendingChipAmplify/base_type = &"PanelContainer"
+PendingChipAmplify/styles/panel = ExtResource("42_PendingChipAmplify")
+PendingChipParryWatchLabel/base_type = &"Label"
+PendingChipParryWatchLabel/colors/font_color = Color(0.6471, 0.7843, 0.9020, 1.0000)
+PendingChipParryWatchLabel/font_sizes/font_size = 12
+PendingChipParryWatch/base_type = &"PanelContainer"
+PendingChipParryWatch/styles/panel = ExtResource("43_PendingChipParryWatch")
+PendingChipParryExtraDrawLabel/base_type = &"Label"
+PendingChipParryExtraDrawLabel/colors/font_color = Color(0.8588, 0.7412, 0.4078, 1.0000)
+PendingChipParryExtraDrawLabel/font_sizes/font_size = 12
+PendingChipParryExtraDraw/base_type = &"PanelContainer"
+PendingChipParryExtraDraw/styles/panel = ExtResource("44_PendingChipParryExtraDraw")
+PendingChipUnknownLabel/base_type = &"Label"
+PendingChipUnknownLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+PendingChipUnknownLabel/font_sizes/font_size = 12
+PendingChipUnknown/base_type = &"PanelContainer"
+PendingChipUnknown/styles/panel = ExtResource("45_PendingChipUnknown")
+CardAttack/base_type = &"Button"
+CardAttack/styles/normal = ExtResource("36_CardAttackNormal")
+CardAttack/styles/disabled = ExtResource("36_CardAttackNormal")
+CardAttack/styles/hover = ExtResource("39_CardHover")
+CardAttack/styles/pressed = ExtResource("39_CardHover")
+CardDefense/base_type = &"Button"
+CardDefense/styles/normal = ExtResource("37_CardDefenseNormal")
+CardDefense/styles/disabled = ExtResource("37_CardDefenseNormal")
+CardDefense/styles/hover = ExtResource("39_CardHover")
+CardDefense/styles/pressed = ExtResource("39_CardHover")
+CardSupport/base_type = &"Button"
+CardSupport/styles/normal = ExtResource("38_CardSupportNormal")
+CardSupport/styles/disabled = ExtResource("38_CardSupportNormal")
+CardSupport/styles/hover = ExtResource("39_CardHover")
+CardSupport/styles/pressed = ExtResource("39_CardHover")
+BattlePlayablePanel/base_type = &"PanelContainer"
+BattlePlayablePanel/styles/panel = ExtResource("28_BattlePlayablePanel")
+BattleIndicatorPanel/base_type = &"PanelContainer"
+BattleIndicatorPanel/styles/panel = ExtResource("29_BattleIndicatorPanel")
+BattleTraitPanel/base_type = &"PanelContainer"
+BattleTraitPanel/styles/panel = ExtResource("30_BattleTraitPanel")
+BattleEnemyManaPanel/base_type = &"PanelContainer"
+BattleEnemyManaPanel/styles/panel = ExtResource("31_BattleEnemyManaPanel")
+BattleManaTray/base_type = &"PanelContainer"
+BattleManaTray/styles/panel = ExtResource("32_BattleManaTray")
+BattleBagPanel/base_type = &"PanelContainer"
+BattleBagPanel/styles/panel = ExtResource("33_BattleBagPanel")
+BattleErrorBanner/base_type = &"PanelContainer"
+BattleErrorBanner/styles/panel = ExtResource("34_BattleErrorBanner")
+BattleDevPanel/base_type = &"PanelContainer"
+BattleDevPanel/styles/panel = ExtResource("35_BattleDevPanel")
+EnemyHpProgressBar/base_type = &"ProgressBar"
+EnemyHpProgressBar/styles/background = ExtResource("25_HeroHpBarBackground")
+EnemyHpProgressBar/styles/fill = ExtResource("40_EnemyHpBarFill")

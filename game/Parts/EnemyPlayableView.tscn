@@ -1,0 +1,42 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Parts/enemy_playable_view.gd" id="1_enemy_playab"]
+
+[node name="EnemyPlayableView" type="PanelContainer"]
+custom_minimum_size = Vector2(164.0, 56.0)
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"BattlePlayablePanel"
+script = ExtResource("1_enemy_playab")
+
+[node name="Line" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="TextColumn" type="VBoxContainer" parent="Line"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="NameLabel" type="Label" parent="Line/TextColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattlePlayableNameLabel"
+
+[node name="DescriptionLabel" type="Label" parent="Line/TextColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattlePlayableDescLabel"
+autowrap_mode = 3
+
+[node name="CostOrbs" type="HBoxContainer" parent="Line"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 6

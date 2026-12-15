@@ -1,0 +1,525 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Screens/battle_screen.gd" id="1_battle_scree"]
+[ext_resource type="Script" path="res://Media/sound_player.gd" id="2_sound_player"]
+[ext_resource type="PackedScene" path="res://Parts/PendingEffectChips.tscn" id="3_PendingEffec"]
+[ext_resource type="PackedScene" path="res://Parts/ArtFrame.tscn" id="4_ArtFrame"]
+[ext_resource type="PackedScene" path="res://Parts/EnemyManaPanel.tscn" id="5_EnemyManaPan"]
+[ext_resource type="PackedScene" path="res://Parts/DevPanel.tscn" id="6_DevPanel"]
+
+[node name="BattleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_battle_scree")
+
+[node name="SoundPlayer" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sound_player")
+
+[node name="EnemyTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.7
+
+[node name="Header" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 284.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="KickerLabel" type="Label" parent="Header"]
+layout_mode = 2
+theme_type_variation = &"BattleKickerLabel"
+text = "THRONE OF SUCCESSION"
+mouse_filter = 2
+
+[node name="TurnLabel" type="Label" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleTurnLabel"
+text = "ターン 1"
+mouse_filter = 2
+
+[node name="SeedLabel" type="Label" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+mouse_filter = 2
+
+[node name="TurnIndicator" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 1221.0
+offset_top = 496.0
+offset_right = 1342.0
+offset_bottom = 526.0
+mouse_filter = 2
+theme_type_variation = &"BattleIndicatorPanel"
+
+[node name="TurnIndicatorLabel" type="Label" parent="TurnIndicator"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleIndicatorHeroLabel"
+text = "あなたの手番"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="EnemyInfo" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 323.0
+offset_top = 18.0
+offset_right = 1043.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="EnemyTitleRow" type="HBoxContainer" parent="EnemyInfo"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="EnemyNameLabel" type="Label" parent="EnemyInfo/EnemyTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BattleEnemyNameLabel"
+mouse_filter = 2
+
+[node name="EnemyHpLabel" type="Label" parent="EnemyInfo/EnemyTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleEnemyHpLabel"
+mouse_filter = 2
+
+[node name="EnemyHpBar" type="ProgressBar" parent="EnemyInfo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(720.0, 8.0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"EnemyHpProgressBar"
+show_percentage = false
+
+[node name="EnemyEffectRow" type="HBoxContainer" parent="EnemyInfo"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="EnemyEffectChips" parent="EnemyInfo/EnemyEffectRow" instance=ExtResource("3_PendingEffec")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EnemyBarrierLabel" type="Label" parent="EnemyInfo/EnemyEffectRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleEnemyBarrierLabel"
+horizontal_alignment = 2
+mouse_filter = 2
+
+[node name="EnemyPlayables" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 104.0
+offset_right = 1366.0
+offset_bottom = 160.0
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="TraitPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 323.0
+offset_top = 172.0
+offset_right = 553.0
+offset_bottom = 268.0
+mouse_filter = 2
+theme_type_variation = &"BattleTraitPanel"
+
+[node name="TraitList" type="VBoxContainer" parent="TraitPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="EnemyPortrait" parent="." instance=ExtResource("4_ArtFrame")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 566.0
+offset_top = 168.0
+offset_right = 800.0
+offset_bottom = 464.0
+
+[node name="EnemyMana" parent="." instance=ExtResource("5_EnemyManaPan")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1124.0
+offset_top = 104.0
+offset_right = 1342.0
+offset_bottom = 322.0
+
+[node name="ManaTrayCenter" type="CenterContainer" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 472.0
+offset_right = 1366.0
+offset_bottom = 534.0
+mouse_filter = 2
+
+[node name="ManaTray" type="PanelContainer" parent="ManaTrayCenter"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleManaTray"
+
+[node name="TrayLine" type="HBoxContainer" parent="ManaTrayCenter/ManaTray"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="AvailableColumn" type="VBoxContainer" parent="ManaTrayCenter/ManaTray/TrayLine"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="AvailableTitleLabel" type="Label" parent="ManaTrayCenter/ManaTray/TrayLine/AvailableColumn"]
+layout_mode = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+text = "使えるマナ"
+mouse_filter = 2
+
+[node name="AvailableOrbs" type="HBoxContainer" parent="ManaTrayCenter/ManaTray/TrayLine/AvailableColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="AvailableEmptyLabel" type="Label" parent="ManaTrayCenter/ManaTray/TrayLine/AvailableColumn/AvailableOrbs"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleTrayEmptyLabel"
+text = "—"
+mouse_filter = 2
+
+[node name="TraySeparator" type="VSeparator" parent="ManaTrayCenter/ManaTray/TrayLine"]
+layout_mode = 2
+
+[node name="PoolColumn" type="VBoxContainer" parent="ManaTrayCenter/ManaTray/TrayLine"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="PoolTitleLabel" type="Label" parent="ManaTrayCenter/ManaTray/TrayLine/PoolColumn"]
+layout_mode = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+text = "プール"
+mouse_filter = 2
+
+[node name="PoolOrbs" type="HBoxContainer" parent="ManaTrayCenter/ManaTray/TrayLine/PoolColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="BagPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 472.0
+offset_right = 224.0
+offset_bottom = 596.0
+mouse_filter = 2
+theme_type_variation = &"BattleBagPanel"
+
+[node name="BagColumn" type="VBoxContainer" parent="BagPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="BagHeader" type="HBoxContainer" parent="BagPanel/BagColumn"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BagTitleLabel" type="Label" parent="BagPanel/BagColumn/BagHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BattleSmallMutedLabel"
+text = "袋"
+mouse_filter = 2
+
+[node name="BagTotalLabel" type="Label" parent="BagPanel/BagColumn/BagHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleMutedLabel"
+mouse_filter = 2
+
+[node name="RedBagRow" type="HBoxContainer" parent="BagPanel/BagColumn"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RedBagOrbs" type="HBoxContainer" parent="BagPanel/BagColumn/RedBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="RedBagCountLabel" type="Label" parent="BagPanel/BagColumn/RedBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleMutedLabel"
+mouse_filter = 2
+
+[node name="BlueBagRow" type="HBoxContainer" parent="BagPanel/BagColumn"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BlueBagOrbs" type="HBoxContainer" parent="BagPanel/BagColumn/BlueBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="BlueBagCountLabel" type="Label" parent="BagPanel/BagColumn/BlueBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleMutedLabel"
+mouse_filter = 2
+
+[node name="YellowBagRow" type="HBoxContainer" parent="BagPanel/BagColumn"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="YellowBagOrbs" type="HBoxContainer" parent="BagPanel/BagColumn/YellowBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="YellowBagCountLabel" type="Label" parent="BagPanel/BagColumn/YellowBagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleMutedLabel"
+mouse_filter = 2
+
+[node name="HeroPanel" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 636.0
+offset_right = 284.0
+offset_bottom = 706.0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="HeroAvatar" parent="HeroPanel" instance=ExtResource("4_ArtFrame")]
+custom_minimum_size = Vector2(42.0, 42.0)
+layout_mode = 2
+size_flags_vertical = 0
+placeholder_text = "肖像"
+
+[node name="HeroInfo" type="VBoxContainer" parent="HeroPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="HeroTitleRow" type="HBoxContainer" parent="HeroPanel/HeroInfo"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HeroNameLabel" type="Label" parent="HeroPanel/HeroInfo/HeroTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BattleHeroNameLabel"
+mouse_filter = 2
+
+[node name="HeroHpLabel" type="Label" parent="HeroPanel/HeroInfo/HeroTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleHeroHpLabel"
+mouse_filter = 2
+
+[node name="HeroHpBar" type="ProgressBar" parent="HeroPanel/HeroInfo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200.0, 8.0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeroHpProgressBar"
+show_percentage = false
+
+[node name="HeroEffectRow" type="HBoxContainer" parent="HeroPanel/HeroInfo"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HeroEffectChips" parent="HeroPanel/HeroInfo/HeroEffectRow" instance=ExtResource("3_PendingEffec")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HeroBarrierLabel" type="Label" parent="HeroPanel/HeroInfo/HeroEffectRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleHeroBarrierLabel"
+mouse_filter = 2
+
+[node name="HandContainer" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 362.0
+offset_top = 542.0
+offset_right = 1024.0
+offset_bottom = 731.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="EndTurnButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1142.0
+offset_top = 683.0
+offset_right = 1342.0
+offset_bottom = 732.0
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "ターン終了 →"
+theme_override_font_sizes/font_size = 16
+
+[node name="LogButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1257.0
+offset_top = 413.0
+offset_right = 1342.0
+offset_bottom = 446.0
+focus_mode = 0
+text = "戦闘ログ"
+theme_override_font_sizes/font_size = 12
+
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1252.0
+offset_top = 26.0
+offset_right = 1342.0
+offset_bottom = 60.0
+focus_mode = 0
+text = "メニュー"
+theme_override_font_sizes/font_size = 13
+
+[node name="EnemyErrorBanner" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 383.0
+offset_top = 404.0
+offset_right = 983.0
+offset_bottom = 464.0
+mouse_filter = 2
+theme_type_variation = &"BattleErrorBanner"
+
+[node name="ErrorRow" type="HBoxContainer" parent="EnemyErrorBanner"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="ErrorMessageLabel" type="Label" parent="EnemyErrorBanner/ErrorRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BattleErrorLabel"
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="AbandonButton" type="Button" parent="EnemyErrorBanner/ErrorRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "ランをやめる"
+theme_override_font_sizes/font_size = 13
+
+[node name="ResultOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Scrim" type="Panel" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScrimPanel"
+
+[node name="Center" type="CenterContainer" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Frame" type="PanelContainer" parent="ResultOverlay/Center"]
+custom_minimum_size = Vector2(380.0, 0.0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Content" type="VBoxContainer" parent="ResultOverlay/Center/Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="ResultTitleLabel" type="Label" parent="ResultOverlay/Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleResultVictoryLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="ResultDetailLabel" type="Label" parent="ResultOverlay/Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleResultBodyLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="ResultNoteLabel" type="Label" parent="ResultOverlay/Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BattleResultNoteLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="NextButton" type="Button" parent="ResultOverlay/Center/Frame/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0.0, 40.0)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+
+[node name="ResultLogButton" type="Button" parent="ResultOverlay/Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "戦闘ログを見る"
+theme_override_font_sizes/font_size = 13
+
+[node name="DevPanel" parent="." instance=ExtResource("6_DevPanel")]
+unique_name_in_owner = true
