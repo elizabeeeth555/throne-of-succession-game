@@ -113,6 +113,9 @@ func _show_run() -> void:
 			if _run.is_merchant():
 				_show_merchant()
 				return
+			if _run.is_spring():
+				_show_spring()
+				return
 
 	_show(MapScreen.create(
 		_run,
@@ -245,6 +248,20 @@ func _show_merchant() -> void:
 		func(card_id: int) -> String: return _merchant_op(_run.merchant_upgrade.bind(card_id, RewardCatalog.pool())),
 		func() -> String: return _merchant_op(_run.merchant_reroll.bind(RewardCatalog.pool())),
 		func() -> String: return _merchant_op(_run.merchant_refill.bind(RewardCatalog.pool())),
+		_defer.bind(_pass_event),
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+## 治癒の泉の画面を出す（M4-SHOP-002）。入場時の無料回復はここで一度だけ行い（入場済みなら繰り返さない）、有料回復は泉に残って画面が自分で表示を更新する。
+## 退場の確認が済んだら、戦闘以外のマスと同じくマップへ戻る（泉の中は保存しない。有料回復の回数・HP・所持金はマップへ戻った時点の保存で残る）。
+func _show_spring() -> void:
+	_report(_run.begin_spring())
+	_show(SpringScreen.create(
+		_run,
+		func() -> String:
+			_count_play_time()
+			return _run.spring_heal(),
 		_defer.bind(_pass_event),
 		_defer.bind(_suspend),
 		_defer.bind(_retire)))

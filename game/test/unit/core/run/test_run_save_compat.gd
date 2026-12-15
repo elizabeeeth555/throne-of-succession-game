@@ -1,7 +1,7 @@
 extends GutTest
 ## 保存例（game/test/fixtures/run_save/）を、同じ状態として読め、同じ内容で書き戻せること。
-## 保存形式は版4（#97：行商人のリロール状態 shopFreeRerollUsed・shopPaidRerolls を追加。版3は #89 の恒久袋のマナの強化 enhancement、版2は #58 の nextCardId）。版1〜版3の保存データは続きから再開できない（VERSION_MISMATCH）ことも確かめる。
-## 保存例は、もとはC#版の RunSave.Write で次の状態から作り（敵・カードのIDはゲームの中身のもの）、版2への変更で nextCardId（6）を、版3への変更で恒久袋の各マナに enhancement（"None"）を、版4への変更でリロール状態（map_phase_guard だけ無料使用済み・有料2回、ほかは未使用・0回）を加えた：
+## 保存形式は版5（#98：有料回復の回数 springPaidHeals を追加。版4は #97：行商人のリロール状態 shopFreeRerollUsed・shopPaidRerolls を追加。版3は #89 の恒久袋のマナの強化 enhancement、版2は #58 の nextCardId）。版1〜版4の保存データは続きから再開できない（VERSION_MISMATCH）ことも確かめる。
+## 保存例は、もとはC#版の RunSave.Write で次の状態から作り（敵・カードのIDはゲームの中身のもの）、版2への変更で nextCardId（6）を、版3への変更で恒久袋の各マナに enhancement（"None"）を、版4への変更でリロール状態（map_phase_guard だけ無料使用済み・有料2回、ほかは未使用・0回）を、版5への変更で泉の有料回復回数（map_phase_guard だけ3回、ほかは0回）を加えた：
 ##   initial_technique … 技・種7・ラン開始直後・プレイ時間83.5秒
 ##   battle_phase      … 力・種11・4マス目の戦闘の開始前（01勝利後にHPを6失った）
 ##   map_phase_guard   … 護・種3・6マス進んだマップ復帰時
@@ -131,7 +131,7 @@ func test_the_save_has_the_format_name_and_version() -> void:
 	var tree: Dictionary = StrictJson.parse(_fixture("initial_technique"))["value"]
 
 	assert_eq(tree["format"], "throne-of-succession.run")
-	assert_eq(tree["version"], 4)
+	assert_eq(tree["version"], 5)
 	assert_eq(RunSave.FORMAT, tree["format"])
 	assert_eq(RunSave.VERSION, tree["version"])
 
@@ -166,6 +166,19 @@ func test_a_version_3_save_is_a_version_mismatch_and_is_not_resumed() -> void:
 
 	assert_eq(result.status, RunSaveStatus.VERSION_MISMATCH)
 	assert_null(result.run)
+
+
+func test_a_version_4_save_is_a_version_mismatch_and_is_not_resumed() -> void:
+	var result: RunSaveLoad = RunSave.read(_fixture("version4_initial_technique"), R.save_content())
+
+	assert_eq(result.status, RunSaveStatus.VERSION_MISMATCH)
+	assert_null(result.run)
+
+
+func test_the_fixture_with_the_spring_paid_heals_is_read_with_them() -> void:
+	assert_eq(_load("map_phase_guard").spring_paid_heals, 3)
+	assert_eq(_load("map_phase_guard").next_spring_price(), 65)
+	assert_eq(_load("initial_technique").spring_paid_heals, 0)
 
 
 func test_the_fixture_with_the_shop_reroll_state_is_read_with_it() -> void:

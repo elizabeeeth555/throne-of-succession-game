@@ -1,6 +1,6 @@
 {
   "format": "throne-of-succession.run",
-  "version": 4,
+  "version": 5,
   "hero": {
     "style": "Power",
     "name": "\u30C6\u30B9\u30C8\u306E\u82F1\u96C4",
@@ -249,5 +249,6 @@
     426654647647444328
   ],
   "shopFreeRerollUsed": false,
-  "shopPaidRerolls": 0
+  "shopPaidRerolls": 0,
+  "springPaidHeals": 0
 }
