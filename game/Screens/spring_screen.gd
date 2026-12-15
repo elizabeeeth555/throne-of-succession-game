@@ -49,12 +49,16 @@ func _ready() -> void:
 	_heal_button.pressed.connect(_heal)
 	_leave_button.pressed.connect(_open_leave)
 	_menu_button.pressed.connect(_open_menu)
+	if _run.is_kings_gate():
+		_leave_button.text = "王門へ戻る"
 	_free_heal_label.text = _free_heal_text()
 	_hint_label.text = _HINT % SpringRules.PAID_HEAL
 	_refresh()
 
 
 func _free_heal_text() -> String:
+	if _run.spring_revisited:
+		return "王門での無料回復は使用済みです"
 	var healed: int = _run.spring_free_healed
 	if healed <= 0:
 		return "HPが満タンのため、無料回復はありませんでした"
@@ -91,6 +95,10 @@ func _heal() -> void:
 
 func _open_leave() -> void:
 	if _acted or _blocked():
+		return
+	# 王門の支度場（M4-SHOP-003）では、王門へ戻るのに退場の確認を出さない。
+	if _run.is_kings_gate():
+		_leave()
 		return
 	_leave_dialog = LeaveSpringDialog.create()
 	_leave_dialog.confirmed.connect(_leave)

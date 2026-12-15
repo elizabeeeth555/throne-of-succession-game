@@ -74,6 +74,10 @@ var shop_free_reroll_used: bool = false
 var shop_paid_rerolls: int = 0
 ## 治癒の泉（M4-SHOP-002）の入場時の無料回復で実際に回復した量。泉に入って begin_spring を呼ぶまでは -1（まだ入っていない）。保存しない。
 var spring_free_healed: int = -1
+## 王門の支度場（M4-SHOP-003）で、泉に2回目以降に入ったか（無料回復は王門で最初の利用時だけなので、2回目以降は無料回復がない）。保存しない。
+var spring_revisited: bool = false
+## 王門の支度場で今いる施設（GateFacility）。王門の広間（施設を選ぶ画面）にいるときは NONE。王門でなければ NONE。保存しない（王門の中は保存地点ではない）。
+var gate_facility: int = GateFacility.NONE
 ## 治癒の泉の有料回復を行った回数（n。次の有料回復は n＋1 回目）。ラン全体で持ち（施設間で共有）、保存する。
 var spring_paid_heals: int = 0
 ## ランの終わり方（RunOutcome）。終わっていなければ null。
@@ -292,6 +296,8 @@ func move_to(next: MapNodeId, encounters: EncounterTable) -> String:
 	inscription_offer = null
 	shop_offer = null
 	spring_free_healed = -1
+	spring_revisited = false
+	gate_facility = GateFacility.NONE
 	current_encounter = Encounter.new(node.id, enemy, encounter_seed)
 	if node.kind == MapNodeKind.NORMAL_BATTLE:
 		last_normal_enemy = enemy
@@ -389,6 +395,8 @@ func finish_event() -> String:
 	inscription_offer = null
 	shop_offer = null
 	spring_free_healed = -1
+	spring_revisited = false
+	gate_facility = GateFacility.NONE
 	phase = RunPhase.MAP
 	return ""
 
@@ -530,8 +538,12 @@ func choose_inscription_effect(effect: String) -> String:
 
 
 ## 今が行商人（M4-SHOP-001）か：行商人のマスに入っている段階。
+## 王門の支度場（M4-SHOP-003）の行商人の中も含む。
 func is_merchant() -> bool:
-	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.MERCHANT
+	if phase != RunPhase.EVENT:
+		return false
+	var kind: int = map.node_at(current).kind
+	return kind == MapNodeKind.MERCHANT or (kind == MapNodeKind.KINGS_GATE and gate_facility == GateFacility.MERCHANT)
 
 
 ## 行商人の商品3枠を確定する（M4-REWARD-001の抽選。行商人は保証なし）。すでに商品があれば何もしない（引き直さない）。
@@ -660,8 +672,12 @@ func merchant_refill(pool: RewardPool) -> String:
 
 
 ## 今が治癒の泉（M4-SHOP-002）か：治癒の泉のマスに入っている段階。
+## 王門の支度場（M4-SHOP-003）の泉の中も含む。
 func is_spring() -> bool:
-	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.HEALING_SPRING
+	if phase != RunPhase.EVENT:
+		return false
+	var kind: int = map.node_at(current).kind
+	return kind == MapNodeKind.HEALING_SPRING or (kind == MapNodeKind.KINGS_GATE and gate_facility == GateFacility.SPRING)
 
 
 ## 治癒の泉への入場：無料回復（HP+6、最大40まで）を一度だけ自動で行う。すでに入場済みなら何もしない（二重に回復しない）。
@@ -670,11 +686,56 @@ func begin_spring() -> String:
 	if not is_spring():
 		return "治癒の泉ではありません。"
 	if spring_free_healed >= 0:
+		# 王門で泉に入り直した場合：無料回復は最初の利用時だけなので、繰り返さない。
+		spring_revisited = true
 		return ""
 	var before: int = hp
 	hp = mini(MAX_HP, hp + SpringRules.FREE_HEAL)
 	spring_free_healed = hp - before
 	return ""
+
+
+## 今が王門の支度場（M4-SHOP-003）か：王門のマスに入っている段階（施設の中も含む）。
+func is_kings_gate() -> bool:
+	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.KINGS_GATE
+
+
+## 今が王門の広間（行商人・泉・編成・王座の間へ進むを選ぶ画面）か：王門の中で、どの施設にも入っていない。
+func is_gate_hall() -> bool:
+	return is_kings_gate() and gate_facility == GateFacility.NONE
+
+
+## 王門の広間から施設（行商人か泉）へ入る。商品・購入済み枠・泉の無料回復の記録は王門にいる間保持され、入り直しても引き直さない・繰り返さない。
+## 広間でない、施設でない指定は、何も変えずに理由を返す。成功なら空文字。
+func enter_gate_facility(facility: int) -> String:
+	if not is_gate_hall():
+		return "王門の広間ではありません。"
+	if facility != GateFacility.MERCHANT and facility != GateFacility.SPRING:
+		return "施設ではありません：%d" % facility
+	gate_facility = facility
+	return ""
+
+
+## 王門の施設から広間へ戻る（退出の確認はない）。施設の中でなければ、何も変えずに理由を返す。成功なら空文字。
+func leave_gate_facility() -> String:
+	if not is_kings_gate() or gate_facility == GateFacility.NONE:
+		return "王門の施設の中ではありません。"
+	gate_facility = GateFacility.NONE
+	return ""
+
+
+## 王門の広間から王座の間へ進み、王戦のマスへ入る（確認は呼び出し側）。以後支度場へは戻れない（マップには戻らず、王戦の開始待ちになる）。
+## 広間でない、または王戦のマスへ進めなければ、何も変えずに理由を返す。成功なら空文字。
+func advance_to_throne(encounters: EncounterTable) -> String:
+	if not is_gate_hall():
+		return "王門の広間ではありません。"
+	var king: MapNodeId = MapNodeId.new(RunMap.KING_ROW, 0)
+	if not map.next_of(current).any(func(n: MapNode) -> bool: return n.id.equals(king)):
+		return "王戦のマスへ進めません。"
+	var finished: String = finish_event()
+	if finished != "":
+		return finished
+	return move_to(king, encounters)
 
 
 ## 次の有料回復の価格（ラン全体の有料回数から決まる）。
@@ -766,11 +827,10 @@ func skip_reward() -> String:
 
 ## 編成を変える（M4-DECK-001）：個体IDの2枚のカードの位置を入れ替える。同じ領域（デッキ同士・控え同士）なら並べ替え、デッキと控えなら領域をまたぐ交換になる。
 ## デッキは5枚・控えの枚数・所持カードの組は変わらない（同名の所持上限も変わらない）。強化は個体に付いているので、カードと一緒に動く。
-## デッキの順が戦闘の表示順になる（create_hero_setup）。マップを選ぶ段階（王門の支度場を含む）以外、同じカードを2回指定、所持していないカードは、何も変えずに理由を返す。成功なら空文字。
+## デッキの順が戦闘の表示順になる（create_hero_setup）。マップを選ぶ段階か王門の広間以外、同じカードを2回指定、所持していないカードは、何も変えずに理由を返す。成功なら空文字。
 func swap_cards(first_id: int, second_id: int) -> String:
-	var phase_error: String = _require_phase(RunPhase.MAP)
-	if phase_error != "":
-		return phase_error
+	if phase != RunPhase.MAP and not is_gate_hall():
+		return "編成できる段階ではありません：%s" % RunPhase.to_name(phase)
 	if first_id == second_id:
 		return "同じカードは入れ替えられません：%d" % first_id
 	var first: Array = _find_card(first_id)

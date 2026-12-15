@@ -116,6 +116,9 @@ func _show_run() -> void:
 			if _run.is_spring():
 				_show_spring()
 				return
+			if _run.is_gate_hall():
+				_show_kings_gate()
+				return
 
 	_show(MapScreen.create(
 		_run,
@@ -248,7 +251,7 @@ func _show_merchant() -> void:
 		func(card_id: int) -> String: return _merchant_op(_run.merchant_upgrade.bind(card_id, RewardCatalog.pool())),
 		func() -> String: return _merchant_op(_run.merchant_reroll.bind(RewardCatalog.pool())),
 		func() -> String: return _merchant_op(_run.merchant_refill.bind(RewardCatalog.pool())),
-		_defer.bind(_pass_event),
+		_defer.bind(_leave_facility),
 		_defer.bind(_suspend),
 		_defer.bind(_retire)))
 
@@ -262,9 +265,43 @@ func _show_spring() -> void:
 		func() -> String:
 			_count_play_time()
 			return _run.spring_heal(),
-		_defer.bind(_pass_event),
+		_defer.bind(_leave_facility),
 		_defer.bind(_suspend),
 		_defer.bind(_retire)))
+
+
+## 王門の支度場の広間を出す（M4-SHOP-003）。行商人・泉は既存の画面へ移り（各画面から広間へ戻るのに確認はない）、編成は広間の編成モーダルで行う。
+## 「王座の間へ進む」の確認が済んだら王戦の開始待ちへ入る（以後支度場へは戻れない）。王門の中は保存しない（保存は王戦に入った時点から）。
+func _show_kings_gate() -> void:
+	_show(KingsGateScreen.create(
+		_run,
+		func(facility: int) -> void: _defer(_enter_facility.bind(facility)),
+		_defer.bind(_advance_to_throne),
+		_swap_cards,
+		_defer.bind(_suspend),
+		_defer.bind(_retire)))
+
+
+func _enter_facility(facility: int) -> void:
+	_count_play_time()
+	_report(_run.enter_gate_facility(facility))
+	_show_run()
+
+
+## 行商人・泉から出る。王門の中なら確認なしで王門の広間へ、それ以外はマップへ戻る（戦闘以外のマスと同じ）。
+func _leave_facility() -> void:
+	if _run.is_kings_gate():
+		_count_play_time()
+		_report(_run.leave_gate_facility())
+		_show_run()
+		return
+	_pass_event()
+
+
+func _advance_to_throne() -> void:
+	_count_play_time()
+	_report(_run.advance_to_throne(EnemyRoster.encounters))
+	_show_run()
 
 
 ## 行商人の店内の操作をランへ伝える（画面は出し直さない）。失敗の理由（成功なら空文字）を返す。
