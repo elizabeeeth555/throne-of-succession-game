@@ -1,0 +1,84 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Parts/reward_card_button.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://Parts/ArtFrame.tscn" id="2_ArtFrame"]
+
+[node name="RewardCardButton" type="Button"]
+custom_minimum_size = Vector2(190, 280)
+focus_mode = 0
+theme_type_variation = &"CandidateCard"
+script = ExtResource("1_card")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="NameLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleCardNameLabel"
+clip_text = true
+
+[node name="InfoRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="CostOrbs" type="HBoxContainer" parent="Content/InfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="KindLabel" type="Label" parent="Content/InfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+
+[node name="StyleLabel" type="Label" parent="Content/InfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+
+[node name="TickBadge" type="PanelContainer" parent="Content/InfoRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_horizontal = 10
+mouse_filter = 2
+theme_type_variation = &"TickBadgePanel"
+
+[node name="TickLabel" type="Label" parent="Content/InfoRow/TickBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TickLabel"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ArtFrame" parent="Content" instance=ExtResource("2_ArtFrame")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "カード絵"
+
+[node name="EffectLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleCardEffectLabel"
+autowrap_mode = 3

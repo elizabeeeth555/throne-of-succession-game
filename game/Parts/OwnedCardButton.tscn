@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://Parts/RewardCardButton.tscn" id="1_base"]
+
+[node name="OwnedCardButton" instance=ExtResource("1_base")]
+custom_minimum_size = Vector2(148, 210)
+
+[node name="EffectLabel" parent="Content" index="3"]
+custom_minimum_size = Vector2(0, 46)

@@ -5,27 +5,29 @@ extends RefCounted
 ##
 ## 形式はUTF-8のJSONで、先頭に形式名と版を持つ。保存するのはランの状態（RunState）の値すべてで、マップ・入ったマスで確定した敵と種・乱数の状態を
 ## そのまま持つので、戻したランは敵・イベント・抽選を引き直さない。キーは camelCase、列挙は名前の文字列で書く。
-## 符号なし64ビットの値（戦闘の種・乱数の状態）は、符号なしの10進の整数で書く（C#版の保存データとそのまま読み書きできる）。
+## 符号なし64ビットの値（戦闘の種・乱数の状態）は、符号なしの10進の整数で書く。
 ##
 ## 版違い・破損の扱い：形式名が違う・JSONとして読めない・必須項目が欠ける・知らない項目がある・値の型や範囲が違う・ゲームの中身にないIDがある・
 ## 保存地点として成り立たない値の組（道順がつながらない、段階とマスが合わないなど）は CORRUPT、
 ## 版が今の版と違えば VERSION_MISMATCH として返し、どちらも続きからは再開させない。
 ## 古い版からの移行は行わない。
+##
+## 版2（カード獲得・報酬 #58）：次に獲得するカードの個体ID（nextCardId）を加えた。獲得で増えるデッキ・控えのカードと所持金は、これまでの項目で保存される。
 
 ## 形式名。この形式のファイルかを見分ける。
 const FORMAT: String = "throne-of-succession.run"
 ## 形式の版。保存する値の構成・意味を変えたら上げる。
-const VERSION: int = 1
+const VERSION: int = 2
 
 
 ## 今の段階で保存データをどうするか（RunSaveAction）。保存地点はラン開始直後・戦闘開始前・マップ復帰時で、
-## どれもマップを選ぶ段階か戦闘の開始待ちの段階にあたる。イベント中は保存しない（中断したら、そのマスに入る前の保存地点から再開する）。
+## どれもマップを選ぶ段階か戦闘の開始待ちの段階にあたる。イベント中・報酬選択中は保存しない（中断したら、そのマスに入る前の保存地点から再開する）。
 ## ランが終わったら削除する。
 static func action_for(run: RunState) -> int:
 	match run.phase:
 		RunPhase.MAP, RunPhase.BATTLE:
 			return RunSaveAction.WRITE
-		RunPhase.EVENT:
+		RunPhase.EVENT, RunPhase.REWARD:
 			return RunSaveAction.KEEP
 	return RunSaveAction.DELETE
 
@@ -54,6 +56,7 @@ static func write(run: RunState) -> String:
 		"gold": run.gold,
 		"deck": run.deck.map(_card_data),
 		"reserve": run.reserve.map(_card_data),
+		"nextCardId": run.next_card_id,
 		"bag": run.bag.map(func(m: PermanentMana) -> Dictionary: return {"id": m.id, "color": ManaColor.to_name(m.color)}),
 		"inscription": {
 			"condition": run.inscription.condition,
@@ -101,7 +104,7 @@ static func read(text: String, content: RunSaveContent) -> RunSaveLoad:
 
 
 static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> RunState:
-	var top: Dictionary = d.object(root, "", ["format", "version", "hero", "hp", "gold", "deck", "reserve", "bag", "inscription", "map",
+	var top: Dictionary = d.object(root, "", ["format", "version", "hero", "hp", "gold", "deck", "reserve", "nextCardId", "bag", "inscription", "map",
 		"route", "encounter", "lastNormalEnemy", "defeated", "playTimeTicks", "phase", "random"])
 	if d.error != "":
 		return null
@@ -114,6 +117,7 @@ static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> R
 	var gold: int = d.int32(top["gold"], "gold")
 	var deck: Array[RunCard] = _cards(d, top["deck"], "deck")
 	var reserve: Array[RunCard] = _cards(d, top["reserve"], "reserve")
+	var next_card_id: int = d.int32(top["nextCardId"], "nextCardId")
 
 	var bag: Array[PermanentMana] = []
 	for item in d.array(top["bag"], "bag"):
@@ -196,12 +200,12 @@ static func _to_run(root: Dictionary, content: RunSaveContent, d: _Decoder) -> R
 		return null
 	var map: RunMap = RunMap.restore(nodes, content.encounters)
 	var restored_hero: Hero = Hero.create(hero_style, hero_name, appearance)
-	var restore_error: String = RunState.validate_restore(restored_hero, hp, gold, deck, reserve, bag, inscription, map, route, encounter,
+	var restore_error: String = RunState.validate_restore(restored_hero, hp, gold, deck, reserve, next_card_id, bag, inscription, map, route, encounter,
 		last_normal_enemy, defeated, play_time_ticks, phase, random_state, content.encounters)
 	if restore_error != "":
 		d.fail(restore_error)
 		return null
-	return RunState.restore(restored_hero, hp, gold, deck, reserve, bag, inscription, map, route, encounter, last_normal_enemy, defeated,
+	return RunState.restore(restored_hero, hp, gold, deck, reserve, next_card_id, bag, inscription, map, route, encounter, last_normal_enemy, defeated,
 		play_time_ticks, phase, random_state, content.encounters)
 
 

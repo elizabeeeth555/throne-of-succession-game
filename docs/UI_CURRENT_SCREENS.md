@@ -1,6 +1,6 @@
 # UI_CURRENT_SCREENS — 現行画面の記録と移行状況（全画面シーン方式への移行）
 
-> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（GDScript移行完了、英雄選択のシーン化、マップ・リザルトのシーン化、戦闘画面のシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)・[#64](https://github.com/elizabeeeth555/throne-of-succession-game/issues/64)・[#65](https://github.com/elizabeeeth555/throne-of-succession-game/issues/65)）。**全画面（タイトル・英雄選択・マップ・戦闘・リザルト）のシーン化が完了した**（#65）。画面は**GDScriptで書き、画面はすべてシーン、シーンではないのは戦闘中に重ねるモーダル4つ（ラン中メニュー・カード使用・マナ保存・戦闘ログ。`Modal`派生のコード構築）だけ**（`game/Screens/*.gd`・`game/Dialogs/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
+> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（勝利報酬・カード獲得イベントの新規画面は[Issue #58](https://github.com/elizabeeeth555/throne-of-succession-game/issues/58)、GDScript移行完了、英雄選択のシーン化、マップ・リザルトのシーン化、戦闘画面のシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)・[#64](https://github.com/elizabeeeth555/throne-of-succession-game/issues/64)・[#65](https://github.com/elizabeeeth555/throne-of-succession-game/issues/65)）。**全画面（タイトル・英雄選択・マップ・戦闘・リザルト）のシーン化が完了した**（#65）。画面は**GDScriptで書き、画面はすべてシーン、シーンではないのは戦闘中に重ねるモーダル4つ（ラン中メニュー・カード使用・マナ保存・戦闘ログ。`Modal`派生のコード構築）だけ**（`game/Screens/*.gd`・`game/Dialogs/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
 
 ## スクリーンショットについて
 
@@ -20,6 +20,8 @@
 | 英雄選択 | `HeroSelectScreen`（`Screens/HeroSelectScreen.tscn`＋`hero_select_screen.gd`、候補カードは部品`Parts/HeroCandidateCard.tscn`＋`hero_candidate_card.gd`） | シーン | 移行済み（#62。目視はユーザー確認待ち） | 取得済み |
 | マップ | `MapScreen`（`Screens/MapScreen.tscn`＋`map_screen.gd`、マスは部品`Parts/MapNodeButton.tscn`＋`map_node_button.gd`、線は`Screens/map_link_layer.gd`、移動確認は`Dialogs/MapNodeDetailDialog.tscn`、イベント画面は`Dialogs/MapEventDialog.tscn`） | シーン | 移行済み（#63。目視はユーザー確認待ち。ラン中メニューは下の`RunMenu`のまま） | 取得済み |
 | 戦闘 | `BattleScreen`（`Screens/BattleScreen.tscn`＋`battle_screen.gd`。部品は`Parts/`の`CardView`・`EnemyPlayableView`・`TraitView`・`EnemyManaPanel`（＋`ManaOrbRow`）・`PendingEffectChips`（＋`PendingEffectChip`）・`ManaOrb`・`ArtFrame`・`DevPanel`。繰り返し要素は`Ui/part_sync.gd`のIDで使い回す） | シーン | 移行済み（#65。全画面シーン化の最後。目視はユーザー確認待ち。重ねるモーダルは下の4つのまま） | 取得済み |
+| 勝利報酬 | `RewardScreen`（`Screens/RewardScreen.tscn`＋`reward_screen.gd`。候補の提示・選択・交換の入力は部品`Parts/CardOfferPanel.tscn`＋`card_offer_panel.gd`、カードは部品`Parts/RewardCardButton.tscn`（交換の一覧は小さい版`Parts/OwnedCardButton.tscn`）、交換は`Dialogs/ExchangeDialog.tscn`＋`exchange_dialog.gd`。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち。スクリーンショットは`screenshots/reward/`） | 取得済み |
+| カード獲得イベント | `CardEventScreen`（`Screens/CardEventScreen.tscn`＋`card_event_screen.gd`。候補・交換は上の`CardOfferPanel`・`ExchangeDialog`を共有。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち）。マップ上の「準備中」のイベント画面（`MapEventDialog`）は、カード獲得のマスでは出さない | 取得済み |
 | ラン結果 | `ResultScreen`（`Screens/ResultScreen.tscn`＋`result_screen.gd`） | シーン | 移行済み（#64。目視はユーザー確認待ち） | 取得済み |
 | ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`。マップ・戦闘が共有） | コード生成（GDScript） | 未移行（#65では対象外。マップと戦闘が共有するモーダルで、シーン化は別Issueにする） | 取得済み |
 | カード使用（支払い） | `PlayDialog`（`Modal`派生。`play_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
@@ -47,7 +49,17 @@
 ### マップ（M4-MAP-001）
 
 - 構成：ヘッダー（「THRONE OF SUCCESSION」「マップ」）、右上「メニュー」、マスと接続線、「現在地」の表示。通過したマス・閉じたマスの区別。マスの置き場所はシーンの`Slots`以下（`Slot_行_枝`）に24個あり、エディタで動かせる。
-- 操作：選べる次のマスをクリック → 移動確認 → そのマスの画面。戦闘のマスは確認後すぐ戦闘画面。戦闘以外のマスは、イベント画面（見出しと「通過する」）を上に重ねる。「メニュー」でラン中メニュー（イベント表示中も開ける）。
+- 操作：選べる次のマスをクリック → 移動確認 → そのマスの画面。戦闘のマスは確認後すぐ戦闘画面。戦闘以外のマスは、イベント画面（見出しと「通過する」）を上に重ねる（カード獲得のマスは、マップではなく専用画面`CardEventScreen`へ移る）。「メニュー」でラン中メニュー（イベント表示中も開ける）。
+
+### 勝利報酬（M4-REWARD-001）
+
+- 構成：見出し「戦闘に勝利」、受け取った通貨（通常戦＋20・エリート＋35）、所持金・HP、カード候補（最大3枚。名前・コスト・種類・流派・絵・効果）、「見送る」「獲得する」、右上「メニュー」。
+- 操作：候補を1枚選ぶ（金枠と✓。同じ候補を押すと解除）。選ぶまで「獲得する」は押せない。獲得か見送りでマップへ戻る。所持カードが上限（9枚）のときは「獲得する」の後に交換ダイアログ（デッキと控えから手放す1枚を選ぶ。選択は金枠、再クリックで解除、未選択では「交換する」を押せない。「キャンセル」は構成も提示も選択も変えない）。報酬選択中は保存しない。
+
+### カード獲得イベント（M4-REWARD-001）
+
+- 構成：見出し「カード獲得」、流派（力・護・技）の3ボタン、候補（流派を選ぶ前は「流派を選ぶと、候補が決まります」）、「見送る」「獲得する」、右上「メニュー」。
+- 操作：流派を押すと、その流派の通常候補（とレア）が確定し、流派は変えられない（3ボタンは押せなくなり、選んだ流派だけ金枠）。候補の選択・獲得・交換は勝利報酬と同じ。流派を選ぶ前でも「見送る」で見送れる。
 
 ### 戦闘（M4-UI-001）
 

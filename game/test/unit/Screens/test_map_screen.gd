@@ -18,6 +18,7 @@ func _advance(run: RunState, steps: int) -> void:
 		run.move_to(run.choices[0].id, EnemyRoster.encounters)
 		if run.phase == RunPhase.BATTLE:
 			run.finish_battle_hp(30, 0)
+			run.skip_reward()
 		else:
 			run.finish_event()
 

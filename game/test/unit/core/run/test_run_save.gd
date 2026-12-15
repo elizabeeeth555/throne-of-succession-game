@@ -160,7 +160,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 		'{"format":"other.game","version":1}',
 		'{"format":"throne-of-succession.run"}',
 		'{"format":"throne-of-succession.run","version":"1"}',
-		'{"format":"throne-of-succession.run","version":1}',
+		'{"format":"throne-of-succession.run","version":2}',
 		'{"format":"throne-of-succession.run","version":1.5}',
 	])) -> void:
 	var result: RunSaveLoad = RunSave.read(text, R.save_content())
@@ -170,7 +170,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 	assert_ne(result.problem, "")
 
 
-func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 2])) -> void:
+func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 3])) -> void:
 	var tree: Dictionary = _tree(R.start())
 	tree["version"] = version
 
@@ -236,6 +236,19 @@ func _tamper(tree: Dictionary, tampering: String) -> void:
 			tree["random"].remove_at(0)
 		"負のプレイ時間":
 			tree["playTimeTicks"] = -1
+		"次のカードの個体IDが所持IDと重なる":
+			tree["nextCardId"] = 5
+		"次のカードの個体IDが負":
+			tree["nextCardId"] = -1
+		"次のカードの個体IDが数でない":
+			tree["nextCardId"] = "6"
+		"所持カードが上限超過":
+			for i in 5:
+				tree["reserve"].append({"id": 6 + i, "card": "c_power_%d" % i, "upgraded": false})
+			tree["nextCardId"] = 11
+		"同名カードが3枚":
+			tree["reserve"].append({"id": 6, "card": "basic_attack", "upgraded": false})
+			tree["nextCardId"] = 7
 		"符号なし64ビットを超える種":
 			tree["encounter"]["seed"] = StrictJson.parse("18446744073709551616")["value"]
 		"小数で書かれた整数":
@@ -249,7 +262,8 @@ func test_save_data_with_broken_contents_is_treated_as_corrupt_and_does_not_rais
 		"書式の正しくないID", "デッキの空の要素", "HPが0", "HPが最大超え", "所持金が負", "デッキの枚数違い", "同じ個体IDのカード", "空の恒久袋",
 		"定義にない刻印", "マスの種類の書き換え", "エリートの敵の書き換え", "マスの欠け", "つながらない道順", "確定内容と現在地の食い違い",
 		"候補にない通常戦の敵", "イベント中の段階", "撃破数の食い違い", "乱数の状態がすべて0", "乱数の状態の数の違い", "負のプレイ時間",
-		"符号なし64ビットを超える種", "小数で書かれた整数",
+		"符号なし64ビットを超える種", "小数で書かれた整数", "次のカードの個体IDが所持IDと重なる", "次のカードの個体IDが負",
+		"次のカードの個体IDが数でない", "所持カードが上限超過", "同名カードが3枚",
 	])) -> void:
 	var run: RunState = R.start(5)
 	R.move_next(run)

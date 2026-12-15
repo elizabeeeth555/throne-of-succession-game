@@ -53,13 +53,26 @@ static func start(seed_value: int = 1, style: int = CardStyle.POWER) -> RunState
 	return RunState.start(hero(style), kit(style), encounters(), seed_value)
 
 
-## 保存データを読むときの照合先：初期構成に出てくるカード・刻印だけを「定義にある」ものとする。
+## 保存データを読むときの照合先：初期構成とテスト用の報酬候補（reward_pool）に出てくるカード・刻印だけを「定義にある」ものとする。
 static func save_content() -> RunSaveContent:
 	var known_cards: Array[String] = ["basic_attack", "basic_defense", "basic_support", "power_strike", "parry", "branch_art"]
+	known_cards.append_array(reward_pool().all_commons())
+	known_cards.append_array(reward_pool().rares())
 	var is_known_card := func(card: String) -> bool: return known_cards.has(card)
 	var is_known_inscription := func(inscription: Inscription) -> bool:
 		return inscription.condition == ATTUNEMENT and STYLE_EFFECTS.values().has(inscription.effect)
 	return RunSaveContent.new(encounters(), is_known_card, is_known_inscription)
+
+
+## テスト用のカード候補の母集団：力4・護4・技4の通常カード（流派ごとに c_<流派>_<番号>）とレア3種。実際のカードとは無関係。
+static func reward_pool() -> RewardPool:
+	var commons: Dictionary = {}
+	for style in [CardStyle.POWER, CardStyle.GUARD, CardStyle.TECHNIQUE]:
+		var ids: Array[String] = []
+		for i in 4:
+			ids.append("c_%s_%d" % [CardStyle.to_name(style).to_lower(), i])
+		commons[style] = ids
+	return RewardPool.create(commons, ["r_a", "r_b", "r_c"] as Array[String])
 
 
 ## 種類IDからテスト用のカード定義を引く（効果は持たない攻撃カード）。
@@ -81,11 +94,13 @@ static func move_next(run: RunState, lane: int = 0) -> MapNode:
 	return node
 
 
-## 今のマスを終える：戦闘なら英雄のHPを hp_loss 減らして勝ち、イベントならマップへ戻る。
+## 今のマスを終える：戦闘なら英雄のHPを hp_loss 減らして勝ち（報酬は見送る）、イベントならマップへ戻る。
 static func clear(run: RunState, hp_loss: int = 0) -> void:
 	var error: String
 	if run.phase == RunPhase.BATTLE:
 		error = run.finish_battle_hp(run.hp - hp_loss, 0)
+		if error == "" and run.phase == RunPhase.REWARD:
+			error = run.skip_reward()
 	else:
 		error = run.finish_event()
 	assert(error == "", error)
