@@ -425,6 +425,27 @@ func skip_reward() -> String:
 	return ""
 
 
+## 編成を変える（M4-DECK-001）：個体IDの2枚のカードの位置を入れ替える。同じ領域（デッキ同士・控え同士）なら並べ替え、デッキと控えなら領域をまたぐ交換になる。
+## デッキは5枚・控えの枚数・所持カードの組は変わらない（同名の所持上限も変わらない）。強化は個体に付いているので、カードと一緒に動く。
+## デッキの順が戦闘の表示順になる（create_hero_setup）。マップを選ぶ段階（王門の支度場を含む）以外、同じカードを2回指定、所持していないカードは、何も変えずに理由を返す。成功なら空文字。
+func swap_cards(first_id: int, second_id: int) -> String:
+	var phase_error: String = _require_phase(RunPhase.MAP)
+	if phase_error != "":
+		return phase_error
+	if first_id == second_id:
+		return "同じカードは入れ替えられません：%d" % first_id
+	var first: Array = _find_card(first_id)
+	var second: Array = _find_card(second_id)
+	if first.is_empty() or second.is_empty():
+		return "所持していないカードです：%d、%d" % [first_id, second_id]
+	var first_area: Array[RunCard] = first[0]
+	var second_area: Array[RunCard] = second[0]
+	var held: RunCard = first_area[first[1]]
+	first_area[first[1]] = second_area[second[1]]
+	second_area[second[1]] = held
+	return ""
+
+
 ## ランを自発的に終える（リタイア）。ランが終わっていれば、何も変えずに理由を返す。成功なら空文字。
 func retire() -> String:
 	var error: String = _require_not_ended()

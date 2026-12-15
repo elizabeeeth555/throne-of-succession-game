@@ -33,7 +33,8 @@ func _make(run: RunState) -> MapScreen:
 		func(id: MapNodeId) -> void: _entered.append(id),
 		func() -> void: _passed += 1,
 		func() -> void: _suspended += 1,
-		func() -> void: _retired += 1)
+		func() -> void: _retired += 1,
+		func(first_id: int, second_id: int) -> String: return run.swap_cards(first_id, second_id))
 	add_child_autofree(screen)
 	return screen
 
@@ -189,3 +190,85 @@ func test_menu_opens_only_once() -> void:
 	menu_button.pressed.emit()
 	var menus := screen.get_children().filter(func(c: Node) -> bool: return c is RunMenu)
 	assert_eq(menus.size(), 1)
+
+
+func _with_reserve(run: RunState) -> RunState:
+	while run.reserve.size() < 2:
+		if run.phase == RunPhase.MAP:
+			run.move_to(run.choices[0].id, EnemyRoster.encounters)
+		if run.phase == RunPhase.BATTLE:
+			run.finish_battle_hp(30, 0, RewardCatalog.pool())
+			if run.reward_offer.cards.is_empty():
+				run.skip_reward()
+			else:
+				run.claim_reward(0)
+		elif run.phase == RunPhase.EVENT:
+			if run.is_card_event():
+				run.skip_reward()
+			else:
+				run.finish_event()
+	return run
+
+
+func test_the_deck_button_opens_the_deck_dialog_and_closes_it() -> void:
+	var screen := _make(_with_reserve(_new_run()))
+	var button := screen.find_child("DeckButton", true, false) as Button
+	assert_false(button.disabled)
+
+	button.pressed.emit()
+	var dialog := screen.find_child("DeckDialog", true, false) as DeckDialog
+	assert_not_null(dialog)
+
+	# 開いている間にもう一度押しても二重には開かない。
+	button.pressed.emit()
+	assert_eq(screen.find_children("DeckDialog", "", true, false).size(), 1)
+
+	(dialog.find_child("CloseButton", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_null(screen.find_child("DeckDialog", true, false))
+
+
+func test_the_deck_button_is_disabled_while_an_event_is_shown() -> void:
+	var run := _new_run()
+	while run.phase != RunPhase.EVENT:
+		run.move_to(run.choices[0].id, EnemyRoster.encounters)
+		if run.phase == RunPhase.BATTLE:
+			run.finish_battle_hp(30, 0)
+			run.skip_reward()
+	var screen := _make(run)
+
+	var button := screen.find_child("DeckButton", true, false) as Button
+	assert_true(button.disabled)
+	button.pressed.emit()
+	assert_null(screen.find_child("DeckDialog", true, false))
+
+
+func test_a_swap_in_the_dialog_updates_the_deck_line_and_the_next_battle_hand() -> void:
+	var run := _with_reserve(_new_run())
+	var screen := _make(run)
+	var deck_label := screen.find_child("DeckLabel", true, false) as Label
+	var before: String = deck_label.text
+	var reserve_id: int = run.reserve[0].id
+	var swapped_id: int = run.deck[0].id
+	var reserve_name: String = CardCatalog.get_definition(run.reserve[0].card).name
+
+	(screen.find_child("DeckButton", true, false) as Button).pressed.emit()
+	var dialog := screen.find_child("DeckDialog", true, false) as DeckDialog
+	dialog.button_of(reserve_id).pressed.emit()
+	dialog.button_of(swapped_id).pressed.emit()
+
+	assert_eq(run.deck[0].id, reserve_id)
+	assert_ne(deck_label.text, before)
+	assert_true(deck_label.text.begins_with("デッキ　%s" % reserve_name))
+
+	# 次の戦闘の手札は編成順。
+	while run.phase != RunPhase.BATTLE:
+		run.move_to(run.choices[0].id, EnemyRoster.encounters)
+		if run.phase == RunPhase.EVENT:
+			run.finish_event()
+	var setup := run.create_hero_setup(CardCatalog.get_definition)
+	var battle := BattleScreen.create(setup, RunState.MAX_HP, run.hero.style, EnemyCatalog.for_battle(run.current_encounter.enemy).definition,
+		run.current_encounter.seed_value, func(_b: Battle) -> void: pass, func() -> void: pass, func() -> void: pass)
+	add_child_autofree(battle)
+	var names: Array = battle.find_child("HandContainer", true, false).get_children().map(func(c: Node) -> String: return (c.find_child("NameLabel", true, false) as Label).text)
+	assert_eq(names, run.deck.map(func(c: RunCard) -> String: return CardCatalog.get_definition(c.card).name + ("＋" if c.is_upgraded else "")).map(func(n: String) -> String: return n))

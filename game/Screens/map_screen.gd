@@ -6,6 +6,7 @@ extends Control
 ## 霧・ズーム・ドラッグ・王情報の閲覧（M4-MAP-002）は扱わない。
 ## マス周りは「マスをクリック → 移動確認 → そのマスの画面」の形にそろえる（#50）。戦闘のマスは確認の後すぐに戦闘画面になるので、この画面は戦闘のマスの案内を出さない。
 ## 戦闘以外のマス（王門の支度場を含む）に入った後は、イベント画面（見出しと「通過する」）を上に重ねて出す。
+## 「編成」ボタンでマップ滞在時（マスを選ぶ段階）だけ編成モーダル（DeckDialog。M4-DECK-001）を開く。イベント画面の間は押せない。入れ替えはその場で反映し、この画面は出し直さない。
 ## ラン中メニュー（RunMenu）はイベント画面を出している間も開ける（RunMenu は戦闘画面と共有する別の画面で、コード構築のまま）。
 ## ランが終わった後はこの画面ではなく結果画面（ResultScreen）を出す。
 
@@ -16,8 +17,10 @@ var _enter: Callable = Callable()
 var _pass_event: Callable = Callable()
 var _suspend: Callable = Callable()
 var _retire: Callable = Callable()
+var _swap_cards: Callable = Callable()
 var _acted: bool = false
 var _menu: RunMenu = null
+var _deck_dialog: DeckDialog = null
 
 @onready var _link_layer: MapLinkLayer = %LinkLayer
 @onready var _slots: Control = %Slots
@@ -32,12 +35,14 @@ var _menu: RunMenu = null
 @onready var _defeated_label: Label = %DefeatedLabel
 @onready var _dialog_layer: Control = %DialogLayer
 @onready var _menu_button: Button = %MenuButton
+@onready var _deck_button: Button = %DeckButton
 
 
 ## run は表示するラン。enter は次のマスを選んで入ると決めたときに、そのマスのID（MapNodeId）で呼ぶ。
 ## pass_event は戦闘以外のマス（王門の支度場を含む）に入った後、通過するときに呼ぶ。
 ## suspend・retire はラン中メニューで中断・リタイアを確定したときに呼ぶ。
-static func create(run: RunState, enter: Callable, pass_event: Callable, suspend: Callable, retire: Callable) -> MapScreen:
+## swap_cards は編成で2枚のカードの個体ID（first_id, second_id）を入れ替えるときに呼び、失敗の理由（成功なら空文字）を返す。呼び出し側がランを変えて保存する。
+static func create(run: RunState, enter: Callable, pass_event: Callable, suspend: Callable, retire: Callable, swap_cards: Callable) -> MapScreen:
 	if run == null:
 		push_error("マップに表示するランが指定されていません。")
 		return null
@@ -47,6 +52,7 @@ static func create(run: RunState, enter: Callable, pass_event: Callable, suspend
 	screen._pass_event = pass_event
 	screen._suspend = suspend
 	screen._retire = retire
+	screen._swap_cards = swap_cards
 	return screen
 
 
@@ -64,6 +70,8 @@ func _ready() -> void:
 		_add_event_dialog()
 
 	_menu_button.pressed.connect(_open_menu)
+	_deck_button.disabled = _run.phase != RunPhase.MAP
+	_deck_button.pressed.connect(_open_deck)
 
 
 func _show_header() -> void:
@@ -142,6 +150,32 @@ func _open_menu() -> void:
 		func() -> void: _act(_suspend),
 		func() -> void: _act(_retire))
 	add_child(_menu)
+
+
+## 編成モーダルを開く（マスを選ぶ段階だけ。戦闘・イベント中は開かない）。
+func _open_deck() -> void:
+	if _acted or _deck_dialog != null or _run.phase != RunPhase.MAP:
+		return
+
+	_deck_dialog = DeckDialog.create(_run, _swap_and_refresh)
+	_deck_dialog.closed.connect(_close_deck)
+	_dialog_layer.add_child(_deck_dialog)
+
+
+func _close_deck() -> void:
+	if _deck_dialog == null:
+		return
+	_dialog_layer.remove_child(_deck_dialog)
+	_deck_dialog.queue_free()
+	_deck_dialog = null
+
+
+## 入れ替えを呼び出し側へ頼み、成功したらこの画面のデッキ表示も更新する。
+func _swap_and_refresh(first_id: int, second_id: int) -> String:
+	var error: String = _swap_cards.call(first_id, second_id)
+	if error.is_empty():
+		_show_hero_panel()
+	return error
 
 
 func _close_menu() -> void:
