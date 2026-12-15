@@ -1,0 +1,157 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Screens/hero_select_screen.gd" id="1_screen"]
+
+[node name="HeroSelectScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="HeadingLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 18.0
+offset_bottom = 58.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"ScreenHeadingLabel"
+text = "英雄を選択"
+horizontal_alignment = 1
+
+[node name="HeadingRule" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 65.0
+offset_top = 62.0
+offset_right = -65.0
+offset_bottom = 63.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.3490, 0.3922, 0.4510, 1.0000)
+
+[node name="CandidateRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -560.0
+offset_top = 76.0
+offset_right = 560.0
+offset_bottom = 636.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 23
+alignment = 1
+
+[node name="CommonCenter" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 646.0
+offset_bottom = 670.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="CommonRow" type="HBoxContainer" parent="CommonCenter"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="CommonHpLabel" type="Label" parent="CommonCenter/CommonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+
+[node name="CommonCardsLabel" type="Label" parent="CommonCenter/CommonRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+text = "基本カード 4枚"
+
+[node name="BagRow" type="HBoxContainer" parent="CommonCenter/CommonRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="BagLabel" type="Label" parent="CommonCenter/CommonRow/BagRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+text = "マナ袋"
+
+[node name="RedBag" type="HBoxContainer" parent="CommonCenter/CommonRow/BagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="CountLabel" type="Label" parent="CommonCenter/CommonRow/BagRow/RedBag"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+text = "×3 "
+
+[node name="BlueBag" type="HBoxContainer" parent="CommonCenter/CommonRow/BagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="CountLabel" type="Label" parent="CommonCenter/CommonRow/BagRow/BlueBag"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+text = "×3 "
+
+[node name="YellowBag" type="HBoxContainer" parent="CommonCenter/CommonRow/BagRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="CountLabel" type="Label" parent="CommonCenter/CommonRow/BagRow/YellowBag"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+text = "×3 "
+
+[node name="StartButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 45)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -115.0
+offset_top = 682.0
+offset_right = 115.0
+offset_bottom = 727.0
+grow_horizontal = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 16
+disabled = true
+text = "冒険を始める"
+
+[node name="HintLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -266.0
+offset_top = 714.0
+offset_right = -66.0
+offset_bottom = 734.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"HintLabel"
+text = "立ち絵・名前は仮表示"
+horizontal_alignment = 2
