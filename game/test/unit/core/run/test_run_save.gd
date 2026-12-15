@@ -161,7 +161,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 		'{"format":"other.game","version":1}',
 		'{"format":"throne-of-succession.run"}',
 		'{"format":"throne-of-succession.run","version":"1"}',
-		'{"format":"throne-of-succession.run","version":4}',
+		'{"format":"throne-of-succession.run","version":5}',
 		'{"format":"throne-of-succession.run","version":1.5}',
 	])) -> void:
 	var result: RunSaveLoad = RunSave.read(text, R.save_content())
@@ -171,7 +171,7 @@ func test_unreadable_save_data_is_treated_as_corrupt(text: String = use_paramete
 	assert_ne(result.problem, "")
 
 
-func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 2, 3, 5])) -> void:
+func test_save_data_of_a_different_version_is_treated_as_a_version_mismatch(version: int = use_parameters([0, 1, 2, 3, 4, 6])) -> void:
 	var tree: Dictionary = _tree(R.start())
 	tree["version"] = version
 
@@ -266,6 +266,12 @@ func _tamper(tree: Dictionary, tampering: String) -> void:
 			tree["shopPaidRerolls"] = "2"
 		"リロール状態の欠け":
 			tree.erase("shopPaidRerolls")
+		"泉の有料回復回数が負":
+			tree["springPaidHeals"] = -1
+		"泉の有料回復回数が数でない":
+			tree["springPaidHeals"] = "2"
+		"泉の有料回復回数の欠け":
+			tree.erase("springPaidHeals")
 		"同名カードが3枚":
 			tree["reserve"].append({"id": 6, "card": "basic_attack", "upgraded": false})
 			tree["nextCardId"] = 7
@@ -285,6 +291,7 @@ func test_save_data_with_broken_contents_is_treated_as_corrupt_and_does_not_rais
 		"符号なし64ビットを超える種", "小数で書かれた整数", "次のカードの個体IDが所持IDと重なる", "次のカードの個体IDが負",
 		"次のカードの個体IDが数でない", "所持カードが上限超過", "同名カードが3枚",
 		"有料リロール回数が負", "無料リロール未使用で有料回数あり", "無料リロール状態が真偽値でない", "有料リロール回数が数でない", "リロール状態の欠け",
+		"泉の有料回復回数が負", "泉の有料回復回数が数でない", "泉の有料回復回数の欠け",
 	])) -> void:
 	var run: RunState = R.start(5)
 	R.move_next(run)
@@ -368,3 +375,22 @@ func test_a_new_run_has_its_free_reroll_unused() -> void:
 	assert_eq(run.shop_paid_rerolls, 0)
 	assert_eq(_tree(run)["shopFreeRerollUsed"], false)
 	assert_eq(_tree(run)["shopPaidRerolls"], 0)
+
+
+func test_the_spring_paid_heal_count_is_saved_restored_and_written_back_the_same() -> void:
+	var run: RunState = R.start(5)
+	run.spring_paid_heals = 4
+
+	var restored: RunState = _load(RunSave.write(run))
+
+	assert_eq(restored.spring_paid_heals, 4)
+	assert_eq(restored.next_spring_price(), 90)
+	assert_eq(RunSave.write(restored), RunSave.write(run))
+	assert_eq(_tree(run)["springPaidHeals"], 4)
+
+
+func test_a_new_run_has_no_paid_heals() -> void:
+	var run: RunState = R.start(5)
+
+	assert_eq(run.spring_paid_heals, 0)
+	assert_eq(_tree(run)["springPaidHeals"], 0)

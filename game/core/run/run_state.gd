@@ -72,6 +72,10 @@ var shop_offer: ShopOffer = null
 var shop_free_reroll_used: bool = false
 ## 有料リロールを行った回数（n。次の有料リロールは n＋1 回目）。ラン全体で持ち、保存する。
 var shop_paid_rerolls: int = 0
+## 治癒の泉（M4-SHOP-002）の入場時の無料回復で実際に回復した量。泉に入って begin_spring を呼ぶまでは -1（まだ入っていない）。保存しない。
+var spring_free_healed: int = -1
+## 治癒の泉の有料回復を行った回数（n。次の有料回復は n＋1 回目）。ラン全体で持ち（施設間で共有）、保存する。
+var spring_paid_heals: int = 0
 ## ランの終わり方（RunOutcome）。終わっていなければ null。
 var outcome: Variant = null
 ## 乱数の状態（次の抽選に使う）。写しで、書き換えてもランの状態は変わらない。
@@ -119,7 +123,9 @@ static func validate_restore(
 		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_next_card_id: int, p_bag: Array[PermanentMana],
 		p_inscription: Inscription, p_map: RunMap, p_route: Array[MapNodeId], p_encounter: Encounter, p_last_normal_enemy: String,
 		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable,
-		p_shop_free_reroll_used: bool = false, p_shop_paid_rerolls: int = 0) -> String:
+		p_shop_free_reroll_used: bool = false, p_shop_paid_rerolls: int = 0, p_spring_paid_heals: int = 0) -> String:
+	if p_spring_paid_heals < 0:
+		return "泉の有料回復回数が負です：%d" % p_spring_paid_heals
 	if p_shop_paid_rerolls < 0:
 		return "行商人の有料リロール回数が負です：%d" % p_shop_paid_rerolls
 	if p_shop_paid_rerolls > 0 and not p_shop_free_reroll_used:
@@ -216,9 +222,10 @@ static func restore(
 		p_hero: Hero, p_hp: int, p_gold: int, p_deck: Array[RunCard], p_reserve: Array[RunCard], p_next_card_id: int, p_bag: Array[PermanentMana],
 		p_inscription: Inscription, p_map: RunMap, p_route: Array[MapNodeId], p_encounter: Encounter, p_last_normal_enemy: String,
 		p_defeated: int, p_play_time_ticks: int, p_phase: int, p_random_state: RandomState, encounters: EncounterTable,
-		p_shop_free_reroll_used: bool = false, p_shop_paid_rerolls: int = 0) -> RunState:
+		p_shop_free_reroll_used: bool = false, p_shop_paid_rerolls: int = 0, p_spring_paid_heals: int = 0) -> RunState:
 	var error: String = validate_restore(p_hero, p_hp, p_gold, p_deck, p_reserve, p_next_card_id, p_bag, p_inscription, p_map, p_route, p_encounter,
-		p_last_normal_enemy, p_defeated, p_play_time_ticks, p_phase, p_random_state, encounters, p_shop_free_reroll_used, p_shop_paid_rerolls)
+		p_last_normal_enemy, p_defeated, p_play_time_ticks, p_phase, p_random_state, encounters, p_shop_free_reroll_used, p_shop_paid_rerolls,
+		p_spring_paid_heals)
 	if error != "":
 		push_error(error)
 		return null
@@ -241,6 +248,7 @@ static func restore(
 	run._random_state = p_random_state
 	run.shop_free_reroll_used = p_shop_free_reroll_used
 	run.shop_paid_rerolls = p_shop_paid_rerolls
+	run.spring_paid_heals = p_spring_paid_heals
 	return run
 
 
@@ -283,6 +291,7 @@ func move_to(next: MapNodeId, encounters: EncounterTable) -> String:
 	reward_offer = null
 	inscription_offer = null
 	shop_offer = null
+	spring_free_healed = -1
 	current_encounter = Encounter.new(node.id, enemy, encounter_seed)
 	if node.kind == MapNodeKind.NORMAL_BATTLE:
 		last_normal_enemy = enemy
@@ -379,6 +388,7 @@ func finish_event() -> String:
 	reward_offer = null
 	inscription_offer = null
 	shop_offer = null
+	spring_free_healed = -1
 	phase = RunPhase.MAP
 	return ""
 
@@ -646,6 +656,47 @@ func merchant_refill(pool: RewardPool) -> String:
 	gold -= ShopRules.REFILL_PRICE
 	shop_offer = ShopOffer.new()
 	_draw_into_open_slots(pool)
+	return ""
+
+
+## 今が治癒の泉（M4-SHOP-002）か：治癒の泉のマスに入っている段階。
+func is_spring() -> bool:
+	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.HEALING_SPRING
+
+
+## 治癒の泉への入場：無料回復（HP+6、最大40まで）を一度だけ自動で行う。すでに入場済みなら何もしない（二重に回復しない）。
+## 実際に回復した量は spring_free_healed に残る（満タンなら0）。治癒の泉でなければ、何も変えずに理由を返す。成功なら空文字。
+func begin_spring() -> String:
+	if not is_spring():
+		return "治癒の泉ではありません。"
+	if spring_free_healed >= 0:
+		return ""
+	var before: int = hp
+	hp = mini(MAX_HP, hp + SpringRules.FREE_HEAL)
+	spring_free_healed = hp - before
+	return ""
+
+
+## 次の有料回復の価格（ラン全体の有料回数から決まる）。
+func next_spring_price() -> int:
+	return SpringRules.next_paid_heal_price(spring_paid_heals)
+
+
+## 有料回復（HP+5、最大40まで）。即時にHP・通貨・次の価格が更新される。成功したときだけ回数を進める。
+## 治癒の泉でない・入場前・満タン・通貨不足は、何も変えずに理由を返す。成功なら空文字。
+func spring_heal() -> String:
+	if not is_spring():
+		return "治癒の泉ではありません。"
+	if spring_free_healed < 0:
+		return "治癒の泉にまだ入っていません。"
+	if hp >= MAX_HP:
+		return "HPが満タンです。"
+	var price: int = next_spring_price()
+	if gold < price:
+		return "所持金が足りません：%d（必要 %d）" % [gold, price]
+	gold -= price
+	hp = mini(MAX_HP, hp + SpringRules.PAID_HEAL)
+	spring_paid_heals += 1
 	return ""
 
 

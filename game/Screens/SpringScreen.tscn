@@ -1,0 +1,138 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Screens/spring_screen.gd" id="1_screen"]
+
+[node name="SpringScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="HeaderBox" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 424.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="KickerLabel" type="Label" parent="HeaderBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKickerLabel"
+text = "THRONE OF SUCCESSION"
+
+[node name="HeadingLabel" type="Label" parent="HeaderBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultHeadingLabel"
+text = "治癒の泉"
+
+[node name="StatusLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 28.0
+offset_bottom = 58.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"MapGoldLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FreeHealLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 150.0
+offset_bottom = 184.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"ResultHeadingLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HintLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 220.0
+offset_bottom = 250.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NoticeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 648.0
+offset_bottom = 676.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"NoteLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionRow" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 690.0
+offset_right = 300.0
+offset_bottom = 735.0
+grow_horizontal = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="HealButton" type="Button" parent="ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 45)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 16
+
+[node name="LeaveButton" type="Button" parent="ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 45)
+layout_mode = 2
+focus_mode = 0
+text = "泉を離れる"
+
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -114.0
+offset_top = 26.0
+offset_right = -24.0
+offset_bottom = 60.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "メニュー"
+
+[node name="DialogLayer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
