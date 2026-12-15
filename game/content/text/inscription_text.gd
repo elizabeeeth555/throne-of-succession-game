@@ -54,6 +54,27 @@ const _COLOR_NAMES: Dictionary = {
 }
 
 
+## 条件の表示名。名前を持たない条件なら push_error して空文字。
+static func condition_name(condition: String) -> String:
+	if not _CONDITIONS.has(condition):
+		push_error("条件の名前がありません：%s" % condition)
+		return ""
+	return _CONDITIONS[condition]
+
+
+## 効果の説明。文を持たない効果なら push_error して空文字。
+static func effect_text(effect: String) -> String:
+	if not _EFFECTS.has(effect):
+		push_error("効果の文がありません：%s" % effect)
+		return ""
+	return _EFFECTS[effect]
+
+
+## 色の表示名（赤・青・黄）。
+static func color_name(color: int) -> String:
+	return _COLOR_NAMES.get(color, "")
+
+
 ## 条件の判定の説明。文を持たない条件なら push_error して空文字。
 static func condition_rule(condition: String) -> String:
 	if not _CONDITION_RULES.has(condition):
