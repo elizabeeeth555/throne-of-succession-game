@@ -16,6 +16,12 @@ const _SUPPORT_SYMBOLS: Dictionary = {
 	PendingEffectKeys.MIRROR_REALM: "鏡",
 	PendingEffectKeys.MIRROR_SAVED: "鏡",
 	PendingEffectKeys.GUARDIAN_OATH: "誓",
+	PendingEffectKeys.INSCRIPTION_EMPOWER: "刻",
+	PendingEffectKeys.INSCRIPTION_STARTER_BONUS: "刻",
+	PendingEffectKeys.INSCRIPTION_RECOLOR: "彩",
+	PendingEffectKeys.INSCRIPTION_PIERCE: "穿",
+	PendingEffectKeys.INSCRIPTION_RESTRAIN: "牽",
+	PendingEffectKeys.INSCRIPTION_REFLUX: "還",
 }
 
 @onready var _symbol_label: Label = %SymbolLabel

@@ -276,7 +276,7 @@ func move_to(next: MapNodeId, encounters: EncounterTable) -> String:
 ## 今の戦闘で使う英雄の条件を作る。HPは今のHP、手札はデッキの編成順、袋は恒久袋の色（戦闘はここから新しい袋を作る）。
 ## resolve_card は種類ID（String）からカードの定義（CardDefinition）を引く関数（ゲームの中身のカタログ）。
 ## 戦闘の段階でない、または定義を引けないカードがあれば、push_error して null。
-func create_hero_setup(resolve_card: Callable) -> CombatantSetup:
+func create_hero_setup(resolve_card: Callable, resolve_inscription: Callable = Callable()) -> CombatantSetup:
 	if not resolve_card.is_valid():
 		push_error("カードの定義を引く関数が指定されていません。")
 		return null
@@ -294,7 +294,14 @@ func create_hero_setup(resolve_card: Callable) -> CombatantSetup:
 	var tokens: Array[int] = []
 	for mana in _bag:
 		tokens.append(mana.token())
-	return CombatantSetup.new(hp, hand, tokens, _HERO_DRAW_COUNT, _HERO_MAX_POOL_SIZE)
+	# 刻印は、解決する関数が渡されたときだけ戦闘に持ち込む（ルールの中身は content が持つ。省略なら発動しない）。
+	var combat_inscription: CombatInscription = null
+	if resolve_inscription.is_valid():
+		combat_inscription = resolve_inscription.call(inscription)
+		if combat_inscription == null:
+			push_error("刻印を戦闘の定義にできません。")
+			return null
+	return CombatantSetup.new(hp, hand, tokens, _HERO_DRAW_COUNT, _HERO_MAX_POOL_SIZE, [] as Array[CombatantTrait], false, combat_inscription)
 
 
 ## 決着した戦闘の結果を反映する。英雄の勝利なら撃破数を数え、通常戦・エリート戦ならHPを2回復（最大40）してマップへ、

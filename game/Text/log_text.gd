@@ -18,6 +18,10 @@ static func format(entry: BattleLogEntry, side_name: Callable) -> Dictionary:
 	if entry is TraitTriggeredEntry:
 		var e := entry as TraitTriggeredEntry
 		return _line("%sの「%s」が発動" % [side_name.call(e.side), TraitText.name_of(e.trait_instance)], false)
+	if entry is InscriptionTriggeredEntry:
+		var e := entry as InscriptionTriggeredEntry
+		var described: String = InscriptionText.describe(e.inscription.source) if e.inscription.source is Inscription else "刻印"
+		return _line("%sの刻印「%s」が発動" % [side_name.call(e.side), described], false)
 	if entry is VitalsChangedEntry:
 		var e := entry as VitalsChangedEntry
 		return _line("%s　%s" % [side_name.call(e.side), _vitals(e)], false)

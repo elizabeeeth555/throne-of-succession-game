@@ -158,7 +158,7 @@ func _enter(id: MapNodeId) -> void:
 func _start_battle() -> void:
 	var encounter := _run.current_encounter
 	var enemy := EnemyCatalog.for_battle(encounter.enemy).definition
-	var hero_setup := _run.create_hero_setup(CardCatalog.get_definition)
+	var hero_setup := _run.create_hero_setup(CardCatalog.get_definition, InscriptionCatalog.build)
 	var screen: BattleScreen = null
 	if hero_setup != null:
 		screen = BattleScreen.create(

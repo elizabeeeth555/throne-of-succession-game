@@ -85,6 +85,8 @@ func _add_played(side: int, record: PlayRecord, before: Snapshot) -> void:
 	_add_mana_events()
 	for trait_instance in record.triggered:
 		log.append(TraitTriggeredEntry.new(side, trait_instance))
+	if record.inscription != null:
+		log.append(InscriptionTriggeredEntry.new(side, record.inscription))
 	_add_state_changes(before)
 
 

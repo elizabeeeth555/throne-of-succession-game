@@ -9,12 +9,18 @@ var addition: int
 var consume: bool
 ## 倍率の段でかける倍率（百分率。150 なら1.5倍）。倍率で修正しないなら null。
 var multiplier_percent: Variant
+## 通常ダメージのうち、バリアに吸収されずにHPへ通す量を増やす（穿孔）。総量は増やさない。
+var piercing: int
+## 加算の後に引く量（牽制）。結果は0未満にならない。
+var reduction: int
 
 
-func _init(p_addition: int = 0, p_consume: bool = false, p_multiplier_percent: Variant = null) -> void:
+func _init(p_addition: int = 0, p_consume: bool = false, p_multiplier_percent: Variant = null, p_piercing: int = 0, p_reduction: int = 0) -> void:
 	addition = p_addition
 	consume = p_consume
 	multiplier_percent = p_multiplier_percent
+	piercing = p_piercing
+	reduction = p_reduction
 
 
 ## 修正も消費もしない。

@@ -9,6 +9,8 @@ var barrier: int = 0
 var playables: Array[Playable] = []
 ## 陣営の特性（持つ順に誘発させる）。戦闘中は変わらない。読み取り専用。
 var traits: Array[CombatantTrait] = []
+## 陣営の刻印。戦闘中は変わらない。持たなければ null。
+var inscription: CombatInscription = null
 ## 自ターン開始時に袋から引く個数（抽選数）。
 var draw_count: int = 0
 ## 自ターン終了時にマナプールへ保存できる最大個数（プール上限）。
@@ -75,6 +77,7 @@ static func create(setup: CombatantSetup, random: RandomSource) -> Combatant:
 	combatant.playables.make_read_only()
 	combatant.traits = setup.traits.duplicate()
 	combatant.traits.make_read_only()
+	combatant.inscription = setup.inscription
 	if not setup.reveal_bag_sequence:
 		combatant.bag = ManaBag.create(setup.bag_composition)
 	elif random == null:
@@ -148,6 +151,7 @@ func copy() -> Combatant:
 	result.max_pool_size = max_pool_size
 	result.playables = playables
 	result.traits = traits
+	result.inscription = inscription
 	result.bag = bag.copy()
 	result._used = _used.duplicate()
 	result._available_mana = _available_mana.duplicate()
@@ -259,9 +263,14 @@ func find_pending_effect(key: String) -> PendingEffect:
 	return null
 
 
-## 支払いに使った実マナを、使えるマナへ戻す（点火）。持ち越しの資格など、マナの性質はそのまま。
-func return_mana(mana: Mana) -> void:
+## 支払いに使った実マナを、使えるマナへ戻す（点火・還流）。持ち越しの資格など、マナの性質はそのまま。
+## 同じ個体が既に使えるマナにあれば（同じ個体の二重返却）、戻さずに false。
+func return_mana(mana: Mana) -> bool:
+	for available in _available_mana:
+		if available.id == mana.id:
+			return false
 	_available_mana.append(mana)
+	return true
 
 
 ## マナプールの実マナを1個、IDで破壊する（剥奪）。なければ false。
