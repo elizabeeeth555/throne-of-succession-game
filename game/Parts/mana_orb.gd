@@ -140,8 +140,8 @@ func show_bag(color: int, diameter: float, drawn: bool) -> void:
 
 
 ## 袋の個体1個（トークン）の玉にする（白・爆弾・強化つきも見分けられる）。
-func show_token(token: int, diameter: float) -> void:
-	_set_look(Palette.of_color(BagToken.face(token)), diameter)
+func show_token(token: int, diameter: float, selected: bool = false) -> void:
+	_set_look(Palette.of_color(BagToken.face(token)), diameter, false, selected)
 	_set_special(BagToken.face(token), BagToken.enhancement(token), BagToken.is_strong_bomb(token))
 	tooltip_text = GameText.token(token)
 	mouse_filter = Control.MOUSE_FILTER_PASS

@@ -361,6 +361,53 @@ func is_card_event() -> bool:
 	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.CARD_ACQUISITION
 
 
+## 今がマナ工房（M4-MANA-001）か：マナ工房のマスに入っている段階。
+func is_mana_workshop() -> bool:
+	return phase == RunPhase.EVENT and map.node_at(current).kind == MapNodeKind.MANA_WORKSHOP
+
+
+## マナ工房で強化を付けられるマナがあるか（未強化のマナが1個以上）。なければ強化の選択は無効。
+func can_enhance_mana() -> bool:
+	return _bag.any(func(m: PermanentMana) -> bool: return m.enhancement == ManaEnhancement.NONE)
+
+
+## マナ工房の無料の改造（1訪問1回）で、赤・青・黄のいずれか1個を恒久袋へ足し、マップへ戻る（袋の上限はない）。
+## 足したマナの個体IDは袋の最大ID＋1。袋の変更は次の戦闘から反映される。
+## マナ工房でない、または色が赤・青・黄でなければ、何も変えずに理由を返す。成功なら空文字。
+func workshop_add_mana(color: int) -> String:
+	var error: String = _require_mana_workshop()
+	if error != "":
+		return error
+	if color != ManaColor.RED and color != ManaColor.BLUE and color != ManaColor.YELLOW:
+		return "追加できるマナは赤・青・黄のいずれかです：%d" % color
+	var next_id: int = 1
+	for mana in _bag:
+		next_id = maxi(next_id, mana.id + 1)
+	_bag.append(PermanentMana.new(next_id, color))
+	_finish_workshop()
+	return ""
+
+
+## マナ工房の無料の改造（1訪問1回）で、未強化のマナ1個に攻撃／防御強化を付けてマップへ戻る（強化済みのマナは再強化できない）。
+## マナ工房でない、袋にないマナ、強化済み、強化が攻撃・防御でなければ、何も変えずに理由を返す。成功なら空文字。
+func workshop_enhance_mana(mana_id: int, enhancement: int) -> String:
+	var error: String = _require_mana_workshop()
+	if error != "":
+		return error
+	if enhancement != ManaEnhancement.ATTACK and enhancement != ManaEnhancement.DEFENSE:
+		return "付けられる強化は攻撃・防御のいずれかです：%d" % enhancement
+	for i in _bag.size():
+		var mana: PermanentMana = _bag[i]
+		if mana.id != mana_id:
+			continue
+		if mana.enhancement != ManaEnhancement.NONE:
+			return "強化済みのマナは再強化できません：%d" % mana_id
+		_bag[i] = PermanentMana.new(mana.id, mana.color, enhancement)
+		_finish_workshop()
+		return ""
+	return "袋にないマナです：%d" % mana_id
+
+
 ## 所持カードの数（デッキ＋控え）。
 func card_count() -> int:
 	return _deck.size() + _reserve.size()
@@ -522,6 +569,17 @@ func _require_phase(required: int) -> String:
 	if phase != required:
 		return "今の段階（%s）ではこの操作はできません。" % RunPhase.to_name(phase)
 	return ""
+
+
+func _require_mana_workshop() -> String:
+	if not is_mana_workshop():
+		return "マナ工房ではありません。"
+	return ""
+
+
+func _finish_workshop() -> void:
+	reward_offer = null
+	phase = RunPhase.MAP
 
 
 func _require_not_ended() -> String:
