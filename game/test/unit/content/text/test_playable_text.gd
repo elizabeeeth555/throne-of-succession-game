@@ -136,7 +136,8 @@ func test_the_short_names_of_pending_effects() -> void:
 	assert_eq(PendingEffectText.describe(ParryExtraDrawPending.new()), "受け流しの追加抽選")
 	for case in [[IgnitePending.new(), "点火の返却"], [BarrierCarryPending.new(), "結界展延"], [InterceptPending.new(8), "迎撃"], [ZanshinPending.new(), "残心"],
 			[ZanshinBonusPending.new(3), "残心の加算"], [WarfirePending.new(3), "戦火"], [MirrorRealmPending.new(15), "鏡界"],
-			[MirrorSavedPending.new(5), "鏡界の保存"], [GuardianOathPending.new(2), "守護の誓い"]]:
+			[MirrorSavedPending.new(5), "鏡界の保存"], [GuardianOathPending.new(2), "守護の誓い"], [ReflectiveArmorPending.new(), "反照の鎧"],
+			[ReflectionPending.new(5), "反照"], [BellRitualPending.new(), "砕鐘の儀の状態"]]:
 		assert_eq(PendingEffectText.describe(case[0]), case[1])
 	assert_eq(PendingEffectText.describe(P.TestPending.new("test_pending")), "")
 	assert_push_error_count(1)
@@ -164,3 +165,29 @@ func test_a_trait_that_cannot_be_described_has_no_name_or_sentence_and_no_state(
 	assert_eq(TraitText.describe(unknown), "")
 	assert_null(TraitText.state_of(unknown, S.create().hero))
 	assert_push_error_count(2)
+
+
+func test_the_elite_traits_have_names_sentences_and_states() -> void:
+	var armor := ReflectiveArmorTrait.new()
+	var ritual := BellRitualTrait.new()
+	var guard := Battle.start(S.setup(), EnemyCatalog.black_glass_guard.setup, S.ScriptedRandom.new())
+	var priest := Battle.start(S.setup(), EnemyCatalog.ash_bell_priest.setup, S.ScriptedRandom.new())
+
+	assert_eq(TraitText.name_of(armor), "反照の鎧")
+	assert_eq(TraitText.name_of(ritual), "砕鐘の儀")
+	assert_true(TraitText.describe(armor).contains("上限6"))
+	assert_true(TraitText.describe(ritual).contains("バリア20"))
+	assert_eq(TraitText.state_of(armor, guard.enemy), "反照なし")
+	assert_eq(TraitText.state_of(ritual, priest.enemy), "蓄力0／3　削られたバリア0／20")
+	assert_true(TraitText.shows_state_outside_owner_turn(armor))
+	assert_true(TraitText.shows_state_outside_owner_turn(ritual))
+	assert_false(TraitText.shows_state_outside_owner_turn(RoyalCommandTrait.create(2)))
+
+	guard.enemy.try_add_pending_effect(ReflectionPending.new(5))
+	assert_eq(TraitText.state_of(armor, guard.enemy), "反照3（次の最初の攻撃に+9）")
+
+
+func test_the_elite_actions_have_sentences() -> void:
+	var texts: Array = EnemyCatalog.ash_bell_priest.setup.playables.map(func(p: Playable) -> String: return PlayableText.describe(p))
+
+	assert_eq(texts, ["6＋蓄力×12ダメージ。解決後に蓄力0", "4ダメージ＋蓄力1"])

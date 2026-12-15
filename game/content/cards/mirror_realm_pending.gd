@@ -16,7 +16,7 @@ func key() -> String:
 	return PendingEffectKeys.MIRROR_REALM
 
 
-func nullifies_damage(context: DamageContext) -> bool:
+func nullifies_damage(context: DamageContext, _body: Usage = null) -> bool:
 	return context.is_direct_attack()
 
 

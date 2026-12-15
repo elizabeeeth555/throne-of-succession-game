@@ -229,6 +229,7 @@ func _render_enemy() -> void:
 
 
 ## 敵の特性（王の号令など）と、その今の状態。状態は敵の手番の間だけ出す（英雄の手番の間、敵の履歴は前の敵ターンのもの）。
+## 英雄の手番の間に状態が変わる特性（反照の鎧・砕鐘の儀）は、常に出す。
 func _render_enemy_traits() -> void:
 	var enemy := _battle().enemy
 	_trait_panel.visible = not enemy.traits.is_empty()
@@ -240,7 +241,7 @@ func _render_enemy_traits() -> void:
 	PartSync.sync(_trait_list, _trait_views, ids, func(_id: String) -> Node: return TraitView.create())
 	for i in enemy.traits.size():
 		var state: Variant = null
-		if not _battle().is_over() and _battle().active_side == Side.ENEMY:
+		if not _battle().is_over() and (_battle().active_side == Side.ENEMY or TraitText.shows_state_outside_owner_turn(enemy.traits[i])):
 			state = TraitText.state_of(enemy.traits[i], enemy)
 		(_trait_views[ids[i]] as TraitView).show_trait(enemy.traits[i], state)
 

@@ -34,7 +34,8 @@ func on_damage_taken(_context: DamageContext, _result: DamageResult, _effect_con
 
 ## 持ち主が受けるダメージ1件を、完全に無効にするか（無効化の段）。無効にした量は DamageResult.nullified に入り、バリアもHPも削らない。
 ## 状態は変えない。無効にしたダメージは、on_damage_taken で受け取って引き継ぐ。
-func nullifies_damage(_context: DamageContext) -> bool:
+## body はダメージを出したカード・固有行動の本体の使用（本体によらないダメージでは null）。与える側のターン内の履歴を見るために渡す。
+func nullifies_damage(_context: DamageContext, _body: Usage = null) -> bool:
 	return false
 
 

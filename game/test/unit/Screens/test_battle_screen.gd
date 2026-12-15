@@ -282,6 +282,31 @@ func test_king_battle_runs_through() -> void:
 	assert_eq(_finished.size(), 1)
 
 
+func test_elite_battles_show_the_trait_with_its_state_even_on_the_hero_turn_and_run_through() -> void:
+	for definition in [EnemyCatalog.black_glass_guard, EnemyCatalog.ash_bell_priest]:
+		var screen := _make(definition)
+		var battle: Battle = screen._battle()
+
+		assert_eq(battle.active_side, Side.HERO)
+		assert_true((_node(screen, "TraitPanel") as Control).visible, definition.name)
+		assert_eq(_node(screen, "TraitList").get_child_count(), 1)
+		var state_label := _node(screen, "TraitList").find_child("StateLabel", true, false) as Label
+		assert_true(state_label.visible, definition.name)
+		assert_true(state_label.text.begins_with("状態："))
+
+		assert_true(_play_through(screen), "%sとの戦闘が決着する" % definition.name)
+		screen._render()
+		assert_true((_node(screen, "ResultOverlay") as Control).visible)
+
+
+func test_the_priest_state_shows_the_charge_and_the_removed_barrier() -> void:
+	var screen := _make(EnemyCatalog.ash_bell_priest)
+
+	var state_label := _node(screen, "TraitList").find_child("StateLabel", true, false) as Label
+
+	assert_eq(state_label.text, "状態：蓄力0／3　削られたバリア0／20")
+
+
 func test_result_overlay_blocks_the_menu_and_keeps_the_log_reachable() -> void:
 	var screen := _make(EnemyCatalog.soot_blade_sentry)
 	assert_true(_play_through(screen))

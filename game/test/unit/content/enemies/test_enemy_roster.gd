@@ -31,14 +31,23 @@ func test_an_enemy_with_a_battle_definition_fights_with_that_definition() -> voi
 	assert_eq(result.definition.name, EnemyRoster.name_of(result.definition.id))
 
 
-func test_an_enemy_without_a_battle_definition_yet_fights_with_the_sentry_definition() -> void:
-	for id in [EnemyRoster.BLACK_GLASS_GUARD, EnemyRoster.ASH_BELL_PRIEST]:
-		assert_null(EnemyCatalog.find(id))
+func test_an_id_without_a_battle_definition_fights_with_the_sentry_definition() -> void:
+	assert_null(EnemyCatalog.find("unknown_enemy"))
 
+	var result: EnemyForBattle = EnemyCatalog.for_battle("unknown_enemy")
+
+	assert_same(result.definition, EnemyCatalog.soot_blade_sentry)
+	assert_true(result.is_substitute)
+
+
+func test_both_elites_have_battle_definitions_and_fight_as_themselves_without_substitution() -> void:
+	for id in EnemyRoster.encounters.elites:
 		var result: EnemyForBattle = EnemyCatalog.for_battle(id)
 
-		assert_same(result.definition, EnemyCatalog.soot_blade_sentry)
-		assert_true(result.is_substitute)
+		assert_false(result.is_substitute, id)
+		assert_same(result.definition, EnemyCatalog.find(id))
+		assert_eq(result.definition.id, id)
+		assert_eq(result.definition.name, EnemyRoster.name_of(id))
 
 
 func test_every_normal_enemy_candidate_fights_as_itself_without_substitution() -> void:

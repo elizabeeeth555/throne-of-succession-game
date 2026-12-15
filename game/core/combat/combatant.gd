@@ -322,6 +322,14 @@ func gain_barrier(amount: int) -> void:
 	barrier += amount
 
 
+## バリアを指定の量に再設定する（得る・削るのではなく置き換える）。
+func set_barrier(amount: int) -> void:
+	if amount < 0:
+		push_error("バリアが負です：%d" % amount)
+		return
+	barrier = amount
+
+
 # 外へ渡す読み取り専用の写し。内部の配列を書き換えさせない。
 static func _read_only(source: Array) -> Array:
 	var copy: Array = source.duplicate()

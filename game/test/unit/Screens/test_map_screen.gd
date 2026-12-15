@@ -147,6 +147,27 @@ func test_detail_cancel_closes_without_entering() -> void:
 	assert_eq(_entered.size(), 0)
 
 
+func test_the_elite_confirmation_shows_the_enemy_name_without_the_substitute_note() -> void:
+	var run := _new_run()
+	var elite: MapNode = null
+	while elite == null:
+		for choice in run.choices:
+			if choice.kind == MapNodeKind.ELITE_BATTLE:
+				elite = choice
+		if elite == null:
+			_advance(run, 1)
+	var screen := _make(run)
+
+	_button(screen, elite.id).pressed.emit()
+
+	var dialog := _find(screen, "MapNodeDetailDialog") as MapNodeDetailDialog
+	var enemy_label := dialog.find_child("EnemyLabel", true, false) as Label
+	assert_true(enemy_label.visible)
+	assert_eq(enemy_label.text, "敵：%s" % EnemyRoster.name_of(elite.enemy))
+	assert_true(["黒玻璃の近衛", "灰鐘の司祭"].has(EnemyRoster.name_of(elite.enemy)))
+	assert_false((dialog.find_child("SubstituteNoteLabel", true, false) as Control).visible)
+
+
 func test_elite_detail_shows_enemy_name_and_elite_label_on_node() -> void:
 	var run := _new_run()
 	var elite: MapNode = run.map.nodes.filter(func(n: MapNode) -> bool: return n.kind == MapNodeKind.ELITE_BATTLE)[0]
