@@ -1,0 +1,284 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Screens/result_screen.gd" id="1_result"]
+
+[node name="ResultScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_result")
+
+[node name="HeaderBox" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 424.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="KickerLabel" type="Label" parent="HeaderBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKickerLabel"
+text = "THRONE OF SUCCESSION"
+
+[node name="HeadingLabel" type="Label" parent="HeaderBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultHeadingLabel"
+text = "ランの結果"
+
+[node name="OutcomeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 70.0
+offset_bottom = 130.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"ResultOutcomeVictoryLabel"
+text = "勝利"
+horizontal_alignment = 1
+
+[node name="PortraitFrame" type="Control" parent="."]
+clip_contents = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 160.0
+offset_right = 354.0
+offset_bottom = 456.0
+mouse_filter = 2
+
+[node name="PortraitPlaceholder" type="PanelContainer" parent="PortraitFrame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"PortraitPlaceholderPanel"
+
+[node name="PlaceholderLabel" type="Label" parent="PortraitFrame/PortraitPlaceholder"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PortraitPlaceholderLabel"
+text = "（立ち絵）"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="PortraitImage" type="TextureRect" parent="PortraitFrame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ResultPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 150.0
+offset_right = 1246.0
+offset_bottom = 620.0
+mouse_filter = 2
+theme_type_variation = &"ResultPanel"
+
+[node name="RowGrid" type="GridContainer" parent="ResultPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="OutcomeKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "結果"
+
+[node name="OutcomeValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="EndPointKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "終了地点"
+
+[node name="EndPointValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="HeroKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "英雄"
+
+[node name="HeroValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="HpKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "終了時HP"
+
+[node name="HpValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="ReachedKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "最終到達マス"
+
+[node name="ReachedValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="DefeatedKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "撃破数"
+
+[node name="DefeatedValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="PlayTimeKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "プレイ時間"
+
+[node name="PlayTimeValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="DeckKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "デッキ"
+
+[node name="DeckValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="ReserveKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "控え"
+
+[node name="ReserveValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="BagKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "恒久マナ袋"
+
+[node name="BagValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="InscriptionKeyLabel" type="Label" parent="ResultPanel/RowGrid"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ResultKeyLabel"
+text = "刻印"
+
+[node name="InscriptionValueLabel" type="Label" parent="ResultPanel/RowGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"ResultValueLabel"
+autowrap_mode = 3
+
+[node name="ToTitleButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 50)
+layout_mode = 0
+offset_left = 453.0
+offset_top = 650.0
+offset_right = 673.0
+offset_bottom = 700.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "タイトルへ戻る"
+
+[node name="NewRunButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 50)
+layout_mode = 0
+offset_left = 693.0
+offset_top = 650.0
+offset_right = 913.0
+offset_bottom = 700.0
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 16
+text = "新しいランを始める"
