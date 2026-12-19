@@ -4,7 +4,7 @@ extends CardEffect
 ## 追加の抽選は当ターン抽選と同じ扱い（使え、保存もできる）。白で払った場合は、指定した色の枝。
 
 # 印字コスト「黄＋任意」の任意枠。分岐は印字ではなく実際に払った色で判定する。
-const _BRANCH_SLOT_INDEX: int = 1
+const BRANCH_SLOT_INDEX: int = 1
 
 ## 任意枠を赤で払った場合。
 var red: BranchOutcome
@@ -29,12 +29,12 @@ static func create(p_red: BranchOutcome, p_blue: BranchOutcome, p_yellow: Branch
 func find_error(usage: Usage) -> String:
 	if usage.choice != null:
 		return "選択を受け付けません。"
-	return "" if usage.paid.size() > _BRANCH_SLOT_INDEX else "分岐を決める枠の支払いがありません。"
+	return "" if usage.paid.size() > BRANCH_SLOT_INDEX else "分岐を決める枠の支払いがありません。"
 
 
 func resolve(usage: Usage, context: EffectContext) -> void:
 	# 分岐は実際に払った色で決める（白で払った場合は、指定した色の枝）。
-	var color: int = usage.paid_colors[_BRANCH_SLOT_INDEX]
+	var color: int = usage.paid_colors[BRANCH_SLOT_INDEX]
 	var outcome: BranchOutcome = outcome_of(color)
 	if outcome == null:
 		push_error("%s の枝はありません。" % ManaColor.to_name(color))

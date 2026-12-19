@@ -207,12 +207,13 @@ func test_pressing_a_card_opens_the_play_dialog_once_and_blocks_input() -> void:
 			break
 	assert_not_null(playable)
 	playable.pressed.emit()
-	assert_not_null(screen._modal)
-	assert_true(screen._modal is PlayDialog)
-	var modal: Modal = screen._modal
+	assert_not_null(screen._play_dialog)
+	var dialog: PlayDialog = screen._play_dialog
 	playable.pressed.emit()
-	assert_same(screen._modal, modal, "開いている間は二重に開かない")
+	assert_same(screen._play_dialog, dialog, "開いている間は二重に開かない")
 	assert_false(screen._accepts_hero_input())
+	screen._render()
+	assert_true((_node(screen, "EndTurnButton") as Button).disabled, "カード使用の画面を開いている間はターン終了できない")
 
 
 func test_end_turn_with_nothing_to_save_goes_straight_to_the_enemy_turn() -> void:
@@ -389,62 +390,79 @@ func _five(first: CardInstance) -> Array[Playable]:
 	return hand
 
 
-func test_a_card_that_needs_a_choice_opens_the_choice_dialog_after_the_payment_and_plays_with_the_chosen_extra_payment() -> void:
+func _open_card(screen: BattleScreen, card: CardInstance) -> PlayDialog:
+	screen._open_play_dialog(card)
+	return screen._play_dialog
+
+
+func test_a_card_that_needs_a_choice_is_chosen_in_the_same_dialog_and_plays_with_the_chosen_extra_payment() -> void:
 	var tenjin := CardInstance.new(1, CardCatalog.tenjin)
 	var screen := _make_with_hand(_five(tenjin))
 	var battle: Battle = screen._battle()
-	var reds: Array[int] = []
-	for mana in battle.hero.available_mana:
-		if mana.color == ManaColor.RED and reds.size() < 2:
-			reds.append(mana.id)
-	var request := PlayRequest.new(tenjin.key, reds)
 	var before_hp: int = battle.enemy.hp + battle.enemy.barrier
 
-	screen._on_play_requested(request, tenjin)
-
-	var dialog: PlayChoiceDialog = screen._choice_dialog
+	var dialog := _open_card(screen, tenjin)
 	assert_not_null(dialog)
 	assert_false(screen._accepts_hero_input())
 	assert_eq(battle.enemy.hp + battle.enemy.barrier, before_hp)
+	# 支払い（赤2）は1通りなので選んであり、同じ画面に追加の支払いの選択が出ている（初期は未選択）。
 	var extra: Node = dialog.find_child("ExtraSection", true, false)
+	assert_true(extra.visible)
 	extra.find_child("Options", true, false).get_child(0).pressed.emit()
 	(dialog.find_child("ConfirmButton", true, false) as Button).pressed.emit()
+	(dialog.find_child("ConfirmButton", true, false) as Button).pressed.emit()
 
-	assert_null(screen._choice_dialog)
+	assert_null(screen._play_dialog)
 	assert_true(battle.hero.is_used(tenjin.key))
+	assert_eq(battle.hero.turn_record.plays.size(), 1, "二重に押しても1回だけ解決する")
 	assert_eq(battle.hero.turn_record.plays[0].paid.size(), 3)
 	# 追加1個で18ダメージ（敵のバリアの分も含めた削った量）。
 	assert_eq(before_hp - (battle.enemy.hp + battle.enemy.barrier), 18)
 
 
-func test_cancelling_the_choice_dialog_changes_nothing_and_accepts_input_again() -> void:
+func test_cancelling_the_play_dialog_changes_nothing_and_accepts_input_again() -> void:
 	var tenjin := CardInstance.new(1, CardCatalog.tenjin)
 	var screen := _make_with_hand(_five(tenjin))
 	var battle: Battle = screen._battle()
-	var reds: Array[int] = []
-	for mana in battle.hero.available_mana:
-		if mana.color == ManaColor.RED and reds.size() < 2:
-			reds.append(mana.id)
-	screen._on_play_requested(PlayRequest.new(tenjin.key, reds), tenjin)
+	var dialog := _open_card(screen, tenjin)
 
-	(screen._choice_dialog.find_child("CancelButton", true, false) as Button).pressed.emit()
+	(dialog.find_child("CancelButton", true, false) as Button).pressed.emit()
 
-	assert_null(screen._choice_dialog)
+	assert_null(screen._play_dialog)
 	assert_false(battle.hero.is_used(tenjin.key))
 	assert_true(screen._accepts_hero_input())
 
 
-func test_a_card_without_a_choice_is_played_straight_away() -> void:
+func test_a_card_without_a_choice_is_played_from_the_dialog() -> void:
 	var slash := CardInstance.new(1, CardCatalog.slash)
 	var screen := _make_with_hand(_five(slash))
 	var battle: Battle = screen._battle()
-	var red: int = 0
-	for mana in battle.hero.available_mana:
-		if mana.color == ManaColor.RED:
-			red = mana.id
-			break
+	var dialog := _open_card(screen, slash)
 
-	screen._on_play_requested(PlayRequest.new(slash.key, [red] as Array[int]), slash)
+	assert_false((dialog.find_child("ConfirmButton", true, false) as Button).disabled)
+	(dialog.find_child("ConfirmButton", true, false) as Button).pressed.emit()
 
-	assert_null(screen._choice_dialog)
+	assert_null(screen._play_dialog)
 	assert_true(battle.hero.is_used(slash.key))
+
+
+func test_the_hero_panel_shows_the_inscription() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var label := _node(screen, "HeroInscriptionLabel") as Label
+	assert_true(label.text.begins_with("刻印"))
+	assert_eq(label.tooltip_text, label.text, "長い文は指したときの詳細で読める")
+
+
+func test_available_mana_has_a_hover_detail_and_new_mana_arrives_with_a_short_movement() -> void:
+	var screen := _make(EnemyCatalog.soot_blade_sentry)
+	var orbs := _node(screen, "AvailableOrbs").get_children().filter(func(n: Node) -> bool: return n is ManaOrb)
+	assert_gt(orbs.size(), 0)
+	var mana: Mana = screen._battle().hero.available_mana[0]
+	assert_eq((orbs[0] as ManaOrb).tooltip_text, GameText.mana(mana))
+	assert_eq((orbs[0] as ManaOrb).mouse_filter, Control.MOUSE_FILTER_PASS)
+	assert_true((orbs[0] as ManaOrb).is_arriving(), "引いたマナは短い移動演出で入る")
+	# 状態が変わらずに描き直しても、同じマナには演出をかけ直さない。
+	(orbs[0] as ManaOrb)._arrival = 0.0
+	screen._render()
+	assert_false((orbs[0] as ManaOrb).is_arriving())
+

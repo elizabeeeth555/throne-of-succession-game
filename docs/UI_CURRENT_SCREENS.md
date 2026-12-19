@@ -1,6 +1,6 @@
 # UI_CURRENT_SCREENS — 現行画面の記録と移行状況（全画面シーン方式への移行）
 
-> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（勝利報酬・カード獲得イベントの新規画面は[Issue #58](https://github.com/elizabeeeth555/throne-of-succession-game/issues/58)、GDScript移行完了、英雄選択のシーン化、マップ・リザルトのシーン化、戦闘画面のシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)・[#64](https://github.com/elizabeeeth555/throne-of-succession-game/issues/64)・[#65](https://github.com/elizabeeeth555/throne-of-succession-game/issues/65)）。**全画面（タイトル・英雄選択・マップ・戦闘・リザルト）のシーン化が完了した**（#65）。画面は**GDScriptで書き、画面はすべてシーン、シーンではないのは戦闘中に重ねるモーダル4つ（ラン中メニュー・カード使用・マナ保存・戦闘ログ。`Modal`派生のコード構築）だけ**（`game/Screens/*.gd`・`game/Dialogs/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
+> 記録時点：main `83d0a97`（2026-12-12）、移行状況の更新は2026-12-15（勝利報酬・カード獲得イベントの新規画面は[Issue #58](https://github.com/elizabeeeth555/throne-of-succession-game/issues/58)、GDScript移行完了、英雄選択のシーン化、マップ・リザルトのシーン化、戦闘画面のシーン化。[Issue #71](https://github.com/elizabeeeth555/throne-of-succession-game/issues/71)・[#62](https://github.com/elizabeeeth555/throne-of-succession-game/issues/62)・[#63](https://github.com/elizabeeeth555/throne-of-succession-game/issues/63)・[#64](https://github.com/elizabeeeth555/throne-of-succession-game/issues/64)・[#65](https://github.com/elizabeeeth555/throne-of-succession-game/issues/65)）。**全画面（タイトル・英雄選択・マップ・戦闘・リザルト）のシーン化が完了した**（#65）。画面は**GDScriptで書き、画面はすべてシーン、シーンではないのは戦闘中に重ねるモーダル3つ（ラン中メニュー・マナ保存・戦闘ログ。`Modal`派生のコード構築）だけ**（カード使用は#109でシーン化）（`game/Screens/*.gd`・`game/Dialogs/*.gd`）。シーン方式への移行前後を比較し、操作が欠けていないことを確かめるための記録。画面の仕様は[SPEC](SPEC.md)、承認済みモックは[mockups/m4](mockups/m4/README.md)が正本で、ここでは再定義しない。規約は[UI_CONVENTIONS](UI_CONVENTIONS.md)。
 
 ## スクリーンショットについて
 
@@ -19,7 +19,7 @@
 | タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`＋`title_screen.gd`、確認は`Dialogs/DiscardConfirmDialog.tscn`＋`discard_confirm_dialog.gd`） | シーン（スクリプトはGDScript。#71で`.cs`→`.gd`に付け替え） | 移行済み（#61。目視はユーザー確認待ち） | 取得済み |
 | 英雄選択 | `HeroSelectScreen`（`Screens/HeroSelectScreen.tscn`＋`hero_select_screen.gd`、候補カードは部品`Parts/HeroCandidateCard.tscn`＋`hero_candidate_card.gd`） | シーン | 移行済み（#62。目視はユーザー確認待ち） | 取得済み |
 | マップ | `MapScreen`（`Screens/MapScreen.tscn`＋`map_screen.gd`、マスは部品`Parts/MapNodeButton.tscn`＋`map_node_button.gd`、線は`Screens/map_link_layer.gd`、移動確認は`Dialogs/MapNodeDetailDialog.tscn`、イベント画面は`Dialogs/MapEventDialog.tscn`、王の情報は`Dialogs/KingInfoDialog.tscn`＋`king_info_dialog.gd`） | シーン | 移行済み（#63。M4-MAP-002の閲覧・カメラ・王情報を#108で追加。目視はユーザー確認待ち。ラン中メニューは下の`RunMenu`のまま。スクリーンショットは`screenshots/map-camera/`） | 取得済み |
-| 戦闘 | `BattleScreen`（`Screens/BattleScreen.tscn`＋`battle_screen.gd`。部品は`Parts/`の`CardView`・`EnemyPlayableView`・`TraitView`・`EnemyManaPanel`（＋`ManaOrbRow`）・`PendingEffectChips`（＋`PendingEffectChip`）・`ManaOrb`・`ArtFrame`・`DevPanel`。繰り返し要素は`Ui/part_sync.gd`のIDで使い回す） | シーン | 移行済み（#65。全画面シーン化の最後。目視はユーザー確認待ち。重ねるモーダルは下の4つのまま） | 取得済み |
+| 戦闘 | `BattleScreen`（`Screens/BattleScreen.tscn`＋`battle_screen.gd`。部品は`Parts/`の`CardView`・`EnemyPlayableView`・`TraitView`・`EnemyManaPanel`（＋`ManaOrbRow`）・`PendingEffectChips`（＋`PendingEffectChip`）・`ManaOrb`・`ArtFrame`・`DevPanel`。繰り返し要素は`Ui/part_sync.gd`のIDで使い回す） | シーン | 移行済み（#65。全画面シーン化の最後。目視はユーザー確認待ち。#109で左下に刻印、マナのホバー詳細・短い移動演出、カード使用の1画面化。スクリーンショットは`screenshots/battle-ui/`。重ねるモーダルのうちラン中メニュー・マナ保存・戦闘ログはコード構築のまま） | 取得済み |
 | 勝利報酬 | `RewardScreen`（`Screens/RewardScreen.tscn`＋`reward_screen.gd`。候補の提示・選択・交換の入力は部品`Parts/CardOfferPanel.tscn`＋`card_offer_panel.gd`、カードは部品`Parts/RewardCardButton.tscn`（交換の一覧は小さい版`Parts/OwnedCardButton.tscn`）、交換は`Dialogs/ExchangeDialog.tscn`＋`exchange_dialog.gd`。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち。スクリーンショットは`screenshots/reward/`） | 取得済み |
 | カード獲得イベント | `CardEventScreen`（`Screens/CardEventScreen.tscn`＋`card_event_screen.gd`。候補・交換は上の`CardOfferPanel`・`ExchangeDialog`を共有。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち）。マップ上の「準備中」のイベント画面（`MapEventDialog`）は、カード獲得のマスでは出さない | 取得済み |
 | マナ工房 | `ManaWorkshopScreen`（`Screens/ManaWorkshopScreen.tscn`＋`mana_workshop_screen.gd`。袋のマナは`ManaChoiceButton`部品。#90） | シーン | 新規（シーン方式・機能優先の最小構成。モック寄せはスライス6。目視はユーザー確認待ち）。マナ工房のマスでは`MapEventDialog`を出さずこの画面へ移る | 取得済み |
@@ -30,12 +30,11 @@
 | 編成 | `DeckDialog`（`Dialogs/DeckDialog.tscn`＋`deck_dialog.gd`。カードは小さい版の部品`Parts/OwnedCardButton.tscn`を個体IDで使い回す。マップの`HeroPanel`内「編成」ボタン`DeckButton`から開く。#59） | シーン | 新規（シーン方式のモーダル。目視はユーザー確認待ち。スクリーンショットは`screenshots/deck/`） | 取得済み |
 | ラン結果 | `ResultScreen`（`Screens/ResultScreen.tscn`＋`result_screen.gd`） | シーン | 移行済み（#64。目視はユーザー確認待ち） | 取得済み |
 | ラン中メニュー | `RunMenu`（`Modal`派生。`run_menu.gd`。マップ・戦闘が共有） | コード生成（GDScript） | 未移行（#65では対象外。マップと戦闘が共有するモーダルで、シーン化は別Issueにする） | 取得済み |
-| カード使用（支払い） | `PlayDialog`（`Modal`派生。`play_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
-| カード使用の必要選択 | `PlayChoiceDialog`（`Dialogs/PlayChoiceDialog.tscn`＋`play_choice_dialog.gd`、選択肢は部品`Parts/ManaChoiceSection.tscn`・`ManaChoiceButton.tscn`。カード拡充 #57） | シーン | 新規（シーン方式。目視はユーザー確認待ち。スクリーンショットは`screenshots/card-expansion/`） | 取得済み |
+| カード使用 | `PlayDialog`（`Dialogs/PlayDialog.tscn`＋`play_dialog.gd`。詳細は部品`Parts/CardDetail.tscn`、支払いの枠は`Parts/PaymentSlotSection.tscn`、追加選択は`Parts/ManaChoiceSection.tscn`・`ManaChoiceButton.tscn`） | シーン | 移行済み（#109。旧コード構築の支払いモーダルと、カード拡充 #57 の必要選択ダイアログ`PlayChoiceDialog`を1画面に統合。目視はユーザー確認待ち。スクリーンショットは`screenshots/battle-ui/`） | 取得済み |
 | マナ保存の選択 | `SaveDialog`（`Modal`派生。`save_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 | 戦闘ログ | `LogDialog`（`Modal`派生。`log_dialog.gd`） | コード生成（GDScript） | 未移行 | 取得済み |
 
-共通（コード生成のモーダル4つ）：枠と暗幕は`Ui/modal.gd`、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
+共通（コード生成のモーダル3つ）：枠と暗幕は`Ui/modal.gd`、色は`Ui/palette.gd`、部品の見た目は`Ui/widgets.gd`で組み立てている。画面の切り替えは`main.gd`の`_show(screen)`で、画面を丸ごと差し替える。
 
 ## 画面ごとの構成と主要操作
 
@@ -74,8 +73,9 @@
 
 - 構成：ヘッダーと右上「メニュー」、敵（名前・HP・バリア・待機効果チップ・公開カード5枚まで・特性パネル・立ち絵）、英雄（HP・バリア・待機効果チップ）、使えるマナ／プール／袋の表示、手札（`CardView`）、右上の敵マナ欄（`EnemyManaPanel`：当ターン・持越・抽選順「次／+1／+2／+3」）、右側の「戦闘ログ」ボタン、手番の表示、右下「ターン終了 →」。敵の進行のエラー表示と決着の表示は、シーン内の非表示ノードで切り替える。開発ビルドのみ開発用パネル（`DevPanel`。F3で切り替え）。盤面の枠・手札置き場・各パネルの位置はシーンのノード（`HandContainer`・`EnemyPlayables`・`ManaTrayCenter`・`BagPanel`・`HeroPanel`など）で、エディタで動かせる。
 - 操作：
-  - 手札のカードを押す → カード使用（支払い）モーダル（`PlayDialog`）。使えないカードは押せない。使用済みは表示で区別。
-  - 使う前に選ぶものがあるカード（天尽の追加の支払い、点火の返却対象、剥奪の破壊対象）は、支払いの後に必要選択ダイアログ（`PlayChoiceDialog`）を重ねる。選び終えるまで使用は押せず、キャンセルでは何も変えない。
+  - 手札のカードを押す → カード使用モーダル（`PlayDialog`）。使えないカードは押せない。使用済みは表示で区別。
+  - 使う前に選ぶものがあるカード（天尽の追加の支払い、点火の返却対象、剥奪の破壊対象、調律・再編の対象と色）は、同じモーダルの支払いの下で選ぶ。選び終えるまで使用は押せず、キャンセルでは何も変えない。
+  - 左下の英雄欄に刻印（条件と効果の文。収まらない分は指したときの詳細）。使えるマナ・プール・袋の玉は指すと詳細を出し、新しく使えるようになったマナは短い移動演出で入る。
   - 「ターン終了 →」→ マナ保存の選択モーダル（`SaveDialog`。0〜上限個を確定）→ 敵の手番。
   - 「戦闘ログ」→ ログ一覧（`LogDialog`）。「メニュー」→ ラン中メニュー。
   - 決着後：「マップへ戻る」（勝利）／「ランを終える」（敗北）、「戦闘ログを見る」。敵の進行でエラーが出たときは「ランをやめる」。
@@ -89,10 +89,10 @@
 
 - 項目：「ゲームに戻る」「設定」「中断してタイトルへ」「リタイア」。中断・リタイアは確認を経る（中断は最後の保存地点から再開、リタイアは再開できなくなる）。
 
-### カード使用（支払い）（M4-UI-001、モーダル）
+### カード使用（M4-UI-001、モーダル）
 
-- 構成：上からカードの詳細、枠ごとの支払いの選択、キャンセル／使用。
-- 操作：枠ごとにマナを選ぶ（自動で埋まる枠あり）。選び終えるまで「使用」は押せない。キャンセルでは何も変えない。
+- 構成：上からカードの詳細（全カード同じ大きさ。分岐術は枝ごとの行で、払う色の枝を強調）、枠ごとの支払いの選択、必要なときだけ追加選択（天尽の追加の支払い・点火・調律・再編・剥奪の対象など）、キャンセル／使用。
+- 操作：枠ごとにマナを選ぶ（実質1通りの枠は自動で埋まる）。支払いを選び終えると追加選択が出る（天尽の追加は初期未選択）。選び終えるまで「使用」は押せない。キャンセルでは何も変えない。
 
 ### マナ保存の選択（M4-UI-001、モーダル）
 
