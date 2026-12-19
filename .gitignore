@@ -1,6 +1,9 @@
 # Godot：エディタのキャッシュ・インポート結果
 .godot/
 /android/
+# 素材のインポート生成物（Godotがエディタ・--importで作る）。
+# 追跡済みのアドオン同梱物（game/addons/gut/ の .import）は対象外にするため、素材配下だけに限る。
+game/assets/**/*.import
 
 # IDEの個人設定
 .idea/
