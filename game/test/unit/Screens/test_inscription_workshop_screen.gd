@@ -143,3 +143,14 @@ func test_the_effect_stage_always_exchanges_for_one_of_two() -> void:
 	assert_eq(_conditions.size(), 0)
 	assert_false((screen.find_child("EffectPanel", true, false) as Control).visible, "完成時は新刻印のみ表示")
 	assert_string_contains((screen.find_child("CurrentLabel", true, false) as Label).text, InscriptionText.effect_text(run.inscription_offer.effects[0]))
+
+
+func test_a_selected_condition_shows_the_common_selection_look() -> void:
+	var screen := _make(_at_workshop())
+	var button := _button(screen, "ConditionButton0")
+	button.pressed.emit()
+	assert_eq(button.theme_type_variation, ChoiceState.SELECTED)
+	assert_true((button.find_child("TickBadge", true, false) as Control).visible)
+	assert_false(ChoiceState.is_dimmed(_button(screen, "ConditionButton1")))
+	button.pressed.emit()
+	assert_eq(button.theme_type_variation, ChoiceState.NORMAL)

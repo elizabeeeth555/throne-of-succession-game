@@ -37,9 +37,10 @@ func _ready() -> void:
 	var upgraded: int = 0
 	for card in cards:
 		# 閲覧専用なので押せない部品として並べる（見た目は通常のカードと同じ）。
+		# 選択肢ではないので減光しない：押せなくするのは、部品の _ready（ChoiceState で未選択に揃える）が済んでから。
 		var button := RewardCardButton.create_owned(card)
-		button.disabled = true
 		_deck_row.add_child(button)
+		button.disabled = true
 		if card.is_upgraded:
 			upgraded += 1
 	_card_upgrade_label.text = "カード強化　%s" % ("なし" if upgraded == 0 else "%d枚（＋）" % upgraded)

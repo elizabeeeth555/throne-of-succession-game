@@ -29,7 +29,8 @@ game/
     Styles/                    StyleBoxなど（例：PanelGold.tres）
     Fonts/                     フォント
   Resources/                   見た目以外の共有Resource（`class_name`付きのResource派生の.tres）
-  Media/ Text/ Ui/             素材の引き口・表示用の語・補助（Ui/は、コード構築のモーダルが使う色と部品の組み立てと、繰り返し要素をIDで使い回す`part_sync.gd`）。画面をシーン方式へ移すたびに、不要になったものを整理する
+  Media/ Text/ Ui/             素材の引き口・表示用の語・補助（Ui/は、コード構築のモーダルが使う色と部品の組み立てと、繰り返し要素をIDで使い回す`part_sync.gd`と、画面共通の選択強調・解除・無効状態を切り替える`choice_state.gd`）。画面をシーン方式へ移すたびに、不要になったものを整理する
+  assets/ui/                   UIの図像素材（例：流派の紋章 emblems/*.svg）。シーンから直接参照し、エディタで差し替えられる
 ```
 
 - `.gd`は対応する`.tscn`と**同じフォルダ**に置き、名前は`snake_case`にする（`TitleScreen.tscn`と`title_screen.gd`）。`class_name`は`.tscn`と同じ`PascalCase`（[GDSCRIPT_CONVENTIONS](GDSCRIPT_CONVENTIONS.md) §3）。

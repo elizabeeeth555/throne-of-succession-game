@@ -111,3 +111,30 @@ func test_an_enhanced_mana_cannot_be_chosen() -> void:
 	var screen := _make(run)
 	assert_true(_bag(screen)[0].disabled)
 	assert_false(_bag(screen)[1].disabled)
+
+
+func test_a_disabled_method_and_an_enhanced_mana_are_dimmed() -> void:
+	var run := _at_workshop()
+	run._bag[0] = PermanentMana.new(run.bag[0].id, run.bag[0].color, ManaEnhancement.ATTACK)
+	var screen := _make(run)
+	assert_false(ChoiceState.is_dimmed(_button(screen, "EnhanceModeButton")))
+	_button(screen, "EnhanceModeButton").pressed.emit()
+	assert_true(ChoiceState.is_dimmed(_bag(screen)[0]))
+	assert_false(ChoiceState.is_dimmed(_bag(screen)[1]))
+
+	for i in run.bag.size():
+		run._bag[i] = PermanentMana.new(run.bag[i].id, run.bag[i].color, ManaEnhancement.ATTACK)
+	var blocked := _make(run)
+	assert_true(ChoiceState.is_dimmed(_button(blocked, "EnhanceModeButton")))
+
+
+func test_selected_choices_show_a_tick_and_clicking_again_clears_it() -> void:
+	var screen := _make(_at_workshop())
+	_button(screen, "AddModeButton").pressed.emit()
+	_button(screen, "RedButton").pressed.emit()
+	var red := _button(screen, "RedButton")
+	assert_eq(red.theme_type_variation, ChoiceState.SELECTED)
+	assert_true((red.find_child("TickBadge", true, false) as Control).visible)
+	_button(screen, "RedButton").pressed.emit()
+	assert_eq(red.theme_type_variation, ChoiceState.NORMAL)
+	assert_false((red.find_child("TickBadge", true, false) as Control).visible)

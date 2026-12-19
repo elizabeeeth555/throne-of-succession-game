@@ -474,3 +474,15 @@ func test_the_king_node_is_viewable_even_in_the_whole_view_and_never_enters() ->
 	assert_false(is_instance_valid(dialog))
 	button.pressed.emit()
 	assert_eq(screen.get_children().filter(func(c: Node) -> bool: return c is KingInfoDialog).size(), 1, "閉じた後はまた開ける")
+
+
+func test_the_king_deck_cards_are_view_only_and_not_dimmed() -> void:
+	var run := _new_run()
+	var screen := _make(run)
+	_button(screen, _king_node(run).id).pressed.emit()
+	var dialog := screen.get_children().filter(func(c: Node) -> bool: return c is KingInfoDialog)[0] as KingInfoDialog
+	var cards: Array = (dialog.find_child("DeckRow", true, false) as Node).get_children()
+	assert_false(cards.is_empty())
+	for card in cards:
+		assert_true((card as Button).disabled, "閲覧専用で押せない")
+		assert_false(ChoiceState.is_dimmed(card as Control), "選択肢ではないので減光しない")

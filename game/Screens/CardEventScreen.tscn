@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Screens/card_event_screen.gd" id="1_screen"]
 [ext_resource type="PackedScene" path="res://Parts/CardOfferPanel.tscn" id="2_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/emblems/power.svg" id="3_power"]
+[ext_resource type="Texture2D" path="res://assets/ui/emblems/guard.svg" id="4_guard"]
+[ext_resource type="Texture2D" path="res://assets/ui/emblems/technique.svg" id="5_technique"]
 
 [node name="CardEventScreen" type="Control"]
 layout_mode = 3
@@ -68,6 +71,8 @@ focus_mode = 0
 theme_type_variation = &"CandidateCard"
 theme_override_font_sizes/font_size = 22
 text = "力"
+icon = ExtResource("3_power")
+expand_icon = true
 
 [node name="GuardStyleButton" type="Button" parent="StyleRow"]
 unique_name_in_owner = true
@@ -77,6 +82,8 @@ focus_mode = 0
 theme_type_variation = &"CandidateCard"
 theme_override_font_sizes/font_size = 22
 text = "護"
+icon = ExtResource("4_guard")
+expand_icon = true
 
 [node name="TechniqueStyleButton" type="Button" parent="StyleRow"]
 unique_name_in_owner = true
@@ -86,6 +93,8 @@ focus_mode = 0
 theme_type_variation = &"CandidateCard"
 theme_override_font_sizes/font_size = 22
 text = "技"
+icon = ExtResource("5_technique")
+expand_icon = true
 
 [node name="CardOfferPanel" parent="." instance=ExtResource("2_panel")]
 unique_name_in_owner = true

@@ -161,15 +161,16 @@ func _refresh() -> void:
 	_confirm_button.disabled = _acted or not is_ready_to_confirm()
 
 
+## 選択強調・無効の見た目は画面共通の ChoiceState（確定後は選んだもの以外を減光する）。
 func _mark(button: Button, selected: bool) -> void:
-	button.theme_type_variation = &"SelectedCandidateCard" if selected else &"CandidateCard"
+	ChoiceState.apply(button, selected, not _acted)
 
 
 func _confirm() -> void:
 	if _acted or not is_ready_to_confirm():
 		return
 	_acted = true
-	_confirm_button.disabled = true
+	_refresh()
 	if _is_condition_stage():
 		var color: Variant = null
 		if InscriptionCatalog.workshop_pool().needs_color(_selected) and _color >= 0:

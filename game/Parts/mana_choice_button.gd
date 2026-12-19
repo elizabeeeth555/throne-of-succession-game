@@ -24,9 +24,10 @@ func show_kind(kind: ManaKind, selected: bool) -> void:
 	_orb.show_kind(kind, _ORB_DIAMETER, selected)
 
 
-## 恒久袋のマナ1個の玉を出す（マナ工房）。selected なら選んでいる表示、強化済みなど選べないときは disabled にする。
+## 恒久袋のマナ1個の玉を出す（マナ工房）。selected なら選んでいる表示、強化済みなど選べないときは disabled にし、画面共通の無効の減光（ChoiceState）にする。
 func show_permanent(mana: PermanentMana, selected: bool, can_choose: bool) -> void:
 	tooltip_text = GameText.token(mana.token())
 	disabled = not can_choose
+	ChoiceState.dim(self, not can_choose and not selected)
 	_orb.show_token(mana.token(), _ORB_DIAMETER, selected)
 	_orb.mouse_filter = Control.MOUSE_FILTER_IGNORE

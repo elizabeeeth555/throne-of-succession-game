@@ -2,7 +2,8 @@ class_name CardEventScreen
 extends Control
 ## カード獲得イベント（M4-REWARD-001）：流派（力・護・技）を選ぶとその流派の候補が確定し（流派は変えられない）、候補から獲得するか、見送ってマップへ進む。
 ## 見た目と配置は CardEventScreen.tscn、ここは状態の反映と入力だけ。候補の提示・選択・交換の入力は部品 CardOfferPanel が扱う。
-## 流派を選んだ後の候補は、ランの状態（RunState.reward_offer）から出し直した画面で表示する（流派のボタンは選んだ流派だけ金枠で、押せない）。
+## 流派を選んだ後の候補は、ランの状態（RunState.reward_offer）から出し直した画面で表示する（流派のボタンは押せず、選んだ流派だけ金枠と✓、ほかは減光）。
+## 流派はマナ色と混同しないよう、中立色の紋章（.tscn のボタンの icon）と名前で示す。
 ## 流派を選ぶ前でも見送れる。報酬選択中は保存しないので、中断するとこのマスに入る前から再開する。
 
 const SCENE_PATH: String = "res://Screens/CardEventScreen.tscn"
@@ -49,9 +50,8 @@ func _ready() -> void:
 		var button: Button = buttons[style]
 		if offer == null:
 			button.pressed.connect(_choose_style.bind(style))
-		else:
-			button.disabled = true
-			button.theme_type_variation = &"SelectedCandidateCard" if style == offer.style else &"CandidateCard"
+		# 選んだ後は3つとも押せず、選んだ流派だけ金枠と✓、ほかは無効の減光（画面共通の ChoiceState）。
+		ChoiceState.apply(button, offer != null and style == offer.style, offer == null)
 	_hint_label.text = _CHOOSE_HINT if offer == null else _CHOSEN_HINT
 	_offer_panel.setup(_run, offer, _claim, _skip)
 	_menu_button.pressed.connect(_open_menu)
