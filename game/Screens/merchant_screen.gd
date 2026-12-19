@@ -157,8 +157,9 @@ func _refresh() -> void:
 	_update_confirm()
 
 
+## タブの選択は金枠だけ（✓は選んで確定する項目に付ける）。見た目は画面共通の ChoiceState。
 func _mark(button: Button, selected: bool) -> void:
-	button.theme_type_variation = &"SelectedCandidateCard" if selected else &"CandidateCard"
+	ChoiceState.apply(button, selected, true, false)
 
 
 ## 商品の枠を、いまの在庫に合わせる（種類IDが変わった枠だけ部品を作り直す）。

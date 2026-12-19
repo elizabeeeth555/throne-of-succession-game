@@ -16,7 +16,6 @@ var card_id: String = ""
 @onready var _cost_orbs: Control = %CostOrbs
 @onready var _kind_label: Label = %KindLabel
 @onready var _style_label: Label = %StyleLabel
-@onready var _tick_badge: Control = %TickBadge
 @onready var _art: ArtFrame = %ArtFrame
 @onready var _effect_label: Label = %EffectLabel
 
@@ -51,7 +50,6 @@ func _ready() -> void:
 	set_selected(false)
 
 
-## 選択中の見た目（金枠と✓）にするか。
+## 選択中の見た目（金枠と✓）にするか。見た目の切り替えは画面共通の ChoiceState。
 func set_selected(selected: bool) -> void:
-	theme_type_variation = &"SelectedCandidateCard" if selected else &"CandidateCard"
-	_tick_badge.visible = selected
+	ChoiceState.apply(self, selected, not disabled)

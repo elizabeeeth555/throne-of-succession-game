@@ -125,3 +125,22 @@ func test_a_chosen_styles_candidates_are_only_that_style_or_rares() -> void:
 
 	for card: RewardCardButton in _cards(screen):
 		assert_true(rares.has(card.card_id) or CardCatalog.get_definition(card.card_id).style == CardStyle.GUARD, card.card_id)
+
+
+func test_styles_are_shown_with_neutral_emblems() -> void:
+	var screen := _make(_at_card_event())
+	for node_name in ["PowerStyleButton", "GuardStyleButton", "TechniqueStyleButton"]:
+		assert_not_null(_button(screen, node_name).icon, node_name)
+	assert_ne(_button(screen, "PowerStyleButton").icon, _button(screen, "GuardStyleButton").icon)
+	assert_ne(_button(screen, "GuardStyleButton").icon, _button(screen, "TechniqueStyleButton").icon)
+
+
+func test_after_choosing_only_the_chosen_style_is_ticked_and_the_others_are_dimmed() -> void:
+	var run := _at_card_event()
+	run.choose_event_style(CardStyle.GUARD, RewardCatalog.pool())
+	var screen := _make(run)
+	var chosen := _button(screen, "GuardStyleButton")
+	assert_false(ChoiceState.is_dimmed(chosen))
+	assert_true((chosen.find_child("TickBadge", true, false) as Control).visible)
+	assert_true(ChoiceState.is_dimmed(_button(screen, "PowerStyleButton")))
+	assert_true(ChoiceState.is_dimmed(_button(screen, "TechniqueStyleButton")))

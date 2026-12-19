@@ -1,7 +1,7 @@
 class_name HeroCandidateCard
 extends Button
 ## 英雄選択の候補1人のカード（立ち絵・流派・名前・初期固有カード・初期刻印）。見た目と配置は HeroCandidateCard.tscn、ここは表示内容の反映と選択状態だけ。
-## 押された通知は Button の pressed をそのまま使う。選択状態は set_selected で反映する（枠と✓の見た目は Theme の型バリエーション）。
+## 押された通知は Button の pressed をそのまま使う。選択状態は set_selected で反映する（金枠と✓の切り替えは画面共通の ChoiceState、見た目の値は Theme の型バリエーション）。
 
 const SCENE_PATH: String = "res://Parts/HeroCandidateCard.tscn"
 ## 初期固有カードのコスト枠の玉の直径（部品 ManaOrb への指定）。
@@ -12,7 +12,6 @@ var _hero: Hero = null
 @onready var _portrait_placeholder: Control = %PortraitPlaceholder
 @onready var _portrait_image: TextureRect = %PortraitImage
 @onready var _school_label: Label = %SchoolLabel
-@onready var _tick_badge: Control = %TickBadge
 @onready var _name_label: Label = %NameLabel
 @onready var _card_line: HBoxContainer = %CardLine
 @onready var _card_name_label: Label = %CardNameLabel
@@ -48,8 +47,7 @@ func _ready() -> void:
 
 ## 選択中の見た目（金枠と✓）にするか。
 func set_selected(selected: bool) -> void:
-	theme_type_variation = &"SelectedCandidateCard" if selected else &"CandidateCard"
-	_tick_badge.visible = selected
+	ChoiceState.apply(self, selected, not disabled)
 
 
 ## 初期デッキのうち、英雄の流派のカード（流派のカードは1枚だけ）。

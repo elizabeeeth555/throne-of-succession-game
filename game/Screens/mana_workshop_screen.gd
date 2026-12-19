@@ -76,9 +76,7 @@ func _ready() -> void:
 		button.pressed.connect(_toggle_target.bind(mana.id))
 		_bag_buttons.append(button)
 		_bag_flow.add_child(button)
-	var can_enhance: bool = _run.can_enhance_mana()
-	_enhance_mode_button.disabled = not can_enhance
-	_notice_label.visible = not can_enhance
+	_notice_label.visible = not _run.can_enhance_mana()
 	_notice_label.text = _NO_TARGET
 	_confirm_button.pressed.connect(_confirm)
 	_menu_button.pressed.connect(_open_menu)
@@ -125,16 +123,16 @@ func is_ready_to_confirm() -> bool:
 	return _mode == Mode.ENHANCE and _target_id != 0 and _enhancement != ManaEnhancement.NONE
 
 
-## 選択の見た目を状態に合わせる（部品は作り直さず、選択・押せるかだけを更新する）。
+## 選択の見た目を状態に合わせる（部品は作り直さず、選択・押せるかだけを更新する）。選択強調・無効の見た目は画面共通の ChoiceState。
 func _refresh() -> void:
-	_add_mode_button.theme_type_variation = &"SelectedCandidateCard" if _mode == Mode.ADD else &"CandidateCard"
-	_enhance_mode_button.theme_type_variation = &"SelectedCandidateCard" if _mode == Mode.ENHANCE else &"CandidateCard"
+	ChoiceState.apply(_add_mode_button, _mode == Mode.ADD, not _acted)
+	ChoiceState.apply(_enhance_mode_button, _mode == Mode.ENHANCE, not _acted and _run.can_enhance_mana())
 	_add_panel.visible = _mode == Mode.ADD
 	_enhance_panel.visible = _mode == Mode.ENHANCE
 	for color in _color_buttons:
-		(_color_buttons[color] as Button).theme_type_variation = &"SelectedCandidateCard" if color == _add_color else &"CandidateCard"
-	_attack_button.theme_type_variation = &"SelectedCandidateCard" if _enhancement == ManaEnhancement.ATTACK else &"CandidateCard"
-	_defense_button.theme_type_variation = &"SelectedCandidateCard" if _enhancement == ManaEnhancement.DEFENSE else &"CandidateCard"
+		ChoiceState.apply(_color_buttons[color], color == _add_color, not _acted)
+	ChoiceState.apply(_attack_button, _enhancement == ManaEnhancement.ATTACK, not _acted)
+	ChoiceState.apply(_defense_button, _enhancement == ManaEnhancement.DEFENSE, not _acted)
 	var bag := _run.bag
 	for i in bag.size():
 		_bag_buttons[i].show_permanent(bag[i], bag[i].id == _target_id, bag[i].enhancement == ManaEnhancement.NONE)
@@ -145,9 +143,7 @@ func _confirm() -> void:
 	if _acted or not is_ready_to_confirm():
 		return
 	_acted = true
-	_confirm_button.disabled = true
-	_add_mode_button.disabled = true
-	_enhance_mode_button.disabled = true
+	_refresh()
 	_hint_label.text = _DONE
 	if _done_seconds <= 0.0:
 		_notify()
