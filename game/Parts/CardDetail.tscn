@@ -1,0 +1,81 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Parts/card_detail.gd" id="1_detail"]
+[ext_resource type="PackedScene" path="res://Parts/ArtFrame.tscn" id="2_ArtFrame"]
+
+[node name="CardDetail" type="PanelContainer"]
+custom_minimum_size = Vector2(252, 336)
+mouse_filter = 2
+theme_type_variation = &"PlayCardDetailPanel"
+script = ExtResource("1_detail")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="NameLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PlayCardNameLabel"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="InfoRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="CostOrbs" type="HBoxContainer" parent="Content/InfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="KindLabel" type="Label" parent="Content/InfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleSmallMutedLabel"
+
+[node name="ArtFrame" parent="Content" instance=ExtResource("2_ArtFrame")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "カード絵"
+
+[node name="EffectLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PlayCardEffectLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BranchList" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="BranchRedLabel" type="Label" parent="Content/BranchList"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PlayBranchLabel"
+autowrap_mode = 3
+
+[node name="BranchBlueLabel" type="Label" parent="Content/BranchList"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PlayBranchLabel"
+autowrap_mode = 3
+
+[node name="BranchYellowLabel" type="Label" parent="Content/BranchList"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PlayBranchLabel"
+autowrap_mode = 3

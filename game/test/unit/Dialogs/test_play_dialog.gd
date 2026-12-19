@@ -1,5 +1,6 @@
 extends GutTest
-## 使う前の必要選択の画面（シーン）。何を選ばせるかは core の答えのまま出し、選び終えるまで使用を押せず、キャンセルでは何も変えない。
+## カード使用の画面（シーン。M4-UI-001）。1画面で、詳細・合法な支払い候補・使う前の必要選択（追加の支払い・対象など）を選ぶ。
+## 支払いの候補・何を選ばせるかは core の答えのまま出し、選び終えるまで使用を押せず、キャンセルでは何も変えない。
 
 const S = preload("res://test/unit/core/combat/combat_test_support.gd")
 const C = preload("res://test/unit/content/cards/card_test_support.gd")
@@ -21,11 +22,25 @@ func _on_cancel() -> void:
 	_cancelled += 1
 
 
-func _open(battle: Battle, card: CardInstance, colors: Array) -> PlayChoiceDialog:
-	var base := PlayRequest.new(card.key, S.ids(battle, colors))
-	var dialog := PlayChoiceDialog.create(battle, card, base, _on_use, _on_cancel)
+## 画面を開き、印字コストの枠ごとに colors の色（持越でない実マナ）の種類を選ぶ（自動で選ばれている枠はそのまま）。
+func _open(battle: Battle, card: CardInstance, colors: Array = []) -> PlayDialog:
+	var dialog := PlayDialog.create(battle, card, _on_use, _on_cancel)
 	add_child_autofree(dialog)
+	for slot in colors.size():
+		_pay(dialog, slot, colors[slot])
 	return dialog
+
+
+## slot 枠目の支払いの選択肢から、color の色（払う色も同じ）の種類のボタンを押す。
+func _pay(dialog: PlayDialog, slot: int, color: int, paid_as: int = -1) -> void:
+	var section: Node = _node(dialog, "PaymentSlots").get_child(slot)
+	var choices: Array[ManaKind] = dialog._selection.choices_for(slot)
+	var want_paid: int = color if paid_as < 0 else paid_as
+	for i in choices.size():
+		if choices[i].color == color and choices[i].paid_as == want_paid and not choices[i].is_carried:
+			_buttons(section)[i].pressed.emit()
+			return
+	fail_test("%d枠目に払える種類がありません" % slot)
 
 
 func _node(dialog: Node, node_name: String) -> Node:
@@ -36,21 +51,78 @@ func _buttons(section: Node) -> Array:
 	return section.find_child("Options", true, false).get_children()
 
 
-func test_a_card_without_extra_payment_or_choice_does_not_need_the_dialog() -> void:
+func test_a_unique_payment_is_chosen_automatically_and_the_card_can_be_used_at_once() -> void:
 	var slash := C.instance(1, CardCatalog.slash)
-	var battle: Battle = C.versus([slash], [ManaColor.RED])
+	var battle: Battle = C.versus([slash], [ManaColor.RED, ManaColor.BLUE])
+	var dialog := _open(battle, slash)
 
-	assert_false(PlayChoiceDialog.is_needed(battle, slash, PlayRequest.new(slash.key, S.ids(battle, [ManaColor.RED]))))
+	assert_eq((_node(dialog, "CardDetail").find_child("NameLabel", true, false) as Label).text, slash.name)
+	assert_eq(_node(dialog, "PaymentSlots").get_child_count(), 1)
+	assert_eq(_buttons(_node(dialog, "PaymentSlots").get_child(0)).size(), 1, "合法な実マナ（赤）だけが候補")
+	assert_false(_node(dialog, "ExtraSection").visible)
+	assert_eq(_node(dialog, "PromptSections").get_child_count(), 0)
+	assert_false((_node(dialog, "ConfirmButton") as Button).disabled)
+
+	(_node(dialog, "ConfirmButton") as Button).pressed.emit()
+	(_node(dialog, "ConfirmButton") as Button).pressed.emit()
+
+	assert_eq(_used.size(), 1, "使用の通知は1回だけ")
+	assert_eq(_used[0].payment, S.ids(battle, [ManaColor.RED]))
+
+
+func test_several_meaningful_payments_must_be_chosen_and_the_branch_art_highlights_the_paid_branch() -> void:
+	var branch := C.instance(1, CardCatalog.branch_art)
+	var battle: Battle = C.versus([branch], [ManaColor.YELLOW, ManaColor.RED, ManaColor.BLUE])
+	var dialog := _open(battle, branch)
+	var use := _node(dialog, "ConfirmButton") as Button
+	var detail := _node(dialog, "CardDetail") as CardDetail
+
+	# 黄の枠は1通りなので選んである。任意枠は赤・青から選ぶまで使えず、枝も強調しない。
+	assert_eq(_buttons(_node(dialog, "PaymentSlots").get_child(0)).size(), 1)
+	assert_eq(_buttons(_node(dialog, "PaymentSlots").get_child(1)).size(), 2)
+	assert_true(use.disabled)
+	assert_eq(detail.active_branch_index(), -1)
+
+	_pay(dialog, 1, ManaColor.BLUE)
+	assert_false(use.disabled)
+	assert_eq(detail.active_branch_index(), 1, "青の枝")
+
+	_pay(dialog, 1, ManaColor.RED)
+	assert_eq(detail.active_branch_index(), 0, "選び直すと赤の枝")
+	use.pressed.emit()
+
+	assert_eq(_used.size(), 1)
+	assert_true(battle.play(_used[0]).is_ok())
+
+
+func test_white_mana_in_the_branch_slot_chooses_the_color_to_pay_as() -> void:
+	var branch := C.instance(1, CardCatalog.branch_art)
+	var battle: Battle = C.versus([branch], [ManaColor.YELLOW, ManaColor.WHITE])
+	var dialog := _open(battle, branch)
+	var use := _node(dialog, "ConfirmButton") as Button
+
+	# 白は黄の枠にも任意枠にも払えるので、どちらの枠も選ぶまで使えない。
+	# 任意枠の候補は、黄と、白を赤・青・黄のどれとして払うかの別の3つ。
+	assert_eq(_buttons(_node(dialog, "PaymentSlots").get_child(0)).size(), 2)
+	assert_eq(_buttons(_node(dialog, "PaymentSlots").get_child(1)).size(), 4)
+	assert_true(use.disabled)
+	_pay(dialog, 0, ManaColor.YELLOW)
+	assert_true(use.disabled)
+	_pay(dialog, 1, ManaColor.WHITE, ManaColor.YELLOW)
+	assert_eq((_node(dialog, "CardDetail") as CardDetail).active_branch_index(), 2, "黄として払うので黄の枝")
+	use.pressed.emit()
+
+	assert_eq(_used[0].payment_colors[1], ManaColor.YELLOW)
+	assert_true(battle.play(_used[0]).is_ok())
 
 
 func test_tenjin_lists_the_unpaid_mana_and_toggles_the_extra_payment_into_the_request() -> void:
 	var tenjin := C.instance(1, CardCatalog.tenjin)
 	var battle: Battle = C.versus([tenjin], [ManaColor.RED, ManaColor.RED, ManaColor.BLUE, ManaColor.YELLOW])
-	assert_true(PlayChoiceDialog.is_needed(battle, tenjin, PlayRequest.new(tenjin.key, S.ids(battle, [ManaColor.RED, ManaColor.RED]))))
 	var dialog := _open(battle, tenjin, [ManaColor.RED, ManaColor.RED])
 	var section: Node = _node(dialog, "ExtraSection")
 
-	# 印字コストに使う赤2個を除いた、青と黄が選択肢。何も選ばなくても使える（追加0個）。
+	# 印字コストに使う赤2個を除いた、青と黄が選択肢。初期は未選択で、何も選ばなくても使える（追加0個）。
 	assert_true(section.visible)
 	assert_eq(_buttons(section).size(), 2)
 	assert_false((_node(dialog, "ConfirmButton") as Button).disabled)
@@ -89,11 +161,13 @@ func test_deprive_requires_choosing_an_enemy_pool_mana_before_it_can_be_used() -
 	assert_eq(battle.enemy.pool.size(), 1)
 
 
-func test_deprive_with_an_empty_pool_needs_no_dialog() -> void:
+func test_deprive_with_an_empty_pool_asks_for_nothing_more() -> void:
 	var deprive := C.instance(1, CardCatalog.deprive)
 	var battle: Battle = C.versus([deprive], [ManaColor.YELLOW, ManaColor.BLUE])
+	var dialog := _open(battle, deprive)
 
-	assert_false(PlayChoiceDialog.is_needed(battle, deprive, PlayRequest.new(deprive.key, S.ids(battle, [ManaColor.YELLOW, ManaColor.BLUE]))))
+	assert_eq(_node(dialog, "PromptSections").get_child_count(), 0)
+	assert_false((_node(dialog, "ConfirmButton") as Button).disabled)
 
 
 func test_the_ignite_return_target_follows_the_extra_payment_of_tenjin() -> void:

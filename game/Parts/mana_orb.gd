@@ -23,6 +23,15 @@ var _is_strong_bomb: bool = false
 var _enhancement: int = ManaEnhancement.NONE
 ## 白マナを払う色として示すときの色（ManaColor。-1なら示さない）。
 var _paid_as: int = -1
+## 新しく入った玉の短い移動演出（M4-UI-001「短い移動演出」）の長さ（秒）と、上からずれて入る距離（px）。0なら演出しない。
+@export var arrival_seconds: float = 0.18
+@export var arrival_distance: float = 10.0
+## 移動演出の残り（1＝入り始め、0＝定位置）。描画だけをずらし、配置（コンテナが決める位置）は変えない。
+var _arrival: float = 0.0:
+	set(value):
+		_arrival = value
+		queue_redraw()
+var _arrival_tween: Tween = null
 
 
 func _init() -> void:
@@ -177,6 +186,28 @@ func show_undetermined(diameter: float, is_next: bool = false) -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
+## 指したときに出す詳細（ホバー詳細）。show_〜 の後に呼ぶ（show_〜 は詳細を消す）。
+func show_detail(text: String) -> void:
+	tooltip_text = text
+	mouse_filter = Control.MOUSE_FILTER_PASS if text != "" else Control.MOUSE_FILTER_IGNORE
+
+
+## 新しく入った玉の短い移動演出（少し上から定位置へ下りながら現れる）。常時の発光などはしない。
+func play_arrival() -> void:
+	if arrival_seconds <= 0.0 or not is_inside_tree():
+		return
+	if _arrival_tween != null:
+		_arrival_tween.kill()
+	_arrival = 1.0
+	_arrival_tween = create_tween()
+	_arrival_tween.tween_property(self, "_arrival", 0.0, arrival_seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+
+## 移動演出の途中か（テストと表示の確認に使う）。
+func is_arriving() -> bool:
+	return _arrival > 0.0
+
+
 ## 空いている枠（プールの空き）にする。
 func show_empty_slot(diameter: float, carried_frame: bool) -> void:
 	_set_look(Palette.MUTED, diameter, carried_frame)
@@ -215,6 +246,8 @@ func _set_special(face: int, enhancement: int, strong: bool = false) -> void:
 
 
 func _draw() -> void:
+	if _arrival > 0.0:
+		draw_set_transform(Vector2(0, -arrival_distance * _arrival))
 	var center: Vector2 = size / 2
 	var radius: float = _diameter / 2
 	if _is_carried:

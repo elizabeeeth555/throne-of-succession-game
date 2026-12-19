@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=45 format=3]
+[gd_resource type="Theme" load_steps=46 format=3]
 
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonNormal.tres" id="1_ButtonNormal"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/ButtonHover.tres" id="2_ButtonHover"]
@@ -43,6 +43,7 @@
 [ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipParryWatch.tres" id="43_PendingChipParryWatch"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipParryExtraDraw.tres" id="44_PendingChipParryExtraDraw"]
 [ext_resource type="StyleBox" path="res://Theme/Styles/PendingChipUnknown.tres" id="45_PendingChipUnknown"]
+[ext_resource type="StyleBox" path="res://Theme/Styles/PlayCardDetail.tres" id="46_PlayCardDetail"]
 
 [sub_resource type="SystemFont" id="SystemFont_main"]
 font_names = PackedStringArray("Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans")
@@ -407,3 +408,20 @@ BattleDevPanel/styles/panel = ExtResource("35_BattleDevPanel")
 EnemyHpProgressBar/base_type = &"ProgressBar"
 EnemyHpProgressBar/styles/background = ExtResource("25_HeroHpBarBackground")
 EnemyHpProgressBar/styles/fill = ExtResource("40_EnemyHpBarFill")
+PlayCardDetailPanel/base_type = &"PanelContainer"
+PlayCardDetailPanel/styles/panel = ExtResource("46_PlayCardDetail")
+PlayCardNameLabel/base_type = &"Label"
+PlayCardNameLabel/colors/font_color = Color(0.9373, 0.8941, 0.7961, 1.0000)
+PlayCardNameLabel/font_sizes/font_size = 20
+PlayCardEffectLabel/base_type = &"Label"
+PlayCardEffectLabel/colors/font_color = Color(0.8902, 0.8941, 0.9059, 1.0000)
+PlayCardEffectLabel/font_sizes/font_size = 13
+PlayBranchLabel/base_type = &"Label"
+PlayBranchLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+PlayBranchLabel/font_sizes/font_size = 13
+PlayBranchActiveLabel/base_type = &"Label"
+PlayBranchActiveLabel/colors/font_color = Color(0.9020, 0.8078, 0.5686, 1.0000)
+PlayBranchActiveLabel/font_sizes/font_size = 13
+PlaySectionLabel/base_type = &"Label"
+PlaySectionLabel/colors/font_color = Color(0.6392, 0.6784, 0.7255, 1.0000)
+PlaySectionLabel/font_sizes/font_size = 12

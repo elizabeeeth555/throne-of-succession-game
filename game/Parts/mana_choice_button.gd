@@ -18,6 +18,12 @@ func show_mana(mana: Mana, selected: bool) -> void:
 	_orb.show_mana(mana, _ORB_DIAMETER, selected)
 
 
+## 支払いの選択肢の、実マナの種類（色・持越・強化・払う色）の玉を出す。selected なら選んでいる表示にする。
+func show_kind(kind: ManaKind, selected: bool) -> void:
+	tooltip_text = GameText.mana_kind(kind)
+	_orb.show_kind(kind, _ORB_DIAMETER, selected)
+
+
 ## 恒久袋のマナ1個の玉を出す（マナ工房）。selected なら選んでいる表示、強化済みなど選べないときは disabled にする。
 func show_permanent(mana: PermanentMana, selected: bool, can_choose: bool) -> void:
 	tooltip_text = GameText.token(mana.token())

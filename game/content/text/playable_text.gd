@@ -8,6 +8,8 @@ const _SLOT_NAMES: Dictionary = {
 	CostSlot.YELLOW: "黄",
 	CostSlot.ANY: "任意",
 }
+## branch_lines の並びの色（赤・青・黄）。
+const BRANCH_COLORS: Array[int] = [ManaColor.RED, ManaColor.BLUE, ManaColor.YELLOW]
 
 
 ## 表示名。カードはカードの名前（強化済みなら記号付き）。固有行動は名前を持たないので「赤1：6ダメージ」の形。
@@ -127,6 +129,20 @@ static func _multiplier(percent: int) -> String:
 	if digits.ends_with("0"):
 		digits = digits.substr(0, 1)
 	return "%d.%s" % [whole, digits]
+
+
+## 分岐術の枝ごとの文（赤・青・黄の順。例：「任意枠が赤：9ダメージ」）。カードの詳細で、払う色に対応する枝を強調するのに使う。
+## 分岐術でなければ空。
+static func branch_lines(playable: Playable) -> Array[String]:
+	var lines: Array[String] = []
+	if not (playable.effect is BranchArtEffect):
+		return lines
+	var branch := playable.effect as BranchArtEffect
+	var upgraded: bool = playable.is_upgraded
+	lines.append("任意枠が赤：%s" % _branch(branch.red, upgraded))
+	lines.append("任意枠が青：%s" % _branch(branch.blue, upgraded))
+	lines.append("任意枠が黄：%s" % _branch(branch.yellow, upgraded))
+	return lines
 
 
 static func _branch(outcome: BranchOutcome, upgraded: bool) -> String:

@@ -1,9 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://Dialogs/play_choice_dialog.gd" id="1_dialog"]
-[ext_resource type="PackedScene" path="res://Parts/ManaChoiceSection.tscn" id="2_section"]
+[ext_resource type="Script" path="res://Dialogs/play_dialog.gd" id="1_dialog"]
+[ext_resource type="PackedScene" path="res://Parts/CardDetail.tscn" id="2_detail"]
+[ext_resource type="PackedScene" path="res://Parts/ManaChoiceSection.tscn" id="3_section"]
 
-[node name="PlayChoiceDialog" type="Control"]
+[node name="PlayDialog" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,7 +32,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Frame" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(460, 0)
+custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"DialogPanel"
@@ -39,25 +40,40 @@ theme_type_variation = &"DialogPanel"
 [node name="Content" type="VBoxContainer" parent="Center/Frame"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
-[node name="HeadingLabel" type="Label" parent="Center/Frame/Content"]
+[node name="DetailCenter" type="CenterContainer" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CardDetail" parent="Center/Frame/Content/DetailCenter" instance=ExtResource("2_detail")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PaymentTitleLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PlaySectionLabel"
+text = "支払い"
+horizontal_alignment = 1
+
+[node name="PaymentSlots" type="HBoxContainer" parent="Center/Frame/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"DialogTitleLabel"
-horizontal_alignment = 1
-autowrap_mode = 3
+theme_override_constants/separation = 18
+alignment = 1
 
-[node name="ExtraSection" parent="Center/Frame/Content" instance=ExtResource("2_section")]
+[node name="ExtraSection" parent="Center/Frame/Content" instance=ExtResource("3_section")]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 
 [node name="PromptSections" type="VBoxContainer" parent="Center/Frame/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="ActionRow" type="HBoxContainer" parent="Center/Frame/Content"]
 layout_mode = 2
