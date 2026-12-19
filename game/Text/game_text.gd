@@ -42,6 +42,31 @@ static func node_kind(kind: int) -> String:
 	return ""
 
 
+## マップのマスに出す仮アイコン（1文字。M4-MAP-002：マスはアイコン中心で、名称は選択時の詳細に出す）。
+static func node_icon(kind: int) -> String:
+	match kind:
+		MapNodeKind.NORMAL_BATTLE:
+			return "戦"
+		MapNodeKind.ELITE_BATTLE:
+			return "強"
+		MapNodeKind.KING_BATTLE:
+			return "王"
+		MapNodeKind.CARD_ACQUISITION:
+			return "札"
+		MapNodeKind.MANA_WORKSHOP:
+			return "魔"
+		MapNodeKind.INSCRIPTION_WORKSHOP:
+			return "刻"
+		MapNodeKind.MERCHANT:
+			return "商"
+		MapNodeKind.HEALING_SPRING:
+			return "泉"
+		MapNodeKind.KINGS_GATE:
+			return "門"
+	push_error("マスの種類が不正です：%d" % kind)
+	return ""
+
+
 ## マスの番号（例：「08」。王戦のマスは「王戦」）。
 static func row(row_number: int) -> String:
 	return "王戦" if row_number > RunMap.LAST_ROW else "%02d" % row_number

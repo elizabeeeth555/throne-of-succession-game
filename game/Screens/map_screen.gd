@@ -3,7 +3,11 @@ extends Control
 ## 簡易のマップ画面（M4-MAP-001）：マスと接続線、現在地、選べる次のマス、通過したマスと閉じたマスを表示し、選んだマスへ入る。見た目と配置は MapScreen.tscn、ここは状態の反映と入力だけ。
 ## マスの置き場所（スロット Slot_行_枝）と線の色・太さはシーンが決める。ここはスロットへマスの部品（MapNodeButton）を入れ、状態を反映する。
 ## 移動できるか・枝が閉じたかはランの状態（RunState.choices・RunState.is_closed）に聞き、ここでは表示と入力だけを扱う。
-## 霧・ズーム・ドラッグ・王情報の閲覧（M4-MAP-002）は扱わない。
+## 閲覧（M4-MAP-002）：全マップを公開する（霧は扱わない）。マスと線は MapViewport/MapView の中にあり、ホイールでズーム、背景ドラッグで横移動する（HUDは固定）。
+## 「全体表示」と「現在地」（現在地中心・最大拡大）を1つのボタン（CameraButton）で切り替え、中間倍率・横移動の後は「現在地」で戻る。
+## この画面は開くたびに現在地中心から始める（イベント終了後は main が画面を出し直すので、現在地中心へ戻る）。
+## カメラの倍率・位置は実行時の入力でしか決まらないので、MapView の scale・position だけはここで決める（配置値の例外）。倍率の上限と1段の比は @export でエディタから変えられる。
+## 王のマスは遠景でも押せ、閲覧専用の王の情報（KingInfoDialog）を開く。王のマスから移動・戦闘開始はしない（王戦は王門の支度場から進む）。
 ## マス周りは「マスをクリック → 移動確認 → そのマスの画面」の形にそろえる（#50）。戦闘のマスは確認の後すぐに戦闘画面になるので、この画面は戦闘のマスの案内を出さない。
 ## 戦闘以外のマスに入った後は、イベント画面（見出しと「通過する」）を上に重ねて出す（王門の支度場は専用画面 KingsGateScreen へ移るので、ここでは出さない。M4-SHOP-003）。
 ## 「編成」ボタンでマップ滞在時（マスを選ぶ段階）だけ編成モーダル（DeckDialog。M4-DECK-001）を開く。イベント画面の間は押せない（王門の支度場での編成は KingsGateScreen の「編成」から行う）。入れ替えはその場で反映し、この画面は出し直さない。
@@ -11,6 +15,11 @@ extends Control
 ## ランが終わった後はこの画面ではなく結果画面（ResultScreen）を出す。
 
 const SCENE_PATH: String = "res://Screens/MapScreen.tscn"
+
+## 現在地中心で使う最大倍率。最小倍率（全体表示）は 1.0（シーンに置いたマスの配置そのまま）。
+@export var max_zoom: float = 1.6
+## ホイール1段の倍率の比。
+@export var zoom_step: float = 1.15
 
 var _run: RunState = null
 var _enter: Callable = Callable()
@@ -21,7 +30,18 @@ var _swap_cards: Callable = Callable()
 var _acted: bool = false
 var _menu: RunMenu = null
 var _deck_dialog: DeckDialog = null
+var _king_dialog: KingInfoDialog = null
+## カメラの倍率（MapView.scale）。
+var _zoom: float = 1.0
+## 現在地中心・最大拡大の状態か（ボタンの文言と押したときの動作を決める）。
+var _focused: bool = false
+var _dragging: bool = false
+## マスの置き場所の上下の中心（MapView の座標）。倍率を変えても、マスの並びの上下の中心は画面上で動かさない。
+var _content_center_y: float = 0.0
 
+@onready var _map_viewport: Control = %MapViewport
+@onready var _map_view: Control = %MapView
+@onready var _camera_button: Button = %CameraButton
 @onready var _link_layer: MapLinkLayer = %LinkLayer
 @onready var _slots: Control = %Slots
 @onready var _progress_label: Label = %ProgressLabel
@@ -73,6 +93,11 @@ func _ready() -> void:
 	_deck_button.disabled = _run.phase != RunPhase.MAP
 	_deck_button.pressed.connect(_open_deck)
 
+	_content_center_y = _slots_center_y()
+	_map_viewport.gui_input.connect(_on_map_input)
+	_camera_button.pressed.connect(_on_camera_pressed)
+	focus_current()
+
 
 func _show_header() -> void:
 	var row: int = 0 if _run.current == null else _run.current.row
@@ -110,8 +135,12 @@ func _add_node(node: MapNode) -> void:
 		return
 
 	var state := _state_of(node.id)
-	var button := MapNodeButton.create(node, state)
-	if state == MapNodeButton.State.CHOICE:
+	var is_king: bool = node.kind == MapNodeKind.KING_BATTLE
+	var button := MapNodeButton.create(node, state, is_king)
+	# 王のマスは閲覧だけ（選べるマスになっても移動確認は出さない。王戦は王門の支度場から進む）。
+	if is_king:
+		button.pressed.connect(_open_king_info.bind(node))
+	elif state == MapNodeButton.State.CHOICE:
 		button.pressed.connect(_open_detail.bind(node))
 	slot.add_child(button)
 
@@ -267,3 +296,126 @@ static func _node_title(node: MapNode) -> String:
 	if node.id.row > RunMap.LAST_ROW:
 		return GameText.row(node.id.row)
 	return "%s　%s" % [GameText.row(node.id.row), GameText.node_kind(node.kind)]
+
+
+## 王の情報（閲覧専用）を開く。イベント画面・移動確認の間は暗幕が押下を受け止めるので開かない。
+func _open_king_info(node: MapNode) -> void:
+	if _acted or is_instance_valid(_king_dialog):
+		return
+	var definition := EnemyCatalog.find(node.enemy)
+	if definition == null:
+		push_error("王 %s の戦闘での定義がありません。" % node.enemy)
+		return
+	_king_dialog = KingInfoDialog.create(node.enemy, EnemyRoster.name_of(node.enemy), definition.setup)
+	add_child(_king_dialog)
+
+
+# --- カメラ（M4-MAP-002） ---
+
+## 今の倍率。
+func zoom() -> float:
+	return _zoom
+
+
+## 現在地中心・最大拡大の状態か。
+func is_focused() -> bool:
+	return _focused
+
+
+## 全体表示（最小倍率。マスの配置そのまま）にする。
+func show_whole() -> void:
+	_set_camera(1.0, 0.0)
+	_focused = false
+	_refresh_camera_button()
+
+
+## 現在地を中心に最大拡大する。出発前（現在地がない）は最初のマスを中心にする。
+func focus_current() -> void:
+	var center_x: float = _center_of(_focus_slot()).x if _focus_slot() != null else _view_size().x / 2.0
+	_set_camera(max_zoom, _view_size().x / 2.0 - max_zoom * center_x)
+	_focused = true
+	_refresh_camera_button()
+
+
+## 画面上の点 at を中心に、倍率を factor 倍する（ホイール）。
+func zoom_at(at: Vector2, factor: float) -> void:
+	var local_x: float = (at.x - _map_view.position.x) / _zoom
+	var next: float = clampf(_zoom * factor, 1.0, max_zoom)
+	_set_camera(next, at.x - next * local_x)
+	_focused = false
+	_refresh_camera_button()
+
+
+## 横に dx だけ動かす（背景ドラッグ）。
+func pan_by(dx: float) -> void:
+	_set_camera(_zoom, _map_view.position.x + dx)
+	_focused = false
+	_refresh_camera_button()
+
+
+func _on_camera_pressed() -> void:
+	if _focused:
+		show_whole()
+	else:
+		focus_current()
+
+
+func _on_map_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button != null:
+		match button.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				if button.pressed:
+					zoom_at(button.position, zoom_step)
+				_map_viewport.accept_event()
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if button.pressed:
+					zoom_at(button.position, 1.0 / zoom_step)
+				_map_viewport.accept_event()
+			MOUSE_BUTTON_LEFT:
+				_dragging = button.pressed
+				_map_viewport.accept_event()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and _dragging:
+		if (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_dragging = false
+			return
+		pan_by(motion.relative.x)
+		_map_viewport.accept_event()
+
+
+## 倍率と横位置を決める。横位置はマップの端が画面の内側に入らない範囲に収め、縦はマスの並びの上下の中心を保つ。
+func _set_camera(zoom_value: float, x: float) -> void:
+	_zoom = clampf(zoom_value, 1.0, max_zoom)
+	var width: float = _view_size().x
+	var min_x: float = width - _map_view.size.x * _zoom
+	_map_view.scale = Vector2(_zoom, _zoom)
+	_map_view.position = Vector2(clampf(x, minf(min_x, 0.0), 0.0), _content_center_y * (1.0 - _zoom))
+
+
+func _refresh_camera_button() -> void:
+	_camera_button.text = "全体表示" if _focused else "現在地"
+
+
+## カメラの表示枠の大きさ。レイアウト前（大きさ0）はマップの大きさで代える。
+func _view_size() -> Vector2:
+	return _map_viewport.size if _map_viewport.size.x > 0.0 else _map_view.size
+
+
+## 現在地のマスの置き場所。出発前は1マス目。
+func _focus_slot() -> Control:
+	var id: MapNodeId = _run.current if _run.current != null else MapNodeId.new(1, 0)
+	return _slots.get_node_or_null("Slot_%02d_%d" % [id.row, id.lane]) as Control
+
+
+func _slots_center_y() -> float:
+	var top: float = INF
+	var bottom: float = -INF
+	for slot in _slots.get_children():
+		var control := slot as Control
+		if control == null:
+			continue
+		top = minf(top, control.offset_top)
+		bottom = maxf(bottom, control.offset_bottom)
+	return (top + bottom) / 2.0 if top <= bottom else _map_view.size.y / 2.0
