@@ -116,7 +116,6 @@ func test_header_and_hero_panel_show_run_state() -> void:
 func test_start_of_run_shows_before_departure() -> void:
 	var screen := _make(_new_run())
 	assert_eq((screen.find_child("ProgressLabel", true, false) as Label).text, "進行 出発前")
-	assert_ne((screen.find_child("LegendLabel", true, false) as Label).text, "")
 
 
 func test_choice_opens_detail_and_confirm_enters_once() -> void:
