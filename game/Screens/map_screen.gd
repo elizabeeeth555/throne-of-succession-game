@@ -46,7 +46,6 @@ var _content_center_y: float = 0.0
 @onready var _slots: Control = %Slots
 @onready var _progress_label: Label = %ProgressLabel
 @onready var _gold_label: Label = %GoldLabel
-@onready var _legend_label: Label = %LegendLabel
 @onready var _hero_name_label: Label = %HeroNameLabel
 @onready var _hero_hp_label: Label = %HeroHpLabel
 @onready var _hero_hp_bar: ProgressBar = %HeroHpBar
@@ -81,7 +80,6 @@ func _ready() -> void:
 	for node in _run.map.nodes:
 		_add_node(node)
 	_link_layer.set_links(_build_links())
-	_legend_label.text = "光っているマスから次に進むマスを選ぶ" if _run.phase == RunPhase.MAP else ""
 	_show_hero_panel()
 
 	# 戦闘以外のマスに入った後だけ、イベント画面を重ねる。次のマスを選ぶ段階では何も重ねない（戦闘のマスではこの画面を出さない）。

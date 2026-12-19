@@ -293,18 +293,6 @@ mouse_filter = 2
 theme_type_variation = &"MapGoldLabel"
 horizontal_alignment = 2
 
-[node name="LegendLabel" type="Label" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 520.0
-offset_bottom = 540.0
-grow_horizontal = 2
-mouse_filter = 2
-theme_type_variation = &"NoteLabel"
-horizontal_alignment = 1
-
 [node name="HeroPanel" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 2
