@@ -70,7 +70,8 @@ func test_node_states_are_reflected() -> void:
 	for node in run.map.nodes:
 		var button := _button(screen, node.id)
 		var is_choice: bool = choice_ids.any(func(id: MapNodeId) -> bool: return id.equals(node.id))
-		assert_eq(button.disabled, not is_choice, "押せるのは選べるマスだけ：%s" % node.id)
+		var is_king: bool = node.kind == MapNodeKind.KING_BATTLE
+		assert_eq(button.disabled, not is_choice and not is_king, "押せるのは選べるマスと王のマス（閲覧）だけ：%s" % node.id)
 		if run.current.equals(node.id):
 			assert_eq(button.theme_type_variation, &"MapNodeButtonCurrent")
 			assert_true((button.find_child("HereLabel", true, false) as Control).visible)
@@ -293,3 +294,184 @@ func test_a_swap_in_the_dialog_updates_the_deck_line_and_the_next_battle_hand() 
 	add_child_autofree(battle)
 	var names: Array = battle.find_child("HandContainer", true, false).get_children().map(func(c: Node) -> String: return (c.find_child("NameLabel", true, false) as Label).text)
 	assert_eq(names, run.deck.map(func(c: RunCard) -> String: return CardCatalog.get_definition(c.card).name + ("＋" if c.is_upgraded else "")).map(func(n: String) -> String: return n))
+
+
+# --- M4-MAP-002：閲覧・カメラ・王情報 ---
+
+func _king_node(run: RunState) -> MapNode:
+	return run.map.nodes.filter(func(n: MapNode) -> bool: return n.kind == MapNodeKind.KING_BATTLE)[0]
+
+
+func _map_view(screen: MapScreen) -> Control:
+	return screen.find_child("MapView", true, false) as Control
+
+
+func _slot_center_on_screen(screen: MapScreen, id: MapNodeId) -> Vector2:
+	var slot := screen.find_child("Slot_%02d_%d" % [id.row, id.lane], true, false) as Control
+	var view := _map_view(screen)
+	return view.position + view.scale * MapScreen._center_of(slot)
+
+
+func test_nodes_show_an_icon_and_keep_the_name_for_the_detail() -> void:
+	var run := _new_run()
+	var screen := _make(run)
+	for node in run.map.nodes:
+		var button := _button(screen, node.id)
+		assert_eq(button.text, GameText.node_icon(node.kind))
+		assert_eq(button.tooltip_text, MapNodeButton.node_text(node))
+
+
+func test_hud_stays_outside_the_camera() -> void:
+	var screen := _make(_new_run())
+	var view := _map_view(screen)
+	for hud_name in ["HeaderColumn", "ProgressLabel", "GoldLabel", "HeroPanel", "DeckButton", "CameraButton", "MenuButton"]:
+		var hud := screen.find_child(hud_name, true, false) as Node
+		assert_not_null(hud, hud_name)
+		assert_false(view.is_ancestor_of(hud), "%s はカメラの外（固定）" % hud_name)
+	assert_true(view.is_ancestor_of(screen.find_child("Slots", true, false)))
+	assert_true(view.is_ancestor_of(screen.find_child("LinkLayer", true, false)))
+
+
+func test_the_screen_opens_centered_on_the_current_node_at_max_zoom() -> void:
+	var run := _new_run()
+	_advance(run, 6)
+	var screen := _make(run)
+	assert_true(screen.is_focused())
+	assert_almost_eq(screen.zoom(), screen.max_zoom, 0.001)
+	var width: float = (screen.find_child("MapViewport", true, false) as Control).size.x
+	assert_almost_eq(_slot_center_on_screen(screen, run.current).x, width / 2.0, 0.5)
+	assert_eq((screen.find_child("CameraButton", true, false) as Button).text, "全体表示")
+
+
+func test_the_camera_button_toggles_whole_view_and_current_focus() -> void:
+	var run := _new_run()
+	_advance(run, 6)
+	var screen := _make(run)
+	var button := screen.find_child("CameraButton", true, false) as Button
+	button.pressed.emit()
+	assert_false(screen.is_focused())
+	assert_almost_eq(screen.zoom(), 1.0, 0.001)
+	assert_eq(_map_view(screen).position, Vector2.ZERO)
+	assert_eq(button.text, "現在地")
+	button.pressed.emit()
+	assert_true(screen.is_focused())
+	assert_almost_eq(screen.zoom(), screen.max_zoom, 0.001)
+
+
+func test_wheel_zooms_within_limits_and_the_button_returns_to_the_current_node() -> void:
+	var run := _new_run()
+	_advance(run, 6)
+	var screen := _make(run)
+	var viewport := screen.find_child("MapViewport", true, false) as Control
+	screen.show_whole()
+
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = Vector2(400, 300)
+	viewport.gui_input.emit(wheel)
+	assert_almost_eq(screen.zoom(), screen.zoom_step, 0.001, "中間倍率")
+	assert_false(screen.is_focused())
+	for i in 30:
+		viewport.gui_input.emit(wheel)
+	assert_almost_eq(screen.zoom(), screen.max_zoom, 0.001, "最大倍率で止まる")
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in 30:
+		viewport.gui_input.emit(wheel)
+	assert_almost_eq(screen.zoom(), 1.0, 0.001, "最小倍率（全体表示）で止まる")
+
+	viewport.gui_input.emit(wheel)
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	viewport.gui_input.emit(wheel)
+	var button := screen.find_child("CameraButton", true, false) as Button
+	assert_eq(button.text, "現在地")
+	button.pressed.emit()
+	assert_true(screen.is_focused())
+	assert_almost_eq(_slot_center_on_screen(screen, run.current).x, viewport.size.x / 2.0, 0.5)
+
+
+func test_background_drag_pans_horizontally_within_the_map() -> void:
+	var run := _new_run()
+	_advance(run, 6)
+	var screen := _make(run)
+	var viewport := screen.find_child("MapViewport", true, false) as Control
+	var view := _map_view(screen)
+	var before := view.position
+
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	viewport.gui_input.emit(press)
+	var motion := InputEventMouseMotion.new()
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	motion.relative = Vector2(-40, 25)
+	viewport.gui_input.emit(motion)
+	assert_almost_eq(view.position.x, before.x - 40.0, 0.001)
+	assert_almost_eq(view.position.y, before.y, 0.001, "縦には動かない")
+	assert_false(screen.is_focused())
+	assert_eq((screen.find_child("CameraButton", true, false) as Button).text, "現在地")
+
+	# 端より外へは動かない。
+	motion.relative = Vector2(100000, 0)
+	viewport.gui_input.emit(motion)
+	assert_almost_eq(view.position.x, 0.0, 0.001)
+	motion.relative = Vector2(-100000, 0)
+	viewport.gui_input.emit(motion)
+	assert_almost_eq(view.position.x, viewport.size.x - view.size.x * screen.zoom(), 0.001)
+
+	# 離した後は動かない。
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	viewport.gui_input.emit(release)
+	var stopped := view.position
+	motion.relative = Vector2(30, 0)
+	viewport.gui_input.emit(motion)
+	assert_eq(view.position, stopped)
+
+	# 全体表示では横に動く余地がない。
+	screen.show_whole()
+	viewport.gui_input.emit(press)
+	viewport.gui_input.emit(motion)
+	assert_eq(view.position, Vector2.ZERO)
+
+
+func test_the_king_node_is_viewable_even_in_the_whole_view_and_never_enters() -> void:
+	var run := _new_run()
+	var screen := _make(run)
+	screen.show_whole()
+	var king := _king_node(run)
+	var button := _button(screen, king.id)
+	assert_false(button.disabled, "王のマスは選べるマスでなくても押せる")
+
+	button.pressed.emit()
+	button.pressed.emit()
+	var dialogs := screen.get_children().filter(func(c: Node) -> bool: return c is KingInfoDialog)
+	assert_eq(dialogs.size(), 1, "二重には開かない")
+	assert_eq(_entered.size(), 0, "王のマスから移動・戦闘開始しない")
+	assert_null(_find(screen, "MapNodeDetailDialog"))
+
+	var dialog := dialogs[0] as KingInfoDialog
+	assert_eq((dialog.find_child("NameLabel", true, false) as Label).text, "初代王")
+	var cards: Array = (dialog.find_child("DeckRow", true, false) as Node).get_children()
+	assert_eq(cards.map(func(c: Node) -> String: return (c.find_child("NameLabel", true, false) as Label).text),
+		["斬撃", "重撃", "結界", "基本防御", "増幅"])
+	assert_true(cards.all(func(c: Node) -> bool: return (c as Button).disabled), "閲覧専用")
+	assert_eq((dialog.find_child("CardUpgradeLabel", true, false) as Label).text, "カード強化　なし")
+	assert_eq((dialog.find_child("BagLabel", true, false) as Label).text, "9個　赤3・青3・黄3")
+	assert_eq((dialog.find_child("BagEnhancementLabel", true, false) as Label).text, "強化マナ　なし")
+	assert_eq((dialog.find_child("InscriptionLabel", true, false) as Label).text, "なし")
+
+	# HP・固有能力（王の号令）・抽選順は出さない。
+	for label in dialog.find_children("*", "Label", true, false):
+		var text: String = (label as Label).text
+		assert_false(text.contains("HP"), text)
+		assert_false(text.contains("48"), text)
+		assert_false(text.contains("号令"), text)
+		assert_false(text.contains("抽選"), text)
+
+	(dialog.find_child("CloseButton", true, false) as Button).pressed.emit()
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(dialog))
+	button.pressed.emit()
+	assert_eq(screen.get_children().filter(func(c: Node) -> bool: return c is KingInfoDialog).size(), 1, "閉じた後はまた開ける")

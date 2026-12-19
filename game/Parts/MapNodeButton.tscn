@@ -9,7 +9,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
+mouse_filter = 1
 theme_type_variation = &"MapNodeButtonAhead"
+theme_override_font_sizes/font_size = 22
 script = ExtResource("1_button")
 
 [node name="EliteNameLabel" type="Label" parent="."]

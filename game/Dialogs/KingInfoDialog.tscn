@@ -1,0 +1,146 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Dialogs/king_info_dialog.gd" id="1_dialog"]
+[ext_resource type="PackedScene" path="res://Parts/ArtFrame.tscn" id="2_art"]
+
+[node name="KingInfoDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dialog")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScrimPanel"
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Frame" type="PanelContainer" parent="Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Content" type="VBoxContainer" parent="Center/Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "王の情報"
+horizontal_alignment = 1
+
+[node name="Body" type="HBoxContainer" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="KingColumn" type="VBoxContainer" parent="Center/Frame/Content/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Portrait" parent="Center/Frame/Content/Body/KingColumn" instance=ExtResource("2_art")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 240)
+layout_mode = 2
+placeholder_text = "王立ち絵"
+
+[node name="NameLabel" type="Label" parent="Center/Frame/Content/Body/KingColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+horizontal_alignment = 1
+
+[node name="BuildColumn" type="VBoxContainer" parent="Center/Frame/Content/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="DeckHeaderLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+text = "デッキ"
+
+[node name="DeckRow" type="HBoxContainer" parent="Center/Frame/Content/Body/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CardUpgradeLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="BagHeaderLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+text = "マナ袋"
+
+[node name="BagLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="BagEnhancementLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="InscriptionHeaderLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+text = "刻印"
+
+[node name="InscriptionLabel" type="Label" parent="Center/Frame/Content/Body/BuildColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+autowrap_mode = 3
+
+[node name="NoteLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+text = "閲覧のみ。王戦は王門の支度場から進む"
+horizontal_alignment = 1
+
+[node name="ButtonRow" type="HBoxContainer" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="CloseButton" type="Button" parent="Center/Frame/Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "閉じる"

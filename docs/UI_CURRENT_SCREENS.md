@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | タイトル | `TitleScreen`（`Screens/TitleScreen.tscn`＋`title_screen.gd`、確認は`Dialogs/DiscardConfirmDialog.tscn`＋`discard_confirm_dialog.gd`） | シーン（スクリプトはGDScript。#71で`.cs`→`.gd`に付け替え） | 移行済み（#61。目視はユーザー確認待ち） | 取得済み |
 | 英雄選択 | `HeroSelectScreen`（`Screens/HeroSelectScreen.tscn`＋`hero_select_screen.gd`、候補カードは部品`Parts/HeroCandidateCard.tscn`＋`hero_candidate_card.gd`） | シーン | 移行済み（#62。目視はユーザー確認待ち） | 取得済み |
-| マップ | `MapScreen`（`Screens/MapScreen.tscn`＋`map_screen.gd`、マスは部品`Parts/MapNodeButton.tscn`＋`map_node_button.gd`、線は`Screens/map_link_layer.gd`、移動確認は`Dialogs/MapNodeDetailDialog.tscn`、イベント画面は`Dialogs/MapEventDialog.tscn`） | シーン | 移行済み（#63。目視はユーザー確認待ち。ラン中メニューは下の`RunMenu`のまま） | 取得済み |
+| マップ | `MapScreen`（`Screens/MapScreen.tscn`＋`map_screen.gd`、マスは部品`Parts/MapNodeButton.tscn`＋`map_node_button.gd`、線は`Screens/map_link_layer.gd`、移動確認は`Dialogs/MapNodeDetailDialog.tscn`、イベント画面は`Dialogs/MapEventDialog.tscn`、王の情報は`Dialogs/KingInfoDialog.tscn`＋`king_info_dialog.gd`） | シーン | 移行済み（#63。M4-MAP-002の閲覧・カメラ・王情報を#108で追加。目視はユーザー確認待ち。ラン中メニューは下の`RunMenu`のまま。スクリーンショットは`screenshots/map-camera/`） | 取得済み |
 | 戦闘 | `BattleScreen`（`Screens/BattleScreen.tscn`＋`battle_screen.gd`。部品は`Parts/`の`CardView`・`EnemyPlayableView`・`TraitView`・`EnemyManaPanel`（＋`ManaOrbRow`）・`PendingEffectChips`（＋`PendingEffectChip`）・`ManaOrb`・`ArtFrame`・`DevPanel`。繰り返し要素は`Ui/part_sync.gd`のIDで使い回す） | シーン | 移行済み（#65。全画面シーン化の最後。目視はユーザー確認待ち。重ねるモーダルは下の4つのまま） | 取得済み |
 | 勝利報酬 | `RewardScreen`（`Screens/RewardScreen.tscn`＋`reward_screen.gd`。候補の提示・選択・交換の入力は部品`Parts/CardOfferPanel.tscn`＋`card_offer_panel.gd`、カードは部品`Parts/RewardCardButton.tscn`（交換の一覧は小さい版`Parts/OwnedCardButton.tscn`）、交換は`Dialogs/ExchangeDialog.tscn`＋`exchange_dialog.gd`。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち。スクリーンショットは`screenshots/reward/`） | 取得済み |
 | カード獲得イベント | `CardEventScreen`（`Screens/CardEventScreen.tscn`＋`card_event_screen.gd`。候補・交換は上の`CardOfferPanel`・`ExchangeDialog`を共有。#58） | シーン | 新規（シーン方式。目視はユーザー確認待ち）。マップ上の「準備中」のイベント画面（`MapEventDialog`）は、カード獲得のマスでは出さない | 取得済み |
@@ -52,10 +52,12 @@
 - 構成：見出し「英雄を選択」、候補3人（力・護・技。立ち絵・流派・名前・初期固有カード・初期刻印）、共通の初期構成（「基本カード 4枚」「マナ袋」）、「立ち絵・名前は仮表示」の注記。
 - 操作：候補を1人選ぶ（選択中に✓）。「冒険を始める」は未選択では押せず、押したら追加確認なしでラン開始。
 
-### マップ（M4-MAP-001）
+### マップ（M4-MAP-001・M4-MAP-002）
 
-- 構成：ヘッダー（「THRONE OF SUCCESSION」「マップ」）、右上「メニュー」、マスと接続線、「現在地」の表示。通過したマス・閉じたマスの区別。マスの置き場所はシーンの`Slots`以下（`Slot_行_枝`）に24個あり、エディタで動かせる。
-- 編成（M4-DECK-001）：左下の英雄パネルの「編成」ボタンで編成モーダル（`DeckDialog`）を開く。マスを選ぶ段階（マップ滞在時）だけ押せ、戦闘・イベント画面の間は押せない。モーダルは戦闘デッキ5枚（編成順）と控えを区別して並べ、恒久袋と刻印は閲覧のみ。カードを2回順に選ぶと位置が入れ替わる（同領域は並べ替え、デッキと控えは交換）。1回目の選択は金枠、同じカードの再クリックで解除。成立した時点で反映・保存し、保存ボタンはない。「閉じる」は未確定の選択を解除するだけ。戦闘の手札の表示順は編成順。
+- 構成：左上マップ名（「THRONE OF SUCCESSION」「王への道」）、上部の進行、右上の所持金と「メニュー」、中央のマスと接続線、「現在地」の表示、左下の英雄パネル（名前・HP・デッキ・袋・撃破数）、下中央の「編成」、右下のカメラ切替ボタン。通過したマス・閉じたマスの区別。マスは種類の仮アイコン（1文字）で、名称（番号と種類）は移動確認の詳細とツールチップに出す。マスの置き場所はシーンの`MapViewport/MapView/Slots`以下（`Slot_行_枝`）に24個あり、エディタで動かせる。
+- カメラ（M4-MAP-002）：全マップを公開（霧なし）。マスと線は`MapView`の中にあり、ホイールでズーム（1.0〜`max_zoom`）、背景ドラッグで横移動。HUDは固定。右下のボタンは、現在地中心・最大拡大のときは「全体表示」、それ以外（全体表示・中間倍率・横移動の後）は「現在地」で、押すと切り替わる。画面を開くたび（イベント終了後を含む）現在地中心から始まる。
+- 王の情報（M4-MAP-002）：王のマスは遠景でも押せ、閲覧専用のモーダル（`KingInfoDialog`）で名前・王立ち絵（素材がなければ仮表示）・デッキとカード強化・マナ袋と強化マナ・刻印を出す。HP・固有能力・抽選順は出さない。王のマスから移動・戦闘開始はしない。
+- 編成（M4-DECK-001）：下中央の「編成」ボタンで編成モーダル（`DeckDialog`）を開く。マスを選ぶ段階（マップ滞在時）だけ押せ、戦闘・イベント画面の間は押せない。モーダルは戦闘デッキ5枚（編成順）と控えを区別して並べ、恒久袋と刻印は閲覧のみ。カードを2回順に選ぶと位置が入れ替わる（同領域は並べ替え、デッキと控えは交換）。1回目の選択は金枠、同じカードの再クリックで解除。成立した時点で反映・保存し、保存ボタンはない。「閉じる」は未確定の選択を解除するだけ。戦闘の手札の表示順は編成順。
 - 操作：選べる次のマスをクリック → 移動確認 → そのマスの画面。戦闘のマスは確認後すぐ戦闘画面。戦闘以外のマスは、イベント画面（見出しと「通過する」）を上に重ねる（カード獲得のマスは、マップではなく専用画面`CardEventScreen`へ移る）。「メニュー」でラン中メニュー（イベント表示中も開ける）。
 
 ### 勝利報酬（M4-REWARD-001）
