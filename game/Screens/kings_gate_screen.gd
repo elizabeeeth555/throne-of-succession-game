@@ -26,6 +26,7 @@ var _advance_dialog: AdvanceThroneDialog = null
 @onready var _deck_button: Button = %DeckButton
 @onready var _advance_button: Button = %AdvanceButton
 @onready var _menu_button: Button = %MenuButton
+@onready var _run_view_button: RunViewButton = %RunViewButton
 @onready var _dialog_layer: Control = %DialogLayer
 
 
@@ -53,6 +54,7 @@ func _ready() -> void:
 	_deck_button.pressed.connect(_open_deck)
 	_advance_button.pressed.connect(_open_advance)
 	_menu_button.pressed.connect(_open_menu)
+	_run_view_button.setup(_run, _dialog_layer)
 	_refresh()
 
 

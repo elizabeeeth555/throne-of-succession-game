@@ -66,7 +66,7 @@ func test_the_values_follow_the_spec() -> void:
 	bag.sort()
 
 	assert_eq(_guard.name, "黒玻璃の近衛")
-	assert_eq(setup.hp, 34)
+	assert_eq(setup.hp, 48)
 	assert_eq(bag, [R, R, B, B])
 	assert_eq(setup.draw_count, 2)
 	assert_eq(setup.max_pool_size, 0)
@@ -106,7 +106,7 @@ func test_the_first_attack_card_of_the_hero_turn_deals_no_damage_to_the_barrier_
 	var outcome: PlayOutcome = C.play(battle, _card(1), [R])
 
 	assert_true(outcome.is_ok())
-	assert_eq(battle.enemy.hp, 34)
+	assert_eq(battle.enemy.hp, 48)
 	assert_eq(battle.enemy.barrier, 10)
 	assert_eq(battle.hero.turn_record.plays[0].body_damage[0].nullified, 5)
 
@@ -117,7 +117,7 @@ func test_the_second_attack_card_is_not_nullified() -> void:
 	C.play(battle, _card(1), [R])
 	C.play(battle, _card(100), [R])
 
-	assert_eq(battle.enemy.hp, 34 - 5)
+	assert_eq(battle.enemy.hp, 48 - 5)
 
 
 func test_a_defense_card_before_the_attack_does_not_use_up_the_first_attack() -> void:
@@ -126,7 +126,7 @@ func test_a_defense_card_before_the_attack_does_not_use_up_the_first_attack() ->
 	C.play(battle, _card(3), [B])
 	C.play(battle, _card(1), [R])
 
-	assert_eq(battle.enemy.hp, 34)
+	assert_eq(battle.enemy.hp, 48)
 	assert_not_null(_reflection(battle))
 
 
@@ -213,7 +213,7 @@ func test_independent_damage_is_not_nullified() -> void:
 	var result: DamageResult = battle.apply_damage(Side.ENEMY, 5, context)
 
 	assert_eq(result.nullified, 0)
-	assert_eq(battle.enemy.hp, 29)
+	assert_eq(battle.enemy.hp, 43)
 	assert_null(_reflection(battle))
 
 
@@ -222,12 +222,12 @@ func test_damage_from_an_attack_card_is_all_nullified_across_several_hits() -> v
 	var created: Dictionary = S.create_with_effect(S.ActionEffect.new(func(context: EffectContext) -> void:
 		context.deal_damage(3, DamageOrigin.DIRECT, DamageMitigation.NORMAL)
 		context.deal_damage(4, DamageOrigin.DIRECT, DamageMitigation.NORMAL)),
-		Builder.CombatantState.new({"hp": 34, "pending_effects": [ReflectiveArmorPending.new()]}))
+		Builder.CombatantState.new({"hp": 48, "pending_effects": [ReflectiveArmorPending.new()]}))
 	var battle: Battle = created["battle"]
 
 	S.play_scripted(battle, created["card"])
 
-	assert_eq(battle.enemy.hp, 34)
+	assert_eq(battle.enemy.hp, 48)
 	assert_eq(_reflection(battle).nullified_total, 7)
 	assert_eq(_reflection(battle).reflection(), 4)
 

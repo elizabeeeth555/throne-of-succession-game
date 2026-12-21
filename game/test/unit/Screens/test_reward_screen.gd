@@ -67,8 +67,8 @@ func test_shows_the_gold_gained_and_three_candidates() -> void:
 	var run := _at_reward()
 	var screen := _make(run)
 
-	assert_eq((screen.find_child("GainLabel", true, false) as Label).text, "通貨 +20")
-	assert_eq((screen.find_child("StatusLabel", true, false) as Label).text, "所持金 20　　HP 32 / 40")
+	assert_eq((screen.find_child("GainLabel", true, false) as Label).text, "通貨 +30")
+	assert_eq((screen.find_child("StatusLabel", true, false) as Label).text, "所持金 30　　HP 32 / 40")
 	assert_eq(_cards(screen).size(), 3)
 	for i in 3:
 		assert_eq((_cards(screen)[i] as RewardCardButton).card_id, run.reward_offer.cards[i])

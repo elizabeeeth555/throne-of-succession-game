@@ -138,3 +138,25 @@ func test_selected_choices_show_a_tick_and_clicking_again_clears_it() -> void:
 	_button(screen, "RedButton").pressed.emit()
 	assert_eq(red.theme_type_variation, ChoiceState.NORMAL)
 	assert_false((red.find_child("TickBadge", true, false) as Control).visible)
+
+
+func test_the_run_view_opens_read_only_and_closing_keeps_the_workshop_selection() -> void:
+	var run := _at_workshop()
+	var screen := _make(run)
+	_button(screen, "EnhanceModeButton").pressed.emit()
+	_button(screen, "DefenseButton").pressed.emit()
+	_bag(screen)[3].pressed.emit()
+	var bag_ids: Array = run.bag.map(func(m: PermanentMana) -> int: return m.id)
+
+	_button(screen, "RunViewButton").pressed.emit()
+	var dialogs: Array = screen.get_children().filter(func(n: Node) -> bool: return n is DeckDialog)
+	assert_eq(dialogs.size(), 1)
+	assert_true((dialogs[0] as DeckDialog).is_view_only())
+	((dialogs[0] as DeckDialog).find_child("CloseButton", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+
+	assert_eq(screen.get_children().filter(func(n: Node) -> bool: return n is DeckDialog).size(), 0)
+	assert_false(_button(screen, "ConfirmButton").disabled)
+	assert_eq(run.bag.map(func(m: PermanentMana) -> int: return m.id), bag_ids)
+	_button(screen, "ConfirmButton").pressed.emit()
+	assert_eq(_enhances, [[run.bag[3].id, ManaEnhancement.DEFENSE]])

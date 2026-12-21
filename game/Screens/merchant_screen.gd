@@ -56,6 +56,7 @@ var _owned_upgraded: Dictionary = {}
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _leave_button: Button = %LeaveButton
 @onready var _menu_button: Button = %MenuButton
+@onready var _run_view_button: RunViewButton = %RunViewButton
 @onready var _dialog_layer: Control = %DialogLayer
 
 
@@ -87,6 +88,7 @@ func _ready() -> void:
 	_refill_button.pressed.connect(_refill)
 	_leave_button.pressed.connect(_open_leave)
 	_menu_button.pressed.connect(_open_menu)
+	_run_view_button.setup(_run, _dialog_layer)
 	if _run.is_kings_gate():
 		_leave_button.text = "王門へ戻る"
 	_refresh()

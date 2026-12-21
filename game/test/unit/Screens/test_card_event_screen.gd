@@ -144,3 +144,30 @@ func test_after_choosing_only_the_chosen_style_is_ticked_and_the_others_are_dimm
 	assert_true((chosen.find_child("TickBadge", true, false) as Control).visible)
 	assert_true(ChoiceState.is_dimmed(_button(screen, "PowerStyleButton")))
 	assert_true(ChoiceState.is_dimmed(_button(screen, "TechniqueStyleButton")))
+
+
+func test_the_run_view_opens_read_only_and_closing_keeps_the_selection() -> void:
+	var run := _at_card_event()
+	run.choose_event_style(CardStyle.POWER, RewardCatalog.pool())
+	var screen := _make(run)
+	var cards := _cards(screen)
+	cards[1].pressed.emit()
+	var deck_before: Array = run.deck.map(func(c: RunCard) -> int: return c.id)
+
+	_button(screen, "RunViewButton").pressed.emit()
+	_button(screen, "RunViewButton").pressed.emit()
+
+	var dialogs: Array = screen.get_children().filter(func(n: Node) -> bool: return n is DeckDialog)
+	assert_eq(dialogs.size(), 1)
+	var dialog := dialogs[0] as DeckDialog
+	assert_true(dialog.is_view_only())
+	(dialog.find_child("CloseButton", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+
+	assert_eq(screen.get_children().filter(func(n: Node) -> bool: return n is DeckDialog).size(), 0)
+	assert_eq(cards[1].theme_type_variation, &"SelectedCandidateCard")
+	assert_eq(cards[0].theme_type_variation, &"CandidateCard")
+	assert_false(_button(screen, "ConfirmButton").disabled)
+	assert_eq(run.deck.map(func(c: RunCard) -> int: return c.id), deck_before)
+	assert_true(_claims.is_empty())
+	assert_eq(_skips, 0)

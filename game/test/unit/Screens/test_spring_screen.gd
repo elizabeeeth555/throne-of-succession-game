@@ -136,3 +136,20 @@ func test_the_run_menu_can_suspend_or_retire() -> void:
 	var menu: RunMenu = screen.get_children().filter(func(n: Node) -> bool: return n is RunMenu).front()
 
 	assert_not_null(menu)
+
+
+func test_the_run_view_opens_in_the_dialog_layer_and_leaves_the_spring_unchanged() -> void:
+	var run := _at_spring()
+	var screen := _make(run)
+	var hp: int = run.hp
+	var gold: int = run.gold
+
+	_button(screen, "RunViewButton").pressed.emit()
+	var layer := screen.find_child("DialogLayer", true, false) as Control
+	assert_eq(layer.get_children().filter(func(n: Node) -> bool: return n is DeckDialog).size(), 1)
+	((layer.get_child(0) as DeckDialog).find_child("CloseButton", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+
+	assert_eq(layer.get_child_count(), 0)
+	assert_eq([run.hp, run.gold], [hp, gold])
+	assert_eq(_left, 0)

@@ -39,6 +39,7 @@ var _menu: RunMenu = null
 @onready var _effect_buttons: Array[Button] = [%EffectButton0, %EffectButton1]
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _menu_button: Button = %MenuButton
+@onready var _run_view_button: RunViewButton = %RunViewButton
 
 
 ## run は刻印工房中で、候補が確定している（begin_inscription_workshop 済み）ラン。
@@ -86,6 +87,7 @@ func _ready() -> void:
 			_effect_buttons[i].pressed.connect(_select.bind(offer.effects[i]))
 	_confirm_button.pressed.connect(_confirm)
 	_menu_button.pressed.connect(_open_menu)
+	_run_view_button.setup(_run, self)
 	_refresh()
 
 

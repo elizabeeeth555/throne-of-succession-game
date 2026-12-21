@@ -25,6 +25,7 @@ var _menu: RunMenu = null
 @onready var _technique_button: Button = %TechniqueStyleButton
 @onready var _offer_panel: CardOfferPanel = %CardOfferPanel
 @onready var _menu_button: Button = %MenuButton
+@onready var _run_view_button: RunViewButton = %RunViewButton
 
 
 ## run はカード獲得イベント中のラン。on_style は流派を選んだときに流派（CardStyle）で1回だけ呼ぶ。
@@ -55,6 +56,7 @@ func _ready() -> void:
 	_hint_label.text = _CHOOSE_HINT if offer == null else _CHOSEN_HINT
 	_offer_panel.setup(_run, offer, _claim, _skip)
 	_menu_button.pressed.connect(_open_menu)
+	_run_view_button.setup(_run, self)
 
 
 func _choose_style(style: int) -> void:

@@ -3,8 +3,8 @@ extends RefCounted
 ## 報酬・カード獲得の決まり（M4-REWARD-001）：通貨・枚数の上限・カード候補の抽選。ゲームの中身には依存せず、母集団（RewardPool）を渡して使う。
 
 ## 勝利報酬の通貨。
-const NORMAL_GOLD: int = 20
-const ELITE_GOLD: int = 35
+const NORMAL_GOLD: int = 30
+const ELITE_GOLD: int = 50
 ## 提示する候補の枠数。
 const SLOTS: int = 3
 ## 所持できるカードの合計（戦闘デッキ＋控え）。
