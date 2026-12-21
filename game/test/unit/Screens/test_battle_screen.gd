@@ -466,3 +466,53 @@ func test_available_mana_has_a_hover_detail_and_new_mana_arrives_with_a_short_mo
 	screen._render()
 	assert_false((orbs[0] as ManaOrb).is_arriving())
 
+
+
+# --- 戦闘シミュレーション（M4-SIM-001） ---
+
+func _make_simulation() -> BattleScreen:
+	_finished.clear()
+	_abandoned = 0
+	_suspended = 0
+	var screen := BattleScreen.create_simulation(
+		555,
+		func() -> void: _finished.append("rematch"),
+		func() -> void: _finished.append("exit"))
+	add_child_autofree(screen)
+	return screen
+
+
+func test_simulation_starts_with_the_five_main_cards_and_the_simulation_enemy_hp() -> void:
+	var screen := _make_simulation()
+
+	assert_eq(_hand(screen).size(), 5)
+	assert_eq(screen._battle().enemy.hp, 75)
+	assert_eq(screen._battle().hero.hp, 40)
+
+
+func test_simulation_result_offers_rematch_and_menu_once_and_never_the_main_run_wording() -> void:
+	var screen := _make_simulation()
+	screen._battle().enemy.hp = 0
+	screen._battle().winner = Side.HERO
+	screen._render()
+
+	assert_eq((_node(screen, "NextButton") as Button).text, "再戦")
+	assert_true((_node(screen, "ResultMenuButton") as Button).visible)
+	screen._on_next_pressed()
+	screen._on_next_pressed()
+	screen._on_result_menu_pressed()
+
+	assert_eq(_finished, ["rematch"])
+
+
+func test_simulation_hand_cards_show_remaining_uses_and_main_run_cards_do_not() -> void:
+	var screen := _make_simulation()
+	var rule := screen._session.hand_rule as UsageCountHandRule
+	var first := screen._battle().hero.playables[0]
+	var label := (_hand(screen)[0] as Node).find_child("UsesLabel", true, false) as Label
+
+	assert_true(label.visible)
+	assert_eq(label.text, "残り%d回" % rule.remaining_uses(first.key))
+
+	var main := _make(EnemyCatalog.soot_blade_sentry)
+	assert_false(((_hand(main)[0] as Node).find_child("UsesLabel", true, false) as Label).visible)

@@ -14,6 +14,9 @@ var turn: int = 1
 ## 戦闘ログ（起きた順）。
 var log: Array[BattleLogEntry] = []
 
+## 英雄の手札の入れ替え規則。なければ null（本編の戦闘）。戦闘シミュレーションの回数制などが使う。
+var hand_rule: HeroHandRule = null
+
 var _strategy: EnemyStrategy
 # ログへ写し終えた、戦闘の特殊マナの記録（Battle.mana_events）の件数。
 var _logged_mana_events: int = 0
@@ -21,13 +24,15 @@ var _logged_mana_events: int = 0
 
 ## 戦闘を開始し、英雄の1ターン目の開始を記録する。条件が不正なら push_error して null を返す。
 ## seed_value は戦闘の乱数の種。同じ種・同じ操作なら同じ経過になる。
-static func create(hero: CombatantSetup, enemy: CombatantSetup, strategy: EnemyStrategy, p_seed: int) -> BattleSession:
+## p_hand_rule は英雄の手札の入れ替え規則（省略すれば本編と同じ、手札は戦闘中変わらない）。
+static func create(hero: CombatantSetup, enemy: CombatantSetup, strategy: EnemyStrategy, p_seed: int, p_hand_rule: HeroHandRule = null) -> BattleSession:
 	if strategy == null:
 		push_error("敵の行動の選び方が指定されていません。")
 		return null
 	var session := BattleSession.new()
 	session._strategy = strategy
 	session.seed_value = p_seed
+	session.hand_rule = p_hand_rule
 	session.battle = Battle.start(hero, enemy, DeterministicRandom.from_seed(p_seed))
 	if session.battle == null:
 		return null
@@ -46,6 +51,8 @@ func try_play_hero(request: PlayRequest) -> bool:
 		return false
 	var plays: Array[PlayRecord] = battle.get_combatant(side).turn_record.plays
 	_add_played(side, plays[plays.size() - 1], before)
+	if hand_rule != null:
+		hand_rule.on_hero_played(battle, request.playable)
 	return true
 
 
@@ -97,6 +104,8 @@ func _add_turn_ended(side: int, before: Snapshot) -> void:
 	if not battle.is_over():
 		if battle.active_side == Side.HERO:
 			turn += 1
+			if hand_rule != null:
+				hand_rule.on_hero_turn_started(battle)
 		_add_turn_started()
 	# 次の自ターン開始の抽選で爆発した爆弾などは、ターン開始の記録の後に続ける。
 	_add_mana_events()

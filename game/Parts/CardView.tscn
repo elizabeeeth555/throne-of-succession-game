@@ -68,3 +68,10 @@ layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"BattleSmallMutedLabel"
 text = "使用済み"
+
+[node name="UsesLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BattleSmallMutedLabel"

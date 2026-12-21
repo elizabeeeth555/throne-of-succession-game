@@ -210,6 +210,36 @@ func start_turn(drawn: Array[Mana], kept_barrier: int = 0) -> void:
 	_available_mana.append_array(drawn)
 
 
+## 使えるもの（手札）から、このキーのものを外す。外せたら true、なければ何もせず false。
+## 手札の枚数が戦闘中に変わるのは、手札の入れ替え規則（HeroHandRule。戦闘シミュレーションの回数制など）を使うときだけ。
+## 配列は作り直すので、この陣営を写した別の陣営（fork）には影響しない。
+func remove_playable(key: Variant) -> bool:
+	var rebuilt: Array[Playable] = []
+	var found: bool = false
+	for playable in playables:
+		if playable.key == key:
+			found = true
+		else:
+			rebuilt.append(playable)
+	if not found:
+		return false
+	rebuilt.make_read_only()
+	playables = rebuilt
+	return true
+
+
+## 使えるもの（手札）の末尾に1つ加える。同じキーのものが既にあれば、何もせず false。
+func add_playable(playable: Playable) -> bool:
+	for existing in playables:
+		if existing.key == playable.key:
+			return false
+	var rebuilt: Array[Playable] = playables.duplicate()
+	rebuilt.append(playable)
+	rebuilt.make_read_only()
+	playables = rebuilt
+	return true
+
+
 ## 使えるマナのうち、この個体（同じ参照・同じ値）を別のマナに置き換える（調律。並びは保つ）。なければエラーにして何もしない。
 func replace_available_mana(old_mana: Mana, new_mana: Mana) -> void:
 	for i in _available_mana.size():
