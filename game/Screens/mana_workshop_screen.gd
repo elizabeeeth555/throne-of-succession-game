@@ -44,6 +44,7 @@ var _bag_buttons: Array[ManaChoiceButton] = []
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _menu_button: Button = %MenuButton
+@onready var _run_view_button: RunViewButton = %RunViewButton
 
 
 ## run はマナ工房中のラン。on_add は追加が確定したときに色（ManaColor）で、on_enhance は強化が確定したときに（マナの個体ID, 強化の種類）で、
@@ -80,6 +81,7 @@ func _ready() -> void:
 	_notice_label.text = _NO_TARGET
 	_confirm_button.pressed.connect(_confirm)
 	_menu_button.pressed.connect(_open_menu)
+	_run_view_button.setup(_run, self)
 	_refresh()
 
 

@@ -151,3 +151,47 @@ func test_closing_with_an_unconfirmed_selection_changes_nothing() -> void:
 	assert_eq(_closed, 1)
 	assert_true(_swaps.is_empty())
 	assert_eq(run.deck.map(func(c: RunCard) -> int: return c.id), deck)
+
+
+func _make_view(run: RunState) -> DeckDialog:
+	_closed = 0
+	var dialog := DeckDialog.create_view(run)
+	dialog.closed.connect(func() -> void: _closed += 1)
+	add_child_autofree(dialog)
+	return dialog
+
+
+func test_the_view_dialog_shows_everything_but_cannot_change_the_deck() -> void:
+	var run := _new_run()
+	var deck: Array = run.deck.map(func(c: RunCard) -> int: return c.id)
+	var reserve: Array = run.reserve.map(func(c: RunCard) -> int: return c.id)
+	var dialog := _make_view(run)
+
+	assert_true(dialog.is_view_only())
+	assert_eq(_row_ids(dialog, "DeckRow"), deck)
+	assert_eq(_row_ids(dialog, "ReserveRow"), reserve)
+	assert_string_contains((dialog.find_child("MessageLabel", true, false) as Label).text, "HP %d / %d" % [run.hp, RunState.MAX_HP])
+	assert_string_contains((dialog.find_child("MessageLabel", true, false) as Label).text, "所持金 %d" % run.gold)
+	assert_string_contains((dialog.find_child("BagLabel", true, false) as Label).text, "赤3")
+
+	# 押しても選択も入れ替えも起きず、カードは減光しない（閲覧専用）。
+	_press(dialog, deck[0])
+	_press(dialog, deck[1])
+	assert_eq(dialog.selected_id(), 0)
+	assert_eq(run.deck.map(func(c: RunCard) -> int: return c.id), deck)
+	assert_true(dialog.button_of(deck[0]).disabled)
+	assert_eq(dialog.button_of(deck[0]).modulate.a, 1.0)
+	assert_eq(dialog.button_of(deck[0]).theme_type_variation, &"CandidateCard")
+
+	(dialog.find_child("CloseButton", true, false) as Button).pressed.emit()
+	assert_eq(_closed, 1)
+
+
+func test_the_equipped_inscription_shows_its_condition_and_effect() -> void:
+	var run := _new_run()
+	var dialog := _make_view(run)
+	var detail := (dialog.find_child("InscriptionDetailLabel", true, false) as Label).text
+
+	assert_string_contains(detail, "条件　" + InscriptionText.condition_name(run.inscription.condition))
+	assert_string_contains(detail, InscriptionText.condition_rule(run.inscription.condition))
+	assert_string_contains(detail, "効果　" + InscriptionText.effect_text(run.inscription.effect))

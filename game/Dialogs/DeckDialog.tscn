@@ -40,6 +40,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="Center/Frame/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"DialogTitleLabel"
@@ -82,6 +83,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="ViewOnlyHeaderLabel" type="Label" parent="Center/Frame/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"DialogMutedLabel"
@@ -98,6 +100,13 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"DialogBodyLabel"
+
+[node name="InscriptionDetailLabel" type="Label" parent="Center/Frame/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogMutedLabel"
+autowrap_mode = 3
 
 [node name="ButtonRow" type="HBoxContainer" parent="Center/Frame/Content"]
 layout_mode = 2

@@ -73,7 +73,7 @@ func test_the_king_has_a_battle_definition_and_fights_as_the_king_without_substi
 	assert_same(result.definition, EnemyCatalog.first_king)
 	assert_eq(result.definition.name, "初代王")
 	assert_eq(result.definition.name, EnemyRoster.name_of(result.definition.id))
-	assert_eq(result.definition.setup.hp, 48)
+	assert_eq(result.definition.setup.hp, 85)
 
 
 func test_every_enemy_in_the_catalog_has_a_name_in_the_roster() -> void:

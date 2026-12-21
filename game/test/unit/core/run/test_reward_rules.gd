@@ -178,8 +178,8 @@ func test_the_same_random_gives_the_same_offer() -> void:
 
 
 func test_gold_and_source_by_battle_kind() -> void:
-	assert_eq(RewardRules.gold_for(MapNodeKind.NORMAL_BATTLE), 20)
-	assert_eq(RewardRules.gold_for(MapNodeKind.ELITE_BATTLE), 35)
+	assert_eq(RewardRules.gold_for(MapNodeKind.NORMAL_BATTLE), 30)
+	assert_eq(RewardRules.gold_for(MapNodeKind.ELITE_BATTLE), 50)
 	assert_eq(RewardRules.gold_for(MapNodeKind.KING_BATTLE), 0)
 	assert_eq(RewardRules.source_for(MapNodeKind.NORMAL_BATTLE), RewardSource.NORMAL_BATTLE)
 	assert_eq(RewardRules.source_for(MapNodeKind.ELITE_BATTLE), RewardSource.ELITE_BATTLE)

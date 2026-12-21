@@ -97,3 +97,14 @@ static func describe(inscription: Inscription) -> String:
 	if inscription.condition_color != null:
 		color_text = "（%s）" % _COLOR_NAMES[inscription.condition_color]
 	return "%s%s：%s" % [_CONDITIONS[inscription.condition], color_text, _EFFECTS[inscription.effect]]
+
+
+## 刻印の詳細（閲覧用）。条件の名前と判定の説明、効果の説明を改行で並べる。文を持たなければ push_error して空文字。
+static func detail(inscription: Inscription) -> String:
+	if not can_describe(inscription):
+		push_error("刻印の条件または効果の文がありません。")
+		return ""
+	var color_text: String = ""
+	if inscription.condition_color != null:
+		color_text = "（%s）" % _COLOR_NAMES[inscription.condition_color]
+	return "条件　%s%s：%s\n効果　%s" % [_CONDITIONS[inscription.condition], color_text, _CONDITION_RULES[inscription.condition], _EFFECTS[inscription.effect]]

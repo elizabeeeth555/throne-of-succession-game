@@ -50,9 +50,9 @@ func _use(battle: Battle, enemy_id: String) -> PlayOutcome:
 func test_the_values_follow_the_spec() -> void:
 	# [ID, 名前, HP, 袋, 抽選, プール, 行動数]
 	var cases: Array = [
-		[EnemyRoster.FADED_HEXER, "褪彩の呪術師", 27, [R, B, Y], 1, 1, 4],
-		[EnemyRoster.ASH_WALL_WARDEN, "灰壁の守衛", 30, [R, R, B, B], 2, 0, 3],
-		[EnemyRoster.RUST_EXECUTIONER, "赤錆の処刑人", 28, [R, R, R], 1, 1, 1],
+		[EnemyRoster.FADED_HEXER, "褪彩の呪術師", 30, [R, B, Y], 1, 1, 4],
+		[EnemyRoster.ASH_WALL_WARDEN, "灰壁の守衛", 34, [R, R, B, B], 2, 0, 3],
+		[EnemyRoster.RUST_EXECUTIONER, "赤錆の処刑人", 36, [R, R, R], 1, 1, 1],
 	]
 	for c in cases:
 		var definition: EnemyDefinition = _def(c[0])

@@ -12,11 +12,16 @@ const SCENE_PATH: String = "res://Dialogs/DeckDialog.tscn"
 
 var _run: RunState = null
 var _swap: Callable = Callable()
+## 閲覧専用（イベント画面から開くとき）。カードを押せず、入れ替えもしない。
+var _view_only: bool = false
 ## 1回目に選んだカードの個体ID。未選択は 0。
 var _selected_id: int = 0
 ## 個体ID → RewardCardButton
 var _buttons: Dictionary = {}
 
+@onready var _title_label: Label = %TitleLabel
+@onready var _view_only_header_label: Label = %ViewOnlyHeaderLabel
+@onready var _inscription_detail_label: Label = %InscriptionDetailLabel
 @onready var _message_label: Label = %MessageLabel
 @onready var _deck_header_label: Label = %DeckHeaderLabel
 @onready var _deck_row: HBoxContainer = %DeckRow
@@ -35,7 +40,26 @@ static func create(run: RunState, swap: Callable) -> DeckDialog:
 	return dialog
 
 
+## 閲覧専用のモーダル（M4-UI-002）。独立イベント画面から開き、デッキ・控え・恒久袋・刻印・ステータスを見るだけ。編成は変えられない。
+## 閉じても呼び出し側の画面は何も変わらない（開く前の選択状態のまま）。
+static func create_view(run: RunState) -> DeckDialog:
+	var dialog := create(run, Callable())
+	dialog._view_only = true
+	return dialog
+
+
+## 閲覧専用か。
+func is_view_only() -> bool:
+	return _view_only
+
+
 func _ready() -> void:
+	_inscription_detail_label.visible = _view_only
+	if _view_only:
+		# 縦に収めるため、閲覧専用では見出しと刻印の1行を省き、刻印は名前・条件・効果の詳細にまとめる。
+		_title_label.text = "所持品の確認（閲覧のみ）"
+		_view_only_header_label.hide()
+		_inscription_label.hide()
 	_close_button.pressed.connect(closed.emit)
 	_show_view_only()
 	_refresh()
@@ -57,8 +81,12 @@ func _show_view_only() -> void:
 		var count: int = _run.bag.filter(func(m: PermanentMana) -> bool: return m.color == color).size()
 		if count > 0:
 			bag.append("%s%d" % [GameText.color(color), count])
-	_bag_label.text = "恒久袋　%s" % "・".join(bag)
+	var enhanced: int = _run.bag.filter(func(m: PermanentMana) -> bool: return m.enhancement != ManaEnhancement.NONE).size()
+	_bag_label.text = "恒久袋　%d個　%s" % [_run.bag.size(), "・".join(bag)]
+	if enhanced > 0:
+		_bag_label.text += "　（強化マナ %d個）" % enhanced
 	_inscription_label.text = "刻印　%s" % InscriptionText.describe(_run.inscription)
+	_inscription_detail_label.text = "刻印　%s\n%s" % [InscriptionText.describe(_run.inscription), InscriptionText.detail(_run.inscription)]
 
 
 ## ランの今の編成に合わせて、見出し・カードの並び・選択の見た目を更新する（部品は作り直さない）。
@@ -67,6 +95,9 @@ func _refresh() -> void:
 	_reserve_header_label.text = "控え %d / %d枚" % [_run.reserve.size(), RewardRules.MAX_CARDS - StarterKit.DECK_SIZE]
 	_sync_row(_deck_row, _run.deck)
 	_sync_row(_reserve_row, _run.reserve)
+	if _view_only:
+		_message_label.text = "HP %d / %d　　所持金 %d　　（編成はマップで行えます）" % [_run.hp, RunState.MAX_HP, _run.gold]
+		return
 	for id: int in _buttons:
 		(_buttons[id] as RewardCardButton).set_selected(id == _selected_id)
 	if _selected_id == 0:
@@ -84,6 +115,9 @@ func _sync_row(row: HBoxContainer, cards: Array[RunCard]) -> void:
 			button.pressed.connect(_on_card_pressed.bind(card.id))
 			_buttons[card.id] = button
 			row.add_child(button)
+			if _view_only:
+				# 選択肢ではないので減光しない：押せなくするのは、部品の _ready が済んでから（KingInfoDialog と同じ）。
+				button.disabled = true
 		elif button.get_parent() != row:
 			button.get_parent().remove_child(button)
 			row.add_child(button)
@@ -91,6 +125,8 @@ func _sync_row(row: HBoxContainer, cards: Array[RunCard]) -> void:
 
 
 func _on_card_pressed(card_id: int) -> void:
+	if _view_only:
+		return
 	if _selected_id == card_id:
 		_selected_id = 0
 	elif _selected_id == 0:

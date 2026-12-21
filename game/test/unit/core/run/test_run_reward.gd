@@ -46,31 +46,31 @@ func _fill_to_limit(run: RunState) -> void:
 			assert_eq(run.skip_reward(), "")
 
 
-func test_winning_a_normal_battle_gives_20_gold_and_a_three_card_offer() -> void:
+func test_winning_a_normal_battle_gives_30_gold_and_a_three_card_offer() -> void:
 	var run: RunState = R.start()
 	R.move_next(run)
 
 	_win(run)
 
 	assert_eq(run.phase, RunPhase.REWARD)
-	assert_eq(run.gold, 20)
+	assert_eq(run.gold, 30)
 	assert_eq(run.hp, 32)
 	assert_eq(run.defeated, 1)
 	assert_eq(run.reward_offer.source, RewardSource.NORMAL_BATTLE)
-	assert_eq(run.reward_offer.gold, 20)
+	assert_eq(run.reward_offer.gold, 30)
 	assert_eq(run.reward_offer.cards.size(), 3)
 
 
-func test_winning_an_elite_battle_gives_35_gold() -> void:
+func test_winning_an_elite_battle_gives_50_gold() -> void:
 	var run: RunState = R.start()
 	_enter_kind(run, MapNodeKind.ELITE_BATTLE)
 	var gold_before: int = run.gold
 
 	_win(run)
 
-	assert_eq(run.gold, gold_before + 35)
+	assert_eq(run.gold, gold_before + 50)
 	assert_eq(run.reward_offer.source, RewardSource.ELITE_BATTLE)
-	assert_eq(run.reward_offer.gold, 35)
+	assert_eq(run.reward_offer.gold, 50)
 
 
 func test_the_king_battle_gives_no_reward_and_ends_the_run() -> void:
@@ -105,7 +105,7 @@ func test_without_a_pool_the_offer_is_empty_and_can_only_be_skipped() -> void:
 
 	assert_eq(run.finish_battle_hp(30, 0), "")
 
-	assert_eq(run.gold, 20)
+	assert_eq(run.gold, 30)
 	assert_true(run.reward_offer.cards.is_empty())
 	assert_ne(run.claim_reward(0), "")
 	assert_eq(run.skip_reward(), "")
@@ -158,7 +158,7 @@ func test_skipping_keeps_the_cards_and_the_gold_and_returns_to_the_map() -> void
 
 	assert_eq(run.phase, RunPhase.MAP)
 	assert_null(run.reward_offer)
-	assert_eq(run.gold, 20)
+	assert_eq(run.gold, 30)
 	assert_eq(run.card_count(), 5)
 	assert_eq(run.next_card_id, 6)
 

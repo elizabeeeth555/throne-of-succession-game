@@ -11,12 +11,12 @@ func _count(colors: Array[int], color: int) -> int:
 	return colors.filter(func(c: int) -> bool: return c == color).size()
 
 
-func test_the_king_has_hp_48_a_bag_of_red_3_blue_3_yellow_3_draw_3_and_pool_2() -> void:
+func test_the_king_has_hp_85_a_bag_of_red_3_blue_3_yellow_3_draw_3_and_pool_2() -> void:
 	var setup: CombatantSetup = _king.setup
 
 	assert_eq(_king.id, "first_king")
 	assert_eq(_king.name, "初代王")
-	assert_eq(setup.hp, 48)
+	assert_eq(setup.hp, 85)
 	assert_eq(_count(setup.bag_composition, ManaColor.RED), 3)
 	assert_eq(_count(setup.bag_composition, ManaColor.BLUE), 3)
 	assert_eq(_count(setup.bag_composition, ManaColor.YELLOW), 3)

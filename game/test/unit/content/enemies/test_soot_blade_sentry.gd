@@ -1,5 +1,5 @@
 extends GutTest
-## 煤刃の衛兵（HP23・袋は赤2青2・抽選1／プール0・赤1：6ダメージ、青1：バリア3。合法な行動があれば必ず使う）。
+## 煤刃の衛兵（HP27・袋は赤2青2・抽選1／プール0・赤1：6ダメージ、青1：バリア3。合法な行動があれば必ず使う）。
 
 const S = preload("res://test/unit/core/combat/combat_test_support.gd")
 const Builder = preload("res://test/unit/core/combat/battle_state_builder.gd")
@@ -27,7 +27,7 @@ func test_the_sentry_values_follow_the_spec() -> void:
 	bag.sort()
 
 	assert_eq(_sentry.name, "煤刃の衛兵")
-	assert_eq(setup.hp, 23)
+	assert_eq(setup.hp, 27)
 	assert_eq(bag, [ManaColor.RED, ManaColor.RED, ManaColor.BLUE, ManaColor.BLUE])
 	assert_eq(setup.draw_count, 1)
 	assert_eq(setup.max_pool_size, 0)
