@@ -32,7 +32,20 @@ func _ready() -> void:
 
 ## タイトルを出す（M4-RUN-001）。出すたびに保存データを読み直し、「続きから」の有効／無効を決める。
 func _show_title() -> void:
-	_show(TitleScreen.create(_defer.bind(_show_hero_select), _load_continue_option()))
+	_show(TitleScreen.create(_defer.bind(_show_hero_select), _load_continue_option(), _defer.bind(_start_simulation)))
+
+
+## 戦闘シミュレーション（M4-SIM-001）を始める。ランは作らず（_run は null のまま）、保存データにも触れない。
+## 戦闘ごとに新しい乱数の種を使う（再戦も同じ）。
+func _start_simulation() -> void:
+	_run = null
+	_play_clock_start_usec = -1
+	var screen := BattleScreen.create_simulation(_new_seed(), _defer.bind(_start_simulation), _defer.bind(_show_title))
+	if screen == null:
+		push_error("戦闘シミュレーションを始められません。タイトルへ戻ります。")
+		_show_title()
+		return
+	_show(screen)
 
 
 ## 英雄選択を出す（M4-RUN-001）。候補はここで一度だけ抽選し、選択を変えても引き直さない。

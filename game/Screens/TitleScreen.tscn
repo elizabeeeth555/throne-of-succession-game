@@ -44,7 +44,7 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 360.0
-offset_bottom = 556.0
+offset_bottom = 622.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
@@ -96,3 +96,17 @@ focus_mode = 0
 disabled = true
 theme_override_font_sizes/font_size = 17
 text = "設定（準備中）"
+
+[node name="MenuSpacerC" type="Control" parent="MenuBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SimulationButton" type="Button" parent="MenuBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 17
+text = "戦闘シミュレーション"

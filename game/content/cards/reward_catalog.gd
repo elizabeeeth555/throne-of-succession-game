@@ -23,3 +23,13 @@ static func pool() -> RewardPool:
 			commons[style] = ids
 		_pool = RewardPool.create(commons, _rares)
 	return _pool
+
+
+## レアカードか（M4-CARD-002）。
+static func is_rare(id: String) -> bool:
+	return _rares.has(id)
+
+
+## 初期専用の基本カード（基本攻撃・基本防御・基本補助）か。
+static func is_basic(id: String) -> bool:
+	return _initial_only.has(id)

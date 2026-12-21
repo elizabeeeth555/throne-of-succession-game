@@ -547,5 +547,13 @@ focus_mode = 0
 text = "戦闘ログを見る"
 theme_override_font_sizes/font_size = 13
 
+[node name="ResultMenuButton" type="Button" parent="ResultOverlay/Center/Frame/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+focus_mode = 0
+text = "メニューへ戻る"
+theme_override_font_sizes/font_size = 13
+
 [node name="DevPanel" parent="." instance=ExtResource("6_DevPanel")]
 unique_name_in_owner = true

@@ -25,12 +25,16 @@ var _session: BattleSession = null
 var _enemy: EnemyDefinition = null
 var _style: int = CardStyle.POWER
 var _hero_max_hp: int = 0
-var _modal: Modal = null
+var _modal: Control = null
 var _log_dialog: LogDialog = null
 var _play_dialog: PlayDialog = null
 var _finished: Callable = Callable()
 var _abandon: Callable = Callable()
 var _suspend: Callable = Callable()
+## 戦闘シミュレーション（M4-SIM-001）か。そうなら、メニュー・結果の文言と操作をシミュレーション用にする。
+var _simulation: bool = false
+var _on_rematch: Callable = Callable()
+var _on_exit_simulation: Callable = Callable()
 var _battle_end_notified: bool = false
 var _left: bool = false
 var _render_queued: bool = false
@@ -86,6 +90,7 @@ var _shown_available_ids: Dictionary = {}
 @onready var _result_note_label: Label = %ResultNoteLabel
 @onready var _next_button: Button = %NextButton
 @onready var _result_log_button: Button = %ResultLogButton
+@onready var _result_menu_button: Button = %ResultMenuButton
 @onready var _dev_panel: DevPanel = %DevPanel
 
 
@@ -104,7 +109,38 @@ static func create(
 		finished: Callable,
 		abandon: Callable,
 		suspend: Callable) -> BattleScreen:
-	var session := BattleSession.create(hero, enemy.setup, enemy.strategy, seed_value)
+	return _create_screen(hero, hero_max_hp, style, enemy, seed_value, null, finished, abandon, suspend)
+
+
+## 戦闘シミュレーション（M4-SIM-001）の戦闘画面。ランを持たず、構成は BattleSimulation の定義から作る。
+## seed_value は戦闘の乱数の種（再戦ごとに呼び出し側が新しい種を渡す）。
+## on_rematch は結果の「再戦」、on_exit は戦闘中メニュー・結果の「メニューへ戻る」を確定したときに、それぞれ1回だけ呼ぶ。
+## 構成を作れなければ、エラーにして null を返す。
+static func create_simulation(seed_value: int, on_rematch: Callable, on_exit: Callable) -> BattleScreen:
+	var built: Dictionary = BattleSimulation.create_hero()
+	if built.is_empty():
+		push_error("戦闘シミュレーションの構成を作れません。")
+		return null
+	var screen := _create_screen(built["hero"], BattleSimulation.HERO_HP, CardStyle.POWER, BattleSimulation.enemy(), seed_value, built["rule"], Callable(), Callable(), Callable())
+	if screen == null:
+		return null
+	screen._simulation = true
+	screen._on_rematch = on_rematch
+	screen._on_exit_simulation = on_exit
+	return screen
+
+
+static func _create_screen(
+		hero: CombatantSetup,
+		hero_max_hp: int,
+		style: int,
+		enemy: EnemyDefinition,
+		seed_value: int,
+		hand_rule: HeroHandRule,
+		finished: Callable,
+		abandon: Callable,
+		suspend: Callable) -> BattleScreen:
+	var session := BattleSession.create(hero, enemy.setup, enemy.strategy, seed_value, hand_rule)
 	if session == null:
 		return null
 
@@ -134,7 +170,7 @@ func _ready() -> void:
 	_seed_label.text = "乱数の種 %d" % _session.seed_value
 	_enemy_name_label.text = _enemy.name
 	_enemy_portrait.show_art(AssetIds.portrait(_enemy.id), "%s\n（立ち絵）" % _enemy.name)
-	_hero_name_label.text = "英雄（%s）" % GameText.style(_style)
+	_hero_name_label.text = "英雄（%s）" % GameText.style(_style) if not _simulation else "英雄（戦闘シミュレーション）"
 	_render_inscription()
 	# 敵の行動は間合いを取りながら1つずつ進める（間合いはシーンの Timer の wait_time）。画面が解放されれば、タイマーも一緒に止まる。
 	_enemy_timer.timeout.connect(_on_enemy_timer_timeout)
@@ -144,6 +180,10 @@ func _ready() -> void:
 	_abandon_button.pressed.connect(_open_retire_confirm)
 	_next_button.pressed.connect(_on_next_pressed)
 	_result_log_button.pressed.connect(_open_log)
+	_result_menu_button.pressed.connect(_on_result_menu_pressed)
+	_result_menu_button.visible = _simulation
+	if _simulation:
+		_abandon_button.text = "メニューへ戻る"
 	_render()
 	_sound.play_bgm(AssetIds.BATTLE_BGM)
 
@@ -344,7 +384,11 @@ func _render_hand() -> void:
 		var card := hero.playables[i] as CardInstance
 		# 使えるかは合法な支払いがあるか（使用済み・同名の待機効果・マナの不足は core が判定する）。
 		var playable: bool = _accepts_hero_input() and not PaymentOptions.options_for(_battle(), card.key).is_empty()
-		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable)
+		# 回数制（戦闘シミュレーション）のときだけ、残りの使用回数を出す。
+		var uses: int = -1
+		if _session.hand_rule is UsageCountHandRule:
+			uses = (_session.hand_rule as UsageCountHandRule).remaining_uses(card.key)
+		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable, uses)
 
 
 func _create_card_view(id: String) -> Node:
@@ -474,6 +518,10 @@ func _open_menu() -> void:
 	if _modal != null or _left:
 		return
 
+	if _simulation:
+		var dialog := SimulationMenuDialog.create(_close_modal, _leave.bind(_on_exit_simulation))
+		_open_modal(dialog)
+		return
 	_open_modal(RunMenu.create(_close_modal, _leave.bind(_suspend), _leave.bind(_abandon)))
 
 
@@ -481,6 +529,10 @@ func _open_retire_confirm() -> void:
 	if _modal != null or _left:
 		return
 
+	# 敵の進行のエラーで続けられないとき。シミュレーションにはランがないので、確認なしでメニューへ戻る。
+	if _simulation:
+		_leave(_on_exit_simulation)
+		return
 	_open_modal(RunMenu.create_retire_confirm(_close_modal, _leave.bind(_abandon)))
 
 
@@ -515,7 +567,10 @@ func _render_result() -> void:
 	_result_title_label.theme_type_variation = _RESULT_VICTORY if won else _RESULT_DEFEAT
 	_result_detail_label.text = "%sを倒した" % _enemy.name if won else "%sに倒された" % _enemy.name
 	_result_note_label.text = "ターン %d　乱数の種 %d" % [_session.turn, _session.seed_value]
-	_next_button.text = "マップへ戻る" if won else "ランを終える"
+	if _simulation:
+		_next_button.text = "再戦"
+	else:
+		_next_button.text = "マップへ戻る" if won else "ランを終える"
 
 
 ## 結果の反映と画面の切り替えは1回だけにする（二重に押されても、更新の後に押されても2回反映しない）。
@@ -524,8 +579,22 @@ func _on_next_pressed() -> void:
 		return
 
 	_next_button.disabled = true
+	if _simulation:
+		_result_menu_button.disabled = true
+		_leave(_on_rematch)
+		return
 	var battle := _battle()
 	_leave(func() -> void: _finished.call(battle))
+
+
+## 戦闘シミュレーションの結果の「メニューへ戻る」。
+func _on_result_menu_pressed() -> void:
+	if _left or not _battle().is_over():
+		return
+
+	_next_button.disabled = true
+	_result_menu_button.disabled = true
+	_leave(_on_exit_simulation)
 
 
 func _render_enemy_error() -> void:
@@ -543,7 +612,7 @@ func _leave(notify: Callable) -> void:
 	notify.call()
 
 
-func _open_modal(modal: Modal) -> void:
+func _open_modal(modal: Control) -> void:
 	_modal = modal
 	add_child(modal)
 	_queue_render()

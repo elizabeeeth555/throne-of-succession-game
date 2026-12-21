@@ -16,6 +16,7 @@ const _COST_ORB_DIAMETER: float = 16.0
 @onready var _art: ArtFrame = %ArtFrame
 @onready var _effect_label: Label = %EffectLabel
 @onready var _used_label: Label = %UsedLabel
+@onready var _uses_label: Label = %UsesLabel
 
 
 static func create() -> CardView:
@@ -24,7 +25,8 @@ static func create() -> CardView:
 
 ## card は表示するカード。is_used はこの自ターンに使用済みか。
 ## is_playable は今使えるか（合法な支払いがあり、入力を受け付けている）。
-func show_card(card: CardInstance, is_used: bool, is_playable: bool) -> void:
+## remaining_uses は戦闘中の残りの使用回数（戦闘シミュレーションの回数制だけ。0以上なら「残りN回」を出す。負なら出さない）。
+func show_card(card: CardInstance, is_used: bool, is_playable: bool, remaining_uses: int = -1) -> void:
 	theme_type_variation = _variation(card.kind)
 	disabled = not is_playable
 	modulate.a = 1.0 if is_playable else unavailable_alpha
@@ -34,6 +36,8 @@ func show_card(card: CardInstance, is_used: bool, is_playable: bool) -> void:
 	_art.show_art(AssetIds.card_art(card.definition.id), "カード絵")
 	_effect_label.text = PlayableText.describe(card)
 	_used_label.visible = is_used
+	_uses_label.visible = remaining_uses >= 0
+	_uses_label.text = "残り%d回" % remaining_uses
 
 
 static func _variation(kind: int) -> StringName:
