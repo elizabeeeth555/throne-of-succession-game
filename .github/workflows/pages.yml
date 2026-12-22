@@ -1,0 +1,53 @@
+name: Deploy Web build to GitHub Pages
+
+# スマホ等で軽く触れる検証環境（#125）。mainへのpushと手動実行でWeb書き出しし、GitHub Pagesへ配信する。
+# スレッドなしのWeb書き出し（game/export_presets.cfg）。UI最適化はしない。
+# Godot本体とテンプレートの版は tools/godot-version に合わせ、どちらもSHA512検証つきで取得する。
+# 前提: リポジトリ設定の Pages > Source を「GitHub Actions」にする（初回のみ・ユーザー作業）。
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Godot (SHA512 verified)
+        run: echo "GODOT=$(tools/install_godot.sh)" >> "$GITHUB_ENV"
+      - name: Install export templates (SHA512 verified)
+        run: tools/install_export_templates.sh
+      - name: Import resources
+        run: '"$GODOT" --headless --path game --import'
+      - name: Export Web
+        run: |
+          mkdir -p build/web
+          "$GODOT" --headless --path game --export-release Web ../build/web/index.html
+          test -s build/web/index.html
+          test -s build/web/index.wasm
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
