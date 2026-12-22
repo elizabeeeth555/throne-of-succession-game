@@ -32,6 +32,9 @@ var _finished: Callable = Callable()
 var _abandon: Callable = Callable()
 var _suspend: Callable = Callable()
 ## 戦闘シミュレーション（M4-SIM-001）か。そうなら、メニュー・結果の文言と操作をシミュレーション用にする。
+## 循環制で、列の先として見せる枚数。
+const QUEUE_PREVIEW: int = 3
+
 var _simulation: bool = false
 var _on_rematch: Callable = Callable()
 var _on_exit_simulation: Callable = Callable()
@@ -78,6 +81,8 @@ var _shown_available_ids: Dictionary = {}
 @onready var _hero_barrier_label: Label = %HeroBarrierLabel
 @onready var _hero_inscription_label: Label = %HeroInscriptionLabel
 @onready var _hand_container: Control = %HandContainer
+@onready var _queue_panel: Control = %QueuePanel
+@onready var _queue_label: Label = %QueueLabel
 @onready var _end_turn_button: Button = %EndTurnButton
 @onready var _log_button: Button = %LogButton
 @onready var _menu_button: Button = %MenuButton
@@ -116,8 +121,9 @@ static func create(
 ## seed_value は戦闘の乱数の種（再戦ごとに呼び出し側が新しい種を渡す）。
 ## on_rematch は結果の「再戦」、on_exit は戦闘中メニュー・結果の「メニューへ戻る」を確定したときに、それぞれ1回だけ呼ぶ。
 ## 構成を作れなければ、エラーにして null を返す。
-static func create_simulation(seed_value: int, on_rematch: Callable, on_exit: Callable) -> BattleScreen:
-	var built: Dictionary = BattleSimulation.create_hero()
+## circulation_hand_size が0なら回数制、CirculationHandRule.HAND_SIZES のどれかなら、その枚数の手札の循環制。
+static func create_simulation(seed_value: int, on_rematch: Callable, on_exit: Callable, circulation_hand_size: int = 0) -> BattleScreen:
+	var built: Dictionary = BattleSimulation.create_hero() if circulation_hand_size == 0 else BattleSimulation.create_circulation_hero(circulation_hand_size)
 	if built.is_empty():
 		push_error("戦闘シミュレーションの構成を作れません。")
 		return null
@@ -230,6 +236,7 @@ func _render() -> void:
 	_render_bag()
 	_render_hero()
 	_render_hand()
+	_render_queue()
 	_render_buttons()
 	_render_enemy_error()
 	_render_result()
@@ -389,6 +396,19 @@ func _render_hand() -> void:
 		if _session.hand_rule is UsageCountHandRule:
 			uses = (_session.hand_rule as UsageCountHandRule).remaining_uses(card.key)
 		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable, uses)
+
+
+## 循環制（戦闘シミュレーション）のときだけ、列の先（次に手札へ入るカード）を出す。
+func _render_queue() -> void:
+	var rule := _session.hand_rule as CirculationHandRule
+	_queue_panel.visible = rule != null
+	if rule == null:
+		return
+
+	var names: PackedStringArray = []
+	for card in rule.upcoming(QUEUE_PREVIEW):
+		names.append((card as CardInstance).definition.name)
+	_queue_label.text = "列の先\n%s" % "\n".join(names)
 
 
 func _create_card_view(id: String) -> Node:

@@ -1,0 +1,69 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Screens/simulation_setup_screen.gd" id="1_setup"]
+
+[node name="SimulationSetupScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_setup")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Content" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HeadingLabel" type="Label" parent="Center/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "戦闘シミュレーション"
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="Center/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+text = "手札の方式を選んでください。"
+horizontal_alignment = 1
+
+[node name="CountButton" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "回数制（メイン5枚＋サイド4枚）"
+
+[node name="Circulation3Button" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+focus_mode = 0
+text = "循環制（手札3枚）"
+
+[node name="Circulation5Button" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+focus_mode = 0
+text = "循環制（手札5枚）"
+
+[node name="BackButton" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+focus_mode = 0
+text = "タイトルへ戻る"

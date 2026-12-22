@@ -27,6 +27,11 @@ static var main_cards: Array[CardDefinition] = [
 static var side_cards: Array[CardDefinition] = [
 	CardCatalog.slash, CardCatalog.ward, CardCatalog.amplify, CardCatalog.tenjin,
 ]
+## 循環制版のデッキ10枚（列の初期順）。結界は2枚（別の個体）。
+static var circulation_cards: Array[CardDefinition] = [
+	CardCatalog.basic_attack, CardCatalog.basic_defense, CardCatalog.ignite, CardCatalog.slash, CardCatalog.ward,
+	CardCatalog.three_colors, CardCatalog.power_strike, CardCatalog.ward, CardCatalog.amplify, CardCatalog.tenjin,
+]
 ## 刻印：同調（赤）。効果は本編の力の初期刻印と同じ。
 static var inscription: Inscription = Inscription.new(HeroLoadout.ATTUNEMENT, ManaColor.RED, HeroLoadout.STARTER_DAMAGE)
 
@@ -64,6 +69,22 @@ static func create_hero() -> Dictionary:
 	if rule == null:
 		return {}
 	var setup := CombatantSetup.new(HERO_HP, hand, _bag(), DRAW_COUNT, MAX_POOL_SIZE, [] as Array[CombatantTrait], false, combat_inscription)
+	return {"hero": setup, "rule": rule}
+
+
+## 循環制版の1回の戦闘で使う、英雄の手札の規則。hand_size は手札の枚数（CirculationHandRule.HAND_SIZES）。
+## 戻り値は {"hero": CombatantSetup, "rule": CirculationHandRule}。作れなければ空。
+static func create_circulation_hero(hand_size: int) -> Dictionary:
+	var deck: Array[Playable] = []
+	var next_id: int = 1
+	for definition in circulation_cards:
+		deck.append(CardInstance.new(next_id, definition, false))
+		next_id += 1
+	var combat_inscription: CombatInscription = InscriptionCatalog.build(inscription)
+	var rule: CirculationHandRule = CirculationHandRule.create(deck, hand_size)
+	if combat_inscription == null or rule == null:
+		return {}
+	var setup := CombatantSetup.new(HERO_HP, rule.initial_hand(), _bag(), DRAW_COUNT, MAX_POOL_SIZE, [] as Array[CombatantTrait], false, combat_inscription)
 	return {"hero": setup, "rule": rule}
 
 

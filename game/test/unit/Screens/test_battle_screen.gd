@@ -516,3 +516,31 @@ func test_simulation_hand_cards_show_remaining_uses_and_main_run_cards_do_not() 
 
 	var main := _make(EnemyCatalog.soot_blade_sentry)
 	assert_false(((_hand(main)[0] as Node).find_child("UsesLabel", true, false) as Label).visible)
+
+
+func test_circulation_simulation_shows_the_queue_and_refills_the_hand_when_a_card_is_played() -> void:
+	var screen := BattleScreen.create_simulation(555, Callable(), Callable(), 3)
+	add_child_autofree(screen)
+	var panel := _node(screen, "QueuePanel") as Control
+	var label := _node(screen, "QueueLabel") as Label
+
+	assert_eq(_hand(screen).size(), 3)
+	assert_true(panel.visible)
+	assert_string_contains(label.text, "斬撃")
+	var rule := screen._session.hand_rule as CirculationHandRule
+	var played_key: Variant = null
+	for card in screen._battle().hero.playables:
+		var options: Array[PaymentOption] = PaymentOptions.options_for(screen._battle(), card.key)
+		if not options.is_empty():
+			played_key = card.key
+			assert_true(screen._session.try_play_hero(PlayRequest.new(card.key, options[0].payment, null, [] as Array[int], {}, options[0].paid_colors)))
+			break
+	assert_not_null(played_key)
+	screen._render()
+	assert_eq(_hand(screen).size(), 3)
+	assert_eq(rule.upcoming(1)[0].key, 5)
+
+
+func test_count_simulation_and_main_run_do_not_show_the_queue() -> void:
+	var screen := _make_simulation()
+	assert_false((_node(screen, "QueuePanel") as Control).visible)

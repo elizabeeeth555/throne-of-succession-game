@@ -51,3 +51,24 @@ func test_a_battle_starts_with_the_simulation_hp_and_a_five_card_hand() -> void:
 	assert_not_null(session)
 	assert_eq(session.battle.enemy.hp, 75)
 	assert_eq(session.battle.hero.playables.size(), 5)
+
+
+func test_circulation_deck_has_ten_cards_in_the_fixed_order_with_two_wards() -> void:
+	var built := BattleSimulation.create_circulation_hero(5)
+	var rule: CirculationHandRule = built["rule"]
+	var order: Array = rule.initial_hand().map(func(p: Playable) -> String: return (p as CardInstance).definition.id)
+	order.append_array(rule.upcoming(5).map(func(p: Playable) -> String: return (p as CardInstance).definition.id))
+
+	assert_eq(order, ["basic_attack", "basic_defense", "ignite", "slash", "ward", "three_colors", "power_strike", "ward", "amplify", "tenjin"])
+
+
+func test_circulation_hand_is_three_or_five_and_enemy_bag_inscription_hp_match_the_count_version() -> void:
+	for size in [3, 5]:
+		var built := BattleSimulation.create_circulation_hero(size)
+		var setup: CombatantSetup = built["hero"]
+		assert_eq(setup.playables.size(), size)
+		assert_eq(setup.hp, 40)
+		assert_eq(setup.bag_composition.size(), 9)
+		assert_not_null(setup.inscription)
+	assert_true(BattleSimulation.create_circulation_hero(4).is_empty())
+	assert_push_error_count(1)
