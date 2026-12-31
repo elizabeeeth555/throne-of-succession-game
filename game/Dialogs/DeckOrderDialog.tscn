@@ -1,0 +1,131 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Dialogs/deck_order_dialog.gd" id="1_dialog"]
+
+[node name="DeckOrderDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dialog")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScrimPanel"
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Frame" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Content" type="VBoxContainer" parent="Center/Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="HeadingLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "デッキの順番と使用済み"
+horizontal_alignment = 1
+
+[node name="NoteLabel" type="Label" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+text = "使ったカードは使用済みに溜まり、自分のターン終了時にまとめてデッキの後ろへ入る。補充はデッキの先頭から手札の一番右へ入る。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Columns" type="HBoxContainer" parent="Center/Frame/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="DeckColumn" type="VBoxContainer" parent="Center/Frame/Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="DeckHeadingLabel" type="Label" parent="Center/Frame/Content/Columns/DeckColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "デッキ（上→下）"
+
+[node name="DeckLabel" type="Label" parent="Center/Frame/Content/Columns/DeckColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="OtherColumn" type="VBoxContainer" parent="Center/Frame/Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HandHeadingLabel" type="Label" parent="Center/Frame/Content/Columns/OtherColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "手札（左→右）"
+
+[node name="HandLabel" type="Label" parent="Center/Frame/Content/Columns/OtherColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="UsedHeadingLabel" type="Label" parent="Center/Frame/Content/Columns/OtherColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "使用済み（使用順）"
+
+[node name="UsedLabel" type="Label" parent="Center/Frame/Content/Columns/OtherColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="ExhaustedHeadingLabel" type="Label" parent="Center/Frame/Content/Columns/OtherColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogTitleLabel"
+text = "使い切り（戦闘から外れた）"
+
+[node name="ExhaustedLabel" type="Label" parent="Center/Frame/Content/Columns/OtherColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+
+[node name="CloseButton" type="Button" parent="Center/Frame/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "閉じる"

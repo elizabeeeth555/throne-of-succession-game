@@ -65,6 +65,8 @@ func try_end_hero_turn(pool_mana_ids: Array[int]) -> bool:
 	var ended_side: int = before.active
 	if battle.end_turn(pool_mana_ids) != "":
 		return false
+	if hand_rule != null:
+		hand_rule.on_hero_turn_ended(battle)
 	_add_turn_ended(ended_side, before)
 	return true
 

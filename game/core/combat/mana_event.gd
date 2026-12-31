@@ -18,6 +18,8 @@ enum Kind {
 	ENHANCED_ATTACK,
 	## 防御強化マナを支払った（amount＝得たバリア）。
 	ENHANCED_BARRIER,
+	## 粉砕：袋の1個を破壊した（from_token＝破壊した個体）。
+	BAG_DESTROYED,
 }
 
 var kind: int

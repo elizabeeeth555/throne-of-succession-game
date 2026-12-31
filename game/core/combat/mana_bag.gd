@@ -228,6 +228,27 @@ func replace_in_reserve(match_token: int, token: int) -> bool:
 	return true
 
 
+## 現袋の個体を一様ランダムに1個破壊する（粉砕）。補充用構成と生成済みの予約袋の対応する1個も取り除き、この戦闘の補充にも反映する。
+## 現袋が空、または補充用構成が通常抽選の個数以下なら（袋が抽選を満たせなくなるので）何もせず -1。破壊したらその個体のトークン。
+func destroy_random(random: RandomSource) -> int:
+	if _contents.is_empty() or refill_composition.size() <= maxi(_normal_draw_count, 1):
+		return -1
+	var index: int = random.next_below(_contents.size())
+	var token: int = _contents[index]
+	_contents.remove_at(index)
+	var composition_index: int = _find_corresponding(refill_composition, token)
+	if composition_index >= 0:
+		var updated: Array[int] = refill_composition.duplicate()
+		updated.remove_at(composition_index)
+		updated.make_read_only()
+		refill_composition = updated
+	if _reserve != null:
+		var reserve_index: int = _find_corresponding(_reserve, token)
+		if reserve_index >= 0:
+			_reserve.remove_at(reserve_index)
+	return token
+
+
 ## 1個引く。袋が空なら先に補充用構成で詰め直すので、残りを引き切ってから不足分を補充袋から引く順になる。
 func draw(random: RandomSource) -> int:
 	if is_sequence_revealed:

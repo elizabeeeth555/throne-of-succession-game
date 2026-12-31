@@ -50,6 +50,23 @@ func pending_effect_key() -> String:
 	return ""
 
 
+## マナの代わりに払える代償の方式（SubstitutePayment）。認めなければ NONE（既定）。
+## 認めると、印字コストの各枠を、マナの代わりにバリア2・ライフ2で払える（M4-SIM-002 の結界代償・ライフ代替）。
+func substitute_payment() -> int:
+	return SubstitutePayment.NONE
+
+
+## 今の状態での印字コスト（既定は印字コストそのまま）。HPなどで枠が減るカード（M4-SIM-002 の渇望撃）が差し替える。
+## 状態は変えない。user は使う陣営の状態。
+func cost_for(base: Array[int], _user: Combatant) -> Array[int]:
+	return base
+
+
+## 使い切りか。使い切りのカードは、使うと手札の入れ替え規則（HeroHandRule）が使用済みにもデッキにも戻さず戦闘から外す。
+func exhausts_on_use() -> bool:
+	return false
+
+
 ## 即時効果（ダメージ・バリア・抽選など）を持つか。持たない（待機効果だけの）効果は、同名の待機効果が残っている間は使えない。
 ## 持つ効果は使え、即時効果だけを解決する（待機効果は付けない）。
 func has_immediate_effect() -> bool:

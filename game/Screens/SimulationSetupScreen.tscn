@@ -61,6 +61,34 @@ layout_mode = 2
 focus_mode = 0
 text = "循環制（手札5枚）"
 
+[node name="PoolMessageLabel" type="Label" parent="Center/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DialogBodyLabel"
+text = "3流派プール検証：流派を選ぶと、そのプールからランダムな10枚のデッキで戦います。"
+horizontal_alignment = 1
+
+[node name="PowerPoolButton" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+focus_mode = 0
+text = "プール検証：力"
+
+[node name="GuardPoolButton" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+focus_mode = 0
+text = "プール検証：護"
+
+[node name="TechniquePoolButton" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+focus_mode = 0
+text = "プール検証：技"
+
 [node name="BackButton" type="Button" parent="Center/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 40)

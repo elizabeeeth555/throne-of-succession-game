@@ -21,6 +21,8 @@ var _is_white: bool = false
 var _is_bomb: bool = false
 var _is_strong_bomb: bool = false
 var _enhancement: int = ManaEnhancement.NONE
+## 代償（バリア・ライフ）で払う枠の玉に出す文字（実マナなら空）。
+var _substitute_text: String = ""
 ## 白マナを払う色として示すときの色（ManaColor。-1なら示さない）。
 var _paid_as: int = -1
 ## 新しく入った玉の短い移動演出（M4-UI-001「短い移動演出」）の長さ（秒）と、上からずれて入る距離（px）。0なら演出しない。
@@ -130,6 +132,11 @@ func show_mana(mana: Mana, diameter: float, selected: bool = false) -> void:
 ## 実マナの種類の玉にする（支払いの選択肢）。
 ## 白、または彩換で別の色として払う実マナは、払う色を小さな丸で添える。
 func show_kind(kind: ManaKind, diameter: float, selected: bool) -> void:
+	if kind.substitute != SubstitutePayment.NONE:
+		# 代償（バリア・ライフ）で払う枠は、実マナではないので灰色の玉に方式の文字を出す。
+		_set_look(Palette.MUTED, diameter, false, selected)
+		_substitute_text = "盾" if kind.substitute == SubstitutePayment.BARRIER else "命"
+		return
 	_set_look(Palette.of_color(kind.color), diameter, kind.is_carried, selected)
 	_set_special(kind.color, kind.enhancement)
 	if kind.paid_as != kind.color:
@@ -229,6 +236,7 @@ func _set_look(fill: Color, diameter: float, carried: bool = false, selected: bo
 	_is_bomb = false
 	_is_strong_bomb = false
 	_enhancement = ManaEnhancement.NONE
+	_substitute_text = ""
 	_paid_as = -1
 	tooltip_text = ""
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -271,6 +279,10 @@ func _draw() -> void:
 
 	if _is_any_slot:
 		_draw_star(center, radius * 0.6, Color("#e5e5e5"))
+	if _substitute_text != "":
+		var font := ThemeDB.fallback_font
+		var font_size: int = roundi(_diameter * 0.55)
+		draw_string(font, center + Vector2(-_diameter * 0.28, font_size * 0.35), _substitute_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#1b2430"))
 
 	if _is_white and not _is_ghost and not _is_empty and not _is_undetermined:
 		# 白は輝き（外側の淡い金の輪と、中心の十字の光）で見分ける。

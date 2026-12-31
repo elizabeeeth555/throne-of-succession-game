@@ -70,6 +70,8 @@ static func _mana_event(event: ManaEvent, side_name: Callable) -> String:
 			return "%sの攻撃強化マナが発動　%d → %s" % [side, event.amount, _damage_text(event.damage)]
 		ManaEvent.Kind.ENHANCED_BARRIER:
 			return "%sの防御強化マナが発動　バリア+%d" % [side, event.amount]
+		ManaEvent.Kind.BAG_DESTROYED:
+			return "%sの袋の「%s」が破壊された（補充用構成からも除かれた）" % [side, GameText.token(BagToken.base(event.from_token))]
 	return "特殊マナの出来事"
 
 

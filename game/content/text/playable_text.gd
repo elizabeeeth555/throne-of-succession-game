@@ -25,9 +25,15 @@ static func name_of(playable: Playable) -> String:
 
 
 ## 効果の短い文（強化済みなら強化後の数値）。文を作れない効果なら push_error して空文字。
-static func describe(playable: Playable) -> String:
+## detailed なら、立てているキーワードの説明を添えた詳細の文（カード使用の画面。シミュレーション専用カードだけ違う）。
+static func describe(playable: Playable, detailed: bool = false) -> String:
 	var upgraded: bool = playable.is_upgraded
 	var effect: CardEffect = playable.effect
+	if effect is SimCardEffect:
+		var sim := effect as SimCardEffect
+		if detailed:
+			return sim.detail_text()
+		return sim.text if sim.implemented else "【未実装】%s" % sim.text
 	if effect is FixedEffect:
 		var fixed := effect as FixedEffect
 		return _values(fixed.damage.get_value(upgraded), fixed.barrier.get_value(upgraded), 0)

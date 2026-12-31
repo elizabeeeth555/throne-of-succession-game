@@ -50,6 +50,12 @@ class CombatantState:
 	var traits: Array[CombatantTrait] = []
 	## 陣営の刻印。
 	var inscription: CombatInscription = null
+	## 反撃値（M4-SIM-002）。
+	var counter: int = 0
+	## 次の自ターン開始でバリアと反撃値を半減するか（M4-SIM-002）。
+	var halves_barrier: bool = false
+	## 回復で超えない最大HP（0以下ならHPと同じ）。
+	var max_hp: int = 0
 
 	func _init(overrides: Dictionary = {}) -> void:
 		hand = load("res://test/unit/core/combat/combat_test_support.gd").hand()
@@ -75,6 +81,9 @@ class CombatantState:
 			next_id[0] += 1
 		var contents: Array[int] = []
 		contents.assign(bag_contents if bag_contents != null else bag_composition)
-		return Combatant.restore(
-			CombatantSetup.new(hp, hand, bag_composition, draw_count, max_pool_size, traits, reveal_bag_sequence, inscription),
+		var built: Combatant = Combatant.restore(
+			CombatantSetup.new(hp, hand, bag_composition, draw_count, max_pool_size, traits, reveal_bag_sequence, inscription, halves_barrier, max_hp),
 			hp, barrier, available_mana, pool_mana, used, contents, pending_effects)
+		if built != null:
+			built.counter = counter
+		return built

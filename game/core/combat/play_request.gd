@@ -5,6 +5,7 @@ extends RefCounted
 ## 使うもの（手札の個体ID〈int〉、または固有行動のID〈String〉）。
 var playable: Variant
 ## 印字コストの左から右の各枠に割り当てる実マナのID。枠と同じ順に並べる。
+## 効果が代償（CardEffect.substitute_payment）を認めるカードは、枠のマナの代わりに SubstitutePayment.BARRIER_ID・LIFE_ID を入れて、バリア・ライフで払える。
 var payment: Array[int]
 ## 固有の選択。型は効果が定義する。選択を受け付けないものでは null。
 var choice: Variant

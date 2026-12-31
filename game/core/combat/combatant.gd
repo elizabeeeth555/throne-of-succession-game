@@ -5,6 +5,12 @@ extends RefCounted
 ## 残りHP。0未満にはならない。
 var hp: int = 0
 var barrier: int = 0
+## 反撃値（M4-SIM-002）。バリアで受けた直接攻撃のダメージを返すと減る。本編の戦闘では常に0。
+var counter: int = 0
+## 回復で超えない最大HP。
+var max_hp: int = 0
+## 次の自ターン開始時にバリアと反撃値を半減（端数切り上げ）するか。
+var halves_barrier: bool = false
 ## 使えるもの（手札のカード、または固有行動）。ドローはなく、戦闘中は変わらない。読み取り専用。
 var playables: Array[Playable] = []
 ## 陣営の特性（持つ順に誘発させる）。戦闘中は変わらない。読み取り専用。
@@ -71,6 +77,8 @@ static func create(setup: CombatantSetup, random: RandomSource) -> Combatant:
 
 	var combatant := Combatant.new()
 	combatant.hp = setup.hp
+	combatant.max_hp = setup.max_hp if setup.max_hp > 0 else setup.hp
+	combatant.halves_barrier = setup.halves_barrier
 	combatant.draw_count = setup.draw_count
 	combatant.max_pool_size = setup.max_pool_size
 	combatant.playables = setup.playables.duplicate()
@@ -147,6 +155,9 @@ func copy() -> Combatant:
 	var result := Combatant.new()
 	result.hp = hp
 	result.barrier = barrier
+	result.counter = counter
+	result.max_hp = max_hp
+	result.halves_barrier = halves_barrier
 	result.draw_count = draw_count
 	result.max_pool_size = max_pool_size
 	result.playables = playables
@@ -200,8 +211,10 @@ func is_used(id: Variant) -> bool:
 
 ## 自ターン開始の処理。旧バリア・使用済みの状態・前の自ターンの履歴を戻し、保存マナを持ち越し分として加えてから新たに引く。
 ## kept_barrier は旧バリアのうち持ち越すバリア（結界展延）。
-func start_turn(drawn: Array[Mana], kept_barrier: int = 0) -> void:
+## kept_counter は旧反撃値のうち持ち越す反撃値（半減後の値。省略すれば0）。
+func start_turn(drawn: Array[Mana], kept_barrier: int = 0, kept_counter: int = 0) -> void:
 	barrier = kept_barrier
+	counter = kept_counter
 	_used.clear()
 	turn_record.clear()
 	for mana in _pool:
@@ -368,6 +381,43 @@ func apply_damage(result: DamageResult) -> void:
 
 func gain_barrier(amount: int) -> void:
 	barrier += amount
+
+
+## 反撃値を得る。
+func gain_counter(amount: int) -> void:
+	counter += amount
+
+
+## 反撃値を減らす（返した分）。今の反撃値を超えては減らせない（エラーにして何もしない）。
+func spend_counter(amount: int) -> void:
+	if amount < 0 or amount > counter:
+		push_error("今の反撃値を超えて減らせません。")
+		return
+	counter -= amount
+
+
+## HPを回復する（最大HPまで）。実際に回復した量を返す。
+func heal(amount: int) -> int:
+	var healed: int = clampi(amount, 0, maxi(max_hp - hp, 0))
+	hp += healed
+	return healed
+
+
+## 代償の支払い（バリア・ライフ）を確定する。1枠につき SubstitutePayment.AMOUNT。
+## ライフはHPの減少として履歴に記録する。足りなければ（合法性の判定を通っているので）エラーにして何もしない。
+func pay_substitute(kind: int, slots: int) -> void:
+	var total: int = slots * SubstitutePayment.AMOUNT
+	match kind:
+		SubstitutePayment.BARRIER:
+			spend_barrier(total)
+		SubstitutePayment.LIFE:
+			if total >= hp:
+				push_error("ライフが足りません。")
+				return
+			hp -= total
+			turn_record.add_hp_lost(total)
+		_:
+			push_error("代償の方式が不正です：%d" % kind)
 
 
 ## バリアを指定の量に再設定する（得る・削るのではなく置き換える）。

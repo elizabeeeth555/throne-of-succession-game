@@ -25,6 +25,9 @@ var paid_colors: Array[int] = []
 var extra_paid_count: int = 0
 ## 使う陣営の待機効果が求める選択（待機効果のキー → 選んだ実マナのID）。
 var pending_choices: Dictionary = {}
+## マナの代わりに代償（SubstitutePayment）で払った枠の数と、その方式（払っていなければ 0・NONE）。paid にはその枠のマナは入らない。
+var substituted_slots: int = 0
+var substitute_kind: int = SubstitutePayment.NONE
 
 
 func _init(p_battle: Battle, p_user_side: int, p_used: Playable, p_paid: Array[Mana], p_choice: Variant) -> void:
@@ -54,4 +57,6 @@ func with_candidates(p_candidates: Array) -> Usage:
 	copy.can_attach_pending_effect = can_attach_pending_effect
 	copy.extra_paid_count = extra_paid_count
 	copy.pending_choices = pending_choices
+	copy.substituted_slots = substituted_slots
+	copy.substitute_kind = substitute_kind
 	return copy

@@ -39,7 +39,8 @@ func _show_title() -> void:
 func _show_simulation_setup() -> void:
 	_show(SimulationSetupScreen.create(
 		func(hand_size: int) -> void: _defer(_start_simulation.bind(hand_size)),
-		_defer.bind(_show_title)))
+		_defer.bind(_show_title),
+		func(style: int) -> void: _defer(_start_pool_simulation.bind(style))))
 
 
 ## 戦闘シミュレーション（M4-SIM-001）を始める。ランは作らず（_run は null のまま）、保存データにも触れない。
@@ -50,6 +51,19 @@ func _start_simulation(circulation_hand_size: int) -> void:
 	var screen := BattleScreen.create_simulation(_new_seed(), _defer.bind(_start_simulation.bind(circulation_hand_size)), _defer.bind(_show_title), circulation_hand_size)
 	if screen == null:
 		push_error("戦闘シミュレーションを始められません。タイトルへ戻ります。")
+		_show_title()
+		return
+	_show(screen)
+
+
+## 3流派プール検証（M4-SIM-002）を始める。ランは作らず（_run は null のまま）、保存データにも触れない。
+## 戦闘ごとに新しい乱数の種（＝新しいデッキ）を使う。再戦は同じ流派（style）で作り直す。
+func _start_pool_simulation(style: int) -> void:
+	_run = null
+	_play_clock_start_usec = -1
+	var screen := BattleScreen.create_pool_simulation(_new_seed(), style, _defer.bind(_start_pool_simulation.bind(style)), _defer.bind(_show_title))
+	if screen == null:
+		push_error("3流派プール検証を始められません。タイトルへ戻ります。")
 		_show_title()
 		return
 	_show(screen)
