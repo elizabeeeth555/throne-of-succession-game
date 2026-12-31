@@ -11,6 +11,7 @@ extends Control
 const SCENE_PATH: String = "res://Dialogs/PlayDialog.tscn"
 const _SLOT_SCENE_PATH: String = "res://Parts/PaymentSlotSection.tscn"
 const _SECTION_SCENE_PATH: String = "res://Parts/ManaChoiceSection.tscn"
+const _CARD_SECTION_SCENE_PATH: String = "res://Parts/CardChoiceSection.tscn"
 
 var _battle: Battle = null
 var _card: CardInstance = null
@@ -20,6 +21,7 @@ var _on_cancel: Callable = Callable()
 ## 追加で支払うマナのID（選んだ順）。
 var _extra_ids: Array[int] = []
 ## 選択の種類（ChoicePromptKind）→ 選んだマナのID。色も選ぶ選択（再編・調律）は、選んだ途中までの {"mana", "color", "draw"} の辞書。
+## カードを選ぶ選択（整列・底送り・サーチ）は、選んだカードの個体IDの配列（選んだ順）。
 var _picks: Dictionary = {}
 var _prompts: Array[ChoicePrompt] = []
 ## 「枠の番号 → 支払いの枠の部品」の対応。
@@ -57,11 +59,17 @@ static func create(battle: Battle, card: CardInstance, on_use: Callable, on_canc
 
 
 func _ready() -> void:
-	_detail.show_card(_card, _card.current_cost(_battle.active))
+	_detail.show_card(_card, _card.current_cost(_battle.active), _is_free())
 	_extra_section.option_pressed.connect(_on_extra_pressed)
 	_cancel_button.pressed.connect(_cancel)
 	_use_button.pressed.connect(_use_pressed)
 	_refresh()
+
+
+## このターンコスト0で使えるカードか（響き札・予約砲）。
+func _is_free() -> bool:
+	var column: CardColumn = _battle.active.column
+	return column != null and column.is_free(_card.key)
 
 
 ## 選び終えた要求。選び終えていなければ null（テストと表示の確認にも使う）。
@@ -88,6 +96,8 @@ func _request_with_extra() -> PlayRequest:
 
 ## この選択を選び終えているか。単純な選択はマナを選んでいれば、色も選ぶ選択はマナ・色（と引く色）がそろっていれば。
 func _is_pick_complete(prompt: ChoicePrompt) -> bool:
+	if prompt is CardChoicePrompt:
+		return (_picks[prompt.kind] as Array).size() == (prompt as CardChoicePrompt).pick_count
 	if not prompt.chooses_color:
 		return true
 	var pick: Dictionary = _picks[prompt.kind]
@@ -137,13 +147,27 @@ func _create_slot_section(id: String) -> Node:
 func _refresh_picks() -> void:
 	var valid: Dictionary = {}
 	for prompt in _prompts:
-		if prompt.chooses_color:
+		if prompt is CardChoicePrompt:
+			valid[prompt.kind] = _refreshed_card_pick(prompt as CardChoicePrompt)
+		elif prompt.chooses_color:
 			valid[prompt.kind] = _refreshed_color_pick(prompt)
 		elif _picks.has(prompt.kind) and prompt.accepts(_picks[prompt.kind]):
 			valid[prompt.kind] = _picks[prompt.kind]
 		elif prompt.options.size() == 1:
 			valid[prompt.kind] = prompt.options[0].id
 	_picks = valid
+
+
+## カードを選ぶ選択の、選びかけの値から、まだ選択肢にあるカードだけを残す。選ぶ順が要らず選択肢が選ぶ枚数ちょうどなら、全部選んでおく。
+func _refreshed_card_pick(prompt: CardChoicePrompt) -> Array:
+	var picked: Array = []
+	for key in _picks.get(prompt.kind, []):
+		if prompt.find_card(key) != null and picked.size() < prompt.pick_count:
+			picked.append(key)
+	if picked.is_empty() and not prompt.ordered and prompt.cards.size() == prompt.pick_count:
+		for card in prompt.cards:
+			picked.append(card.key)
+	return picked
 
 
 ## 色も選ぶ選択の、選びかけの値から、まだ有効な部分だけを残す（マナが変われば色は選び直し）。
@@ -190,6 +214,10 @@ func _render_prompts() -> void:
 				ids.append("d%d" % prompt.kind)
 	PartSync.sync(_prompt_container, _prompt_sections, ids, _create_prompt_section)
 	for prompt in _prompts:
+		if prompt is CardChoicePrompt:
+			var card_prompt := prompt as CardChoicePrompt
+			(_prompt_sections[str(prompt.kind)] as CardChoiceSection).show_cards(GameText.choice_prompt(prompt.kind), card_prompt.cards, _picks[prompt.kind], card_prompt.ordered)
+			continue
 		if prompt.chooses_color:
 			_render_color_prompt(prompt)
 			continue
@@ -230,6 +258,10 @@ func _render_color_prompt(prompt: ChoicePrompt) -> void:
 
 
 func _create_prompt_section(id: String) -> Node:
+	if _is_card_prompt_id(id):
+		var card_section := (load(_CARD_SECTION_SCENE_PATH) as PackedScene).instantiate() as CardChoiceSection
+		card_section.card_pressed.connect(_on_card_prompt_pressed.bind(int(id)))
+		return card_section
 	var section := (load(_SECTION_SCENE_PATH) as PackedScene).instantiate() as ManaChoiceSection
 	if id.begins_with("c"):
 		section.option_pressed.connect(_on_color_pressed.bind(int(id.substr(1))))
@@ -238,6 +270,14 @@ func _create_prompt_section(id: String) -> Node:
 	else:
 		section.option_pressed.connect(_on_prompt_pressed.bind(int(id)))
 	return section
+
+
+## 部品のIDがカードを選ぶ選択のものか（IDは選択の種類の文字列）。
+func _is_card_prompt_id(id: String) -> bool:
+	for prompt in _prompts:
+		if prompt is CardChoicePrompt and str(prompt.kind) == id:
+			return true
+	return false
 
 
 func _on_slot_pressed(index: int, slot: int) -> void:
@@ -270,6 +310,30 @@ func _on_prompt_pressed(mana_id: int, kind: int) -> void:
 		(_picks[kind] as Dictionary)["mana"] = mana_id
 	else:
 		_picks[kind] = mana_id
+	_refresh()
+
+
+## カードを選ぶ選択：選んでいるカードを押すと外し、選んでいないカードを押すと選ぶ（選び終えていれば、選ぶ順が要らない選択は古い選びから入れ替える）。
+func _on_card_prompt_pressed(key: int, kind: int) -> void:
+	if _resolved or not (_picks.get(kind) is Array):
+		return
+
+	var prompt: CardChoicePrompt = null
+	for candidate in _prompts:
+		if candidate.kind == kind:
+			prompt = candidate as CardChoicePrompt
+	if prompt == null or prompt.find_card(key) == null:
+		return
+
+	var picked: Array = _picks[kind]
+	if picked.has(key):
+		picked.erase(key)
+	else:
+		if picked.size() >= prompt.pick_count:
+			if prompt.ordered:
+				return
+			picked.pop_front()
+		picked.append(key)
 	_refresh()
 
 

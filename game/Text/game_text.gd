@@ -222,6 +222,12 @@ static func choice_prompt(kind: int) -> String:
 			return "調律：色を変える未使用のマナを選ぶ"
 		ChoicePromptKind.RETURN_PAID_MANA:
 			return "還流（刻印）：返却する支払い済みのマナを選ぶ"
+		ChoicePromptKind.REORDER_DECK_TOP:
+			return "整列：デッキの上から置く順に押す（押した順が上から）"
+		ChoicePromptKind.SEND_USED_TO_BOTTOM:
+			return "底送り：デッキの底へ送る使用済みを1枚選ぶ"
+		ChoicePromptKind.SEARCH_DECK:
+			return "サーチ：デッキから手札に入れるカードを選ぶ"
 	push_error("選択の種類が不正です：%d" % kind)
 	return ""
 

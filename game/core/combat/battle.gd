@@ -368,6 +368,12 @@ func draw_mana(side: int, preferred_face: int = -1) -> void:
 	var mana: Mana = _draw_one(side, preferred_face)
 	if mana != null:
 		active.add_drawn_mana(mana)
+	# 循環制：追加抽選があったら、手札にある間に追加抽選があればコスト0になるカード（響き札）はこのターンコスト0にする。
+	var column: CardColumn = active.column
+	if column != null:
+		for card in active.playables:
+			if card.effect != null and card.effect.frees_after_extra_draw():
+				column.mark_free(card.key)
 
 
 ## 手番の陣営の袋から、指定の面（赤・青・黄・白）を引けるか（袋が空なら補充した後の中身で見る）。調律の特殊強化の選択肢に使う。判定だけで、状態も乱数も変えない。
@@ -375,6 +381,52 @@ func can_draw_face(side: int, face: int) -> bool:
 	if face == BagToken.BOMB or not ManaColor.is_face(face):
 		return false
 	return get_combatant(side).bag.contents_after_refill().any(func(t: int) -> bool: return BagToken.face(t) == face)
+
+
+## 入替（M4-SIM-002）：陣営のデッキ最上と最下を入れ替え、転位したカードの受け手を解決する。列がない・デッキが2枚未満なら何も起きない。
+func column_swap_ends(side: int) -> void:
+	var column: CardColumn = get_combatant(side).column
+	if column != null:
+		_resolve_column_move(side, column.swap_ends())
+
+
+## 整列（M4-SIM-002）：デッキの上 count 枚を、keys（上から）の順に並べ替える。
+func column_reorder_top(side: int, count: int, keys: Array) -> void:
+	var column: CardColumn = get_combatant(side).column
+	if column != null:
+		_resolve_column_move(side, column.reorder_top(count, keys))
+
+
+## 底送り（M4-SIM-002）：使用済みの1枚をデッキの底へ送る。
+func column_send_to_bottom(side: int, key: Variant) -> void:
+	var column: CardColumn = get_combatant(side).column
+	if column != null:
+		_resolve_column_move(side, column.send_to_bottom(key))
+
+
+## 再演（M4-SIM-002）：使用済みを全て、使用した順の逆順でデッキトップへ。
+func column_replay(side: int) -> void:
+	var column: CardColumn = get_combatant(side).column
+	if column != null:
+		_resolve_column_move(side, column.replay())
+
+
+## サーチ（M4-SIM-002）：デッキからこのカードを手札へ入れる（転位ではない）。
+func column_search(side: int, keys: Array) -> void:
+	var combatant: Combatant = get_combatant(side)
+	if combatant.column == null:
+		return
+	for card in combatant.column.take_from_deck(keys):
+		combatant.add_playable(card)
+
+
+## このカードをデッキから手札へ戻す（トップから外れた連環）。戻したら true。デッキにないか列がなければ false。
+func column_return_to_hand(side: int, card: Playable) -> bool:
+	var combatant: Combatant = get_combatant(side)
+	if combatant.column == null or not combatant.column.has_in_deck(card.key):
+		return false
+	combatant.add_playable(combatant.column.take_from_deck([card.key])[0])
+	return true
 
 
 ## 爆撃：対象陣営の現在の袋の、爆弾でない1個を一様ランダムに爆弾へ置き換える（位置は保つ。予約袋は対象外）。
@@ -520,6 +572,24 @@ func _try_enter_stage(stage: int) -> bool:
 	return true
 
 
+# 列の操作で起きたことの受け手を解決する：転位したカード（起きた順）→使用済みから戻ったカード→トップから外れたカード。
+# 受け手はデッキにあるカード自身の効果。途中で決着したら、残りは解決しない。
+func _resolve_column_move(side: int, move: Dictionary) -> void:
+	var context := ColumnReceiverContext.new(self, side)
+	for card: Playable in move["moved"]:
+		if is_over():
+			break
+		card.effect.on_shifted(context, card)
+	for card: Playable in move["returned"]:
+		if is_over():
+			break
+		card.effect.on_returned_from_used(context, card)
+	var left_top: Playable = move["left_top"]
+	if left_top != null and not is_over():
+		left_top.effect.on_left_deck_top(context, left_top)
+	context.close()
+
+
 # 候補を出すカードなら、支払いの確定の前に、提示と同じ状態から同じ順に戦闘の乱数で候補を作り直す（乱数はここで進む）。
 # すべて合法と確定してから消費する（不正な要求では何も変わらない）ので、作り直した候補が提示と一致しなかったら、乱数を戻してからエラーにする。
 # 合法性の判定からここまでに乱数を消費する処理はないので、一致しないのは効果の実装の誤り。
@@ -544,6 +614,10 @@ func _resolve_stages(usage: Usage) -> void:
 	usage.user.pay(usage.used, usage.paid, usage.paid_colors)
 	if usage.substituted_slots > 0:
 		usage.user.pay_substitute(usage.substitute_kind, usage.substituted_slots)
+	# 循環制：この使用の支払い結果（色数条件が数える色・コスト0で使ったか）を、使用済みの表示と条件のために残す。
+	var column: CardColumn = usage.user.column
+	if column != null:
+		column.set_payment(usage.used.key, usage.counted_colors, column.is_free(usage.used.key))
 
 	if not _try_enter_stage(ResolutionStage.CARD_BODY):
 		return

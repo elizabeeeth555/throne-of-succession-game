@@ -28,6 +28,9 @@ var pending_choices: Dictionary = {}
 ## マナの代わりに代償（SubstitutePayment）で払った枠の数と、その方式（払っていなければ 0・NONE）。paid にはその枠のマナは入らない。
 var substituted_slots: int = 0
 var substitute_kind: int = SubstitutePayment.NONE
+## この使用の支払いで色数条件（M4-SIM-002）が数える色（赤・青・黄。重複可）。
+## 固定色の枠はその色（常に数える）、任意の枠は払った色、踏み倒し（コスト0）と白マナ払い・任意枠の代償払いは数えない。
+var counted_colors: Array[int] = []
 
 
 func _init(p_battle: Battle, p_user_side: int, p_used: Playable, p_paid: Array[Mana], p_choice: Variant) -> void:
@@ -59,4 +62,5 @@ func with_candidates(p_candidates: Array) -> Usage:
 	copy.pending_choices = pending_choices
 	copy.substituted_slots = substituted_slots
 	copy.substitute_kind = substitute_kind
+	copy.counted_colors = counted_colors
 	return copy

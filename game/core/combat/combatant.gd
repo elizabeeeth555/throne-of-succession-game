@@ -36,6 +36,8 @@ var pending_effects: Array[PendingEffect]:
 		return _read_only(_pending_effects)
 ## 直近の自ターンの履歴。次の自ターン開始で消す。
 var turn_record: TurnRecord = TurnRecord.new()
+## デッキ・使用済みなど手札以外のカードの置き場（M4-SIM-002の循環制）。なければ null（本編の戦闘・敵）。
+var column: CardColumn = null
 
 var _available_mana: Array[Mana] = []
 var _pool: Array[Mana] = []
@@ -170,6 +172,7 @@ func copy() -> Combatant:
 	result._pending_effects = _pending_effects.duplicate()
 	result._added_in_play = _added_in_play.duplicate()
 	result.turn_record = turn_record.copy()
+	result.column = column.copy() if column != null else null
 	return result
 
 

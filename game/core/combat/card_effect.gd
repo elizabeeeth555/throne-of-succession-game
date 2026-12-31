@@ -71,3 +71,30 @@ func exhausts_on_use() -> bool:
 ## 持つ効果は使え、即時効果だけを解決する（待機効果は付けない）。
 func has_immediate_effect() -> bool:
 	return true
+
+
+# --- 列の操作の受け手（M4-SIM-002 の循環制。受け手の効果は、デッキにあるカード自身の効果が引き受ける） ---
+
+## このカードがデッキで転位したとき（入替・整列・底送り・再演で位置が変わった、またはデッキに入った）の反応。
+func on_shifted(_context: ColumnReceiverContext, _card: Playable) -> void:
+	pass
+
+
+## このカードが使用済みからデッキへ戻ったとき（底送り・再演）の反応。
+func on_returned_from_used(_context: ColumnReceiverContext, _card: Playable) -> void:
+	pass
+
+
+## このカードがデッキトップから外れたとき（操作の後もデッキに残っていてトップでなくなった）の反応。
+func on_left_deck_top(_context: ColumnReceiverContext, _card: Playable) -> void:
+	pass
+
+
+## 手札にある間に追加抽選があったら、そのターンコスト0で使えるか。
+func frees_after_extra_draw() -> bool:
+	return false
+
+
+## ターン開始時にデッキトップなら、そのターンコスト0で使えるか。
+func frees_when_top_at_turn_start() -> bool:
+	return false

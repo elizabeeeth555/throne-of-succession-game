@@ -329,23 +329,6 @@ func test_branch_art_is_the_main_definition_and_matches_the_simulation_table() -
 	assert_eq(yellow.hero.barrier, 3)
 
 
-# --- 未実装（第2段階） ---
-
-func test_unimplemented_cards_are_flagged_and_resolve_only_the_numeric_part() -> void:
-	var card := _card("sim_reverse")
-	assert_false(SimulationPool.is_implemented(card.definition))
-	assert_string_contains(PlayableText.describe(card), "【未実装】")
-
-	var battle := _battle([card], [Y])
-	assert_true(_play(battle, card, [Y]).is_ok())
-	assert_eq(battle.hero.barrier, 2)
-
-
-func test_implemented_cards_have_no_unimplemented_mark() -> void:
-	assert_false(PlayableText.describe(_card("sim_intercept")).contains("未実装"))
-	assert_false(PlayableText.describe(_card("branch_art")).contains("未実装"))
-
-
 func test_card_face_is_the_short_spec_text_and_the_detail_adds_the_keyword_definitions() -> void:
 	var intercept := _card("sim_intercept")
 	assert_eq(PlayableText.describe(intercept), "バリア3、反撃")
@@ -359,14 +342,6 @@ func test_card_face_is_the_short_spec_text_and_the_detail_adds_the_keyword_defin
 	assert_string_contains(PlayableText.describe(thirst, true), "HP20以下でコスト−2")
 
 
-func test_unimplemented_face_is_short_and_the_detail_says_what_is_missing() -> void:
-	var card := _card("sim_replay")
-	assert_eq(PlayableText.describe(card), "【未実装】使用済みを全て使用した順の逆順でデッキトップへ、使い切り")
-	assert_string_contains(PlayableText.describe(card, true), "未実装の部分：再演")
-	assert_string_contains(PlayableText.describe(card, true), "実装済みの数値部分だけ解決する")
-
-
-func test_creating_an_effect_with_an_unknown_item_or_inconsistent_flags_is_rejected() -> void:
+func test_creating_an_effect_with_an_unknown_item_is_rejected() -> void:
 	assert_null(SimCardEffect.create("x", {"no_such_item": 1}))
-	assert_null(SimCardEffect.create("x", {"implemented": false}))
-	assert_push_error_count(2)
+	assert_push_error_count(1)

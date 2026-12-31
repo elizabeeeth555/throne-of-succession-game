@@ -3,7 +3,6 @@ extends RefCounted
 ## 3流派プール検証（M4-SIM-002）のカードプール。シミュレーション専用で、本編のラン・報酬・カード定義には触れない。
 ## 力（通常14＋レア2）・護（通常13＋レア2）・技（通常14＋レア2）の全47種。数値・コストが本編の定義と違うカードは、
 ## 本編の定義を変えず、ここにシミュレーション用の定義を別に持つ（id は sim_ を頭に付ける）。本編と同じカードは本編の定義を使う。
-## 第2段階で実装する列操作系などは、効果の implemented が false（SimCardEffect）。画面で未実装と分かる。
 
 ## 戦闘開始時にデッキへ入れる枚数と、同じカードの最大枚数。
 const DECK_SIZE: int = 10
@@ -42,20 +41,6 @@ static func all_cards() -> Array[CardDefinition]:
 
 static func is_rare(definition: CardDefinition) -> bool:
 	return _RARE_IDS.has(definition.id)
-
-
-## 効果が第1段階で実装済みか。未実装（第2段階）のカードは false。
-static func is_implemented(definition: CardDefinition) -> bool:
-	return not (definition.effect is SimCardEffect) or (definition.effect as SimCardEffect).implemented
-
-
-## 流派の未実装カード（プールの順）。
-static func unimplemented_of(style: int) -> Array[CardDefinition]:
-	var result: Array[CardDefinition] = []
-	for definition in cards_of(style):
-		if not is_implemented(definition):
-			result.append(definition)
-	return result
 
 
 ## 流派の初期袋（赤・青・黄の並び）。力＝赤4・黄3・青2、護＝青4・赤3・黄2、技＝黄4・青3・赤2。
@@ -181,45 +166,40 @@ static func _technique() -> Array[CardDefinition]:
 	var support: int = CardKind.SUPPORT
 	var style: int = CardStyle.TECHNIQUE
 	return [
-		_pending("sim_reverse", "反転", support, style, [CostSlot.YELLOW],
-			"入替＋バリア2／転位した時、バリア2", "入替・受け手", {"barrier": 2}),
-		_pending("sim_link", "連環", attack, style, [CostSlot.YELLOW],
-			"入替＋2ダメージ／トップから外れた時、手札に戻り追加抽選1", "入替・受け手", {"damage": 2}),
-		_pending("sim_three_read", "三枚読み", support, style, [CostSlot.YELLOW, CostSlot.BLUE],
-			"バリア3＋整列（上3枚）／転位した時、追加抽選1", "整列・受け手", {"barrier": 3}),
-		_pending("sim_cycle_card", "巡り札", support, style, [CostSlot.BLUE],
-			"バリア2＋底送り／使用済みから戻った時、バリア3", "底送り・受け手", {"barrier": 2}),
-		_pending("sim_return_card", "出戻り", attack, style, [CostSlot.RED],
-			"3ダメージ＋底送り／使用済みから戻った時、追加抽選1", "底送り・受け手", {"damage": 3}),
-		_pending("sim_echo_card", "響き札", attack, style, [CostSlot.YELLOW],
-			"2ダメージ＋底送り／手札で追加抽選があればそのターンコスト0", "底送り・受け手", {"damage": 2}),
-		_pending("sim_reserve_cannon", "予約砲", attack, style, [CostSlot.YELLOW, CostSlot.RED],
-			"7ダメージ＋整列（上2枚）／ターン開始時にトップならコスト0", "整列・受け手", {"damage": 7}),
+		_card("sim_reverse", "反転", support, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"入替＋バリア2／転位した時、バリア2", {"swap_ends": true, "barrier": 2, "shifted_barrier": 2})),
+		_card("sim_link", "連環", attack, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"入替＋2ダメージ／トップから外れた時、手札に戻り追加抽選1",
+			{"swap_ends": true, "damage": 2, "left_top_returns": true, "left_top_draw": 1})),
+		_card("sim_three_read", "三枚読み", support, style, [CostSlot.YELLOW, CostSlot.BLUE], SimCardEffect.create(
+			"バリア3＋整列（上3枚）／転位した時、追加抽選1", {"barrier": 3, "reorder_top": 3, "shifted_draw": 1})),
+		_card("sim_cycle_card", "巡り札", support, style, [CostSlot.BLUE], SimCardEffect.create(
+			"バリア2＋底送り／使用済みから戻った時、バリア3", {"barrier": 2, "send_to_bottom": true, "returned_barrier": 3})),
+		_card("sim_return_card", "出戻り", attack, style, [CostSlot.RED], SimCardEffect.create(
+			"3ダメージ＋底送り／使用済みから戻った時、追加抽選1", {"damage": 3, "send_to_bottom": true, "returned_draw": 1})),
+		_card("sim_echo_card", "響き札", attack, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"2ダメージ＋底送り／手札で追加抽選があればそのターンコスト0", {"damage": 2, "send_to_bottom": true, "free_after_extra_draw": true})),
+		_card("sim_reserve_cannon", "予約砲", attack, style, [CostSlot.YELLOW, CostSlot.RED], SimCardEffect.create(
+			"7ダメージ＋整列（上2枚）／ターン開始時にトップならコスト0", {"damage": 7, "reorder_top": 2, "free_at_top_on_turn_start": true})),
 		CardCatalog.branch_art,
 		_card("sim_color_change", "変色撃", attack, style, [CostSlot.ANY, CostSlot.ANY], SimCardEffect.create(
 			"7ダメージ、変色（任意の色で払える）", {"damage": 7})),
 		_card("sim_bombard", "爆撃", support, style, [CostSlot.YELLOW, CostSlot.RED], SimCardEffect.create(
 			"爆弾化（敵の袋のマナ1個を爆弾に。抽選時に枠を消費して8ダメージ、バリア適用、同時保有上限2）", {"places_bomb": true})),
 		_card("sim_reorganize", "再編", support, style, [CostSlot.ANY], ReorganizeEffect.create(Upgradable.new(2, 2))),
-		_pending("sim_calc_strike", "計算撃", attack, style, [CostSlot.YELLOW],
-			"4ダメージ、使用済みが2色以上なら＋6", "色数条件", {"damage": 4}),
-		_pending("sim_three_primary", "三原色", attack, style, [CostSlot.YELLOW],
-			"使用済みに赤・青・黄が揃えば15ダメージ＋白化", "色数条件・白化", {}),
-		_pending("sim_shift_exit", "転位出口", attack, style, [CostSlot.YELLOW],
-			"このターン転位したカード1枚につき2ダメージ", "転位の数え上げ", {}),
-		_pending("sim_replay", "再演", support, style, [CostSlot.YELLOW],
-			"使用済みを全て使用した順の逆順でデッキトップへ、使い切り", "再演", {"exhausts": true}),
-		_pending("sim_search", "サーチ", support, style, [CostSlot.YELLOW, CostSlot.BLUE],
-			"デッキから好きな2枚を手札へ、使い切り", "サーチ", {"exhausts": true}),
+		_card("sim_calc_strike", "計算撃", attack, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"4ダメージ、使用済みが2色以上なら＋6",
+			{"damage": 4, "damage_if": 10, "condition": SimCardEffect.Condition.USED_TWO_COLORS})),
+		_card("sim_three_primary", "三原色", attack, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"使用済みに赤・青・黄が揃えば15ダメージ＋白化。不発あり、使い切りなし",
+			{"damage_if": 15, "condition": SimCardEffect.Condition.USED_THREE_COLORS, "whitens_when_met": true})),
+		_card("sim_shift_exit", "転位出口", attack, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"このターン転位したカード1枚につき2ダメージ", {"damage_per_shifted_card": 2})),
+		_card("sim_replay", "再演", support, style, [CostSlot.YELLOW], SimCardEffect.create(
+			"使用済みを全て使用した順の逆順でデッキトップへ、使い切り", {"replay": true, "exhausts": true})),
+		_card("sim_search", "サーチ", support, style, [CostSlot.YELLOW, CostSlot.BLUE], SimCardEffect.create(
+			"デッキから好きな2枚を手札へ、使い切り", {"search": 2, "exhausts": true})),
 	]
-
-
-# 第2段階で実装する未実装のカード。既存の仕組みで賄える数値部分（params）だけを解決する。
-static func _pending(id: String, card_name: String, kind: int, style: int, cost: Array[int], text: String, missing: String, params: Dictionary) -> CardDefinition:
-	var all_params: Dictionary = params.duplicate()
-	all_params["implemented"] = false
-	all_params["missing"] = missing
-	return _card(id, card_name, kind, style, cost, SimCardEffect.create(text, all_params))
 
 
 static func _card(id: String, card_name: String, kind: int, style: int, cost: Array[int], effect: CardEffect) -> CardDefinition:
