@@ -11,6 +11,10 @@ var plays: Array[PlayRecord]:
 		return copy
 ## この自ターンに得たバリアの合計。
 var barrier_gained: int = 0
+## この自ターンに受けたHPの減少の合計（自傷・ライフでの支払い・ダメージ。M4-SIM-002 の「自HPが減っていたら」）。
+var hp_lost: int = 0
+## この自ターンに、相手のバリアを割り切ったか（バリアが残っている状態から0にした。M4-SIM-002 の「敵バリアを破壊していたら」）。
+var enemy_barrier_broken: bool = false
 ## この自ターンに刻印が発動済みか（刻印は各自ターン最大1回）。
 var inscription_fired: bool = false
 
@@ -61,9 +65,22 @@ func add_barrier_gained(amount: int) -> void:
 	barrier_gained += amount
 
 
+func add_hp_lost(amount: int) -> void:
+	if amount < 0:
+		push_error("HPの減少が負です：%d" % amount)
+		return
+	hp_lost += amount
+
+
+func mark_enemy_barrier_broken() -> void:
+	enemy_barrier_broken = true
+
+
 func clear() -> void:
 	_plays.clear()
 	barrier_gained = 0
+	hp_lost = 0
+	enemy_barrier_broken = false
 	inscription_fired = false
 
 
@@ -71,6 +88,8 @@ func clear() -> void:
 func copy() -> TurnRecord:
 	var result := TurnRecord.new()
 	result.barrier_gained = barrier_gained
+	result.hp_lost = hp_lost
+	result.enemy_barrier_broken = enemy_barrier_broken
 	result.inscription_fired = inscription_fired
 	result._plays = _plays.duplicate()
 	return result

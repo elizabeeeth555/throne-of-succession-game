@@ -162,6 +162,8 @@ static func slot(value: int) -> String:
 ## マナの種類（例：「赤」「赤（持越）」）。
 ## 白は「白→赤」のように、払う色を添える。強化は「・攻撃強化」を添える。
 static func mana_kind(kind: ManaKind) -> String:
+	if kind.substitute != SubstitutePayment.NONE:
+		return "%sで払う（%s%d）" % [SubstitutePayment.to_name(kind.substitute), SubstitutePayment.to_name(kind.substitute), SubstitutePayment.AMOUNT]
 	var text: String = color(kind.color)
 	# 白、または彩換で任意の色として払う実マナは、「→払う色」を添える。
 	if kind.paid_as != kind.color:

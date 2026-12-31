@@ -13,3 +13,8 @@ func on_hero_played(_battle: Battle, _key: Variant) -> void:
 ## 英雄の自ターンが始まった後（2ターン目以降）。
 func on_hero_turn_started(_battle: Battle) -> void:
 	pass
+
+
+## 英雄が自ターンを終えた直後（敵の自ターンが始まる前）。
+func on_hero_turn_ended(_battle: Battle) -> void:
+	pass

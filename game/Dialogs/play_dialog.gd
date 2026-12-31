@@ -57,7 +57,7 @@ static func create(battle: Battle, card: CardInstance, on_use: Callable, on_canc
 
 
 func _ready() -> void:
-	_detail.show_card(_card)
+	_detail.show_card(_card, _card.current_cost(_battle.active))
 	_extra_section.option_pressed.connect(_on_extra_pressed)
 	_cancel_button.pressed.connect(_cancel)
 	_use_button.pressed.connect(_use_pressed)
@@ -117,8 +117,9 @@ func _render_payment() -> void:
 	for slot in _selection.slot_count():
 		ids.append(str(slot))
 	PartSync.sync(_payment_slots, _slot_sections, ids, _create_slot_section)
+	var cost: Array[int] = _card.current_cost(_battle.active)
 	for slot in _selection.slot_count():
-		var title := "%d枠目（%s）" % [slot + 1, GameText.slot(_card.cost[slot])]
+		var title := "%d枠目（%s）" % [slot + 1, GameText.slot(cost[slot])]
 		(_slot_sections[str(slot)] as PaymentSlotSection).show_choices(title, _selection.choices_for(slot), _selection.selected_kind(slot))
 
 	if _card.effect is BranchArtEffect and BranchArtEffect.BRANCH_SLOT_INDEX < _selection.slot_count():

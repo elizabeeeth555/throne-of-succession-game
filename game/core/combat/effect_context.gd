@@ -30,14 +30,60 @@ func deal_damage(amount: int, origin: int, mitigation: int, piercing: int = 0) -
 
 
 ## 使う陣営がバリアを得る。使う陣営の待機効果が、基礎値を修正することがある。
-## 得た量はターン内の履歴の合計にも足す。既に勝敗が決まっていれば何もしない。
-func gain_barrier(amount: int) -> void:
+## 得た量はターン内の履歴の合計にも足す。実際に得た量を返す。既に勝敗が決まっていれば何もせず0。
+func gain_barrier(amount: int) -> int:
 	if amount < 0:
 		push_error("バリアの基礎値が負です：%d" % amount)
+		return 0
+	if not _try_begin_operation():
+		return 0
+	return _battle.gain_barrier(_usage.user_side, amount, _usage)
+
+
+## 使う陣営が、自分のバリアを指定の量だけ消費する（結界消費撃）。今のバリアを超えては消費できない（エラーにして何もしない）。
+func spend_barrier(amount: int) -> void:
+	if not _try_begin_operation():
+		return
+	_battle.get_combatant(_usage.user_side).spend_barrier(amount)
+
+
+## 使う陣営が反撃値を得る（迎撃・重迎撃）。
+func gain_counter(amount: int) -> void:
+	if amount < 0:
+		push_error("反撃値が負です：%d" % amount)
 		return
 	if not _try_begin_operation():
 		return
-	_battle.gain_barrier(_usage.user_side, amount, _usage)
+	_battle.get_combatant(_usage.user_side).gain_counter(amount)
+
+
+## 使う陣営がHPを回復する（最大HPまで）。実際に回復した量を返す。既に勝敗が決まっていれば何もせず0。
+func heal_self(amount: int) -> int:
+	if amount < 0:
+		push_error("回復量が負です：%d" % amount)
+		return 0
+	if not _try_begin_operation():
+		return 0
+	return _battle.get_combatant(_usage.user_side).heal(amount)
+
+
+## 使う陣営が自分のHPを、バリアを無視して減らす（自傷撃）。独立のダメージなので直接攻撃にならない。
+## 勝敗は適用のたびに判定される。適用した結果を返す。既に勝敗が決まっていれば、すべて0。
+func lose_own_hp(amount: int) -> DamageResult:
+	if amount < 0:
+		push_error("ダメージの基礎値が負です：%d" % amount)
+		return DamageResult.new()
+	var context := DamageContext.create(_usage.user_side, null, DamageOrigin.INDEPENDENT, DamageMitigation.IGNORE_BARRIER)
+	if context == null or not _try_begin_operation():
+		return DamageResult.new()
+	return _battle.apply_damage(_usage.user_side, amount, context, null)
+
+
+## 相手の現在の袋の1個を一様ランダムに破壊する（粉砕）。破壊したら true。破壊できない・既に勝敗が決まっていれば false。
+func destroy_opponent_bag_mana() -> bool:
+	if not _try_begin_operation():
+		return false
+	return _battle.destroy_bag_mana(Side.other(_usage.user_side)) >= 0
 
 
 ## 使う陣営に待機効果を付ける。同名の待機効果が残っていて付けられない使用（Usage.can_attach_pending_effect）では付けず、

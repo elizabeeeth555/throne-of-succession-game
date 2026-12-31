@@ -17,5 +17,10 @@ var is_upgraded: bool = false
 var usage_limit: int = UsageLimit.ONCE_PER_TURN
 
 
+## 使う陣営の今の状態での印字コスト（効果が枠を減らすことがある。CardEffect.cost_for）。
+func current_cost(user: Combatant) -> Array[int]:
+	return effect.cost_for(cost, user) if effect != null else cost
+
+
 func _to_string() -> String:
 	return str(key)

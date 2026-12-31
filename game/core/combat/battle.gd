@@ -287,9 +287,17 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 	# 与える側の待機効果の修正は倍率・加算の段に入り、消費するものは適用した直後に取り除く。
 	var modification: Dictionary = _collect_modifications(context.source, OutgoingValue.new(OutgoingValueKind.DAMAGE, amount, body, context))
 	var total: OutgoingTotal = modification["total"]
-	var result: DamageResult = DamageResolver.apply(get_combatant(target), amount, _with_extra_piercing(context, total.piercing), total, _is_nullified(target, context, body))
+	var target_combatant: Combatant = get_combatant(target)
+	var barrier_before: int = target_combatant.barrier
+	var result: DamageResult = DamageResolver.apply(target_combatant, amount, _with_extra_piercing(context, total.piercing), total, _is_nullified(target, context, body))
 	_remove_pending_effects(context.source, modification["consumed"])
 	winner = decide_winner(hero.hp, enemy.hp)
+
+	# ターン内の履歴：受けた側のHPの減少、相手のバリアを割り切ったこと（M4-SIM-002 の条件）。
+	if result.hp_damage > 0:
+		target_combatant.turn_record.add_hp_lost(result.hp_damage)
+	if context.source != target and barrier_before > 0 and target_combatant.barrier == 0:
+		get_combatant(context.source).turn_record.mark_enemy_barrier_broken()
 
 	# 履歴には決着した場合も記録する。通知より先に記録する。
 	# 記録するのは本体の直接ダメージだけ。
@@ -302,7 +310,21 @@ func apply_damage(target: int, amount: int, context: DamageContext, body: Usage 
 	if not is_over():
 		damage_taken.emit(context, result, target)
 		_notify_damage_taken(target, context, result)
+		_react_counter(target, context, result)
 	return result
+
+
+# 反撃値（M4-SIM-002）：反撃値を持つ陣営が相手の直接攻撃をバリアで受けたら、受けた量（反撃値まで）を、バリアを無視した独立のダメージで返し、反撃値を減らす。
+# 返すダメージは直接攻撃ではないので、反撃への反応（再帰）は起きない。
+func _react_counter(target: int, context: DamageContext, result: DamageResult) -> void:
+	var target_combatant: Combatant = get_combatant(target)
+	if target_combatant.counter <= 0 or is_over() or context.source == target or not context.is_direct_attack() or result.barrier_damage < 1:
+		return
+	var amount: int = mini(result.barrier_damage, target_combatant.counter)
+	target_combatant.spend_counter(amount)
+	var returned: DamageContext = DamageContext.create(target, null, DamageOrigin.INDEPENDENT, DamageMitigation.IGNORE_BARRIER)
+	if returned != null:
+		apply_damage(context.source, amount, returned, null)
 
 
 # 待機効果による貫通の加算（穿孔）を足した文脈。通常ダメージだけが対象（バリア無視は全量が通る）。加算がなければ同じ文脈を返す。
@@ -323,7 +345,8 @@ func _is_nullified(target: int, context: DamageContext, body: Usage) -> bool:
 
 
 ## 陣営がバリアを得る。得た量はターン内の履歴の合計にも足す。body はバリアを出したカード・固有行動の本体の使用（本体によらないバリアでは null）。
-func gain_barrier(side: int, amount: int, body: Usage) -> void:
+## 実際に得た量（待機効果の修正後）を返す。
+func gain_barrier(side: int, amount: int, body: Usage) -> int:
 	var modification: Dictionary = _collect_modifications(side, OutgoingValue.new(OutgoingValueKind.BARRIER, amount, body, null))
 	var total: OutgoingTotal = modification["total"]
 	var gained: int = total.apply(amount)
@@ -331,6 +354,7 @@ func gain_barrier(side: int, amount: int, body: Usage) -> void:
 	combatant.gain_barrier(gained)
 	combatant.turn_record.add_barrier_gained(gained)
 	_remove_pending_effects(side, modification["consumed"])
+	return gained
 
 
 ## 手番の陣営が袋から1個追加で引き、当ターン抽選分として使えるマナに加える。手番でない陣営を指定した場合は、エラーにして何もしない。
@@ -369,6 +393,17 @@ func place_bomb(target_side: int, strong: bool) -> bool:
 	event.to_token = after
 	_mana_events.append(event)
 	return true
+
+
+## 粉砕：対象陣営の現在の袋の1個を一様ランダムに破壊する（補充用構成からも取り除く）。破壊したら、その個体のトークン。破壊できなければ -1。
+## 破壊したことを特殊マナの出来事に残す。
+func destroy_bag_mana(target_side: int) -> int:
+	var token: int = get_combatant(target_side).bag.destroy_random(_random)
+	if token >= 0:
+		var event := ManaEvent.new(ManaEvent.Kind.BAG_DESTROYED, target_side)
+		event.from_token = token
+		_mana_events.append(event)
+	return token
 
 
 ## 爆撃を使えない理由（置き換える個体がない・上限に達している）。使えるなら空文字。判定だけで、状態も乱数も変えない。
@@ -507,6 +542,8 @@ func _confirm_candidates(usage: Usage) -> String:
 func _resolve_stages(usage: Usage) -> void:
 	stage_starting.emit(ResolutionStage.PAYMENT)
 	usage.user.pay(usage.used, usage.paid, usage.paid_colors)
+	if usage.substituted_slots > 0:
+		usage.user.pay_substitute(usage.substitute_kind, usage.substituted_slots)
 
 	if not _try_enter_stage(ResolutionStage.CARD_BODY):
 		return
@@ -669,11 +706,21 @@ func _start_turn(side: int) -> void:
 	var combatant: Combatant = get_combatant(side)
 	# 直前の相手ターン終了時のバリアを持ち越させる待機効果があれば、そのバリアを残す（失効は下で行うので1回だけ）。
 	var kept_barrier: int = 0
+	var carries: bool = false
 	for effect in combatant.pending_effects:
 		if effect.expiry() == PendingEffectExpiry.OWNER_NEXT_TURN_START and effect.carries_barrier():
 			kept_barrier = combatant.barrier
+			carries = true
+	# 半減する陣営（M4-SIM-002）は、バリアと反撃値を半分（端数切り上げ）残す。バリアの持ち越し（結界展延）はその半減を防ぐ。
+	var kept_counter: int = 0
+	if combatant.halves_barrier:
+		if carries:
+			kept_counter = combatant.counter
+		else:
+			kept_barrier = _half_up(combatant.barrier)
+			kept_counter = _half_up(combatant.counter)
 	# 旧バリアは自ターン開始で失効するので、抽選より先に戻す（爆弾の爆発は、持ち越したバリアだけが軽減する）。
-	combatant.start_turn([], kept_barrier)
+	combatant.start_turn([], kept_barrier, kept_counter)
 	for i in combatant.draw_count:
 		if is_over():
 			break
@@ -730,3 +777,9 @@ func _explode(side: int, token: int) -> void:
 	event.amount = amount
 	event.damage = apply_damage(side, amount, context, null)
 	_mana_events.append(event)
+
+
+# 半分（端数切り上げ）。
+static func _half_up(value: int) -> int:
+	@warning_ignore("integer_division")
+	return (value + 1) / 2

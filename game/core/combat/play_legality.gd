@@ -79,6 +79,8 @@ static func prepare(battle: Battle, request: PlayRequest) -> PlayCheck:
 	usage.can_attach_pending_effect = attach["can_attach"]
 	usage.extra_paid_count = request.extra_payment.size()
 	usage.pending_choices = request.pending_choices
+	usage.substituted_slots = common["substituted"]
+	usage.substitute_kind = common["substitute_kind"] if usage.substituted_slots > 0 else SubstitutePayment.NONE
 	if used.effect.is_candidate_effect():
 		if not battle.can_peek_candidates():
 			return PlayCheck.new(null, "候補を出すカードには、状態を取り出せる乱数（DeterministicRandom）が必要です。")
@@ -101,17 +103,24 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 	if found.usage_limit == UsageLimit.ONCE_PER_TURN and active.is_used(found.key):
 		return {"error": "このカードはこの自ターンに使用済みです。"}
 
-	var cost: Array[int] = found.cost
+	var cost: Array[int] = found.current_cost(active)
 	var payment: Array[int] = request.payment
 	if payment.size() != cost.size():
 		return {"error": "コスト%d枠に対して%d個のマナが指定されています。" % [cost.size(), payment.size()]}
 
-	# 1個の実マナで複数の枠を満たすことはできない。
+	# 1個の実マナで複数の枠を満たすことはできない（代償で払う枠の印は数えない）。
 	var distinct: Dictionary = {}
+	var substituted: int = 0
 	for id in payment:
-		distinct[id] = true
-	if distinct.size() != payment.size():
+		if SubstitutePayment.of_payment_id(id) == SubstitutePayment.NONE:
+			distinct[id] = true
+		else:
+			substituted += 1
+	if distinct.size() + substituted != payment.size():
 		return {"error": "同じマナを複数の枠に使えません。"}
+	var substitute_error: String = _find_substitute_error(found, active, payment, substituted)
+	if substitute_error != "":
+		return {"error": substitute_error}
 
 	var requested: Array[int] = request.payment_colors
 	if not requested.is_empty() and requested.size() != cost.size():
@@ -122,6 +131,8 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 	var wildcards: int = wildcard_budget(active)
 	var recolored: int = 0
 	for i in cost.size():
+		if SubstitutePayment.of_payment_id(payment[i]) != SubstitutePayment.NONE:
+			continue
 		var slot_mana: Mana = _find_available(active, payment[i])
 		if slot_mana == null:
 			return {"error": "使えるマナにID %d がありません。" % payment[i]}
@@ -149,7 +160,27 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 				return {"error": "使えるマナにID %d がありません。" % id}
 			paid.append(extra_mana)
 			paid_colors.append(extra_mana.color)
-	return {"used": found, "paid": paid, "paid_colors": paid_colors}
+	return {"used": found, "paid": paid, "paid_colors": paid_colors, "substituted": substituted, "substitute_kind": found.effect.substitute_payment()}
+
+
+# 代償で払う枠（バリア・ライフ）の判定：カードの効果が認める方式だけ、足りる量まで。ライフは払った後にHPが残ること。
+# 使えるなら空文字、使えないなら理由。
+static func _find_substitute_error(used: Playable, user: Combatant, payment: Array[int], substituted: int) -> String:
+	if substituted == 0:
+		return ""
+	var allowed: int = used.effect.substitute_payment()
+	if allowed == SubstitutePayment.NONE:
+		return "このカードはマナの代わりに代償で払えません。"
+	for id in payment:
+		var kind: int = SubstitutePayment.of_payment_id(id)
+		if kind != SubstitutePayment.NONE and kind != allowed:
+			return "このカードの代償は%sです。" % SubstitutePayment.to_name(allowed)
+	var total: int = substituted * SubstitutePayment.AMOUNT
+	if allowed == SubstitutePayment.BARRIER and user.barrier < total:
+		return "バリアが%d必要です。" % total
+	if allowed == SubstitutePayment.LIFE and user.hp <= total:
+		return "ライフが%dを超えて必要です。" % total
+	return ""
 
 
 static func _find_available(combatant: Combatant, id: int) -> Mana:

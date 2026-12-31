@@ -22,14 +22,16 @@ static func create() -> CardDetail:
 
 
 ## card の詳細を出す。分岐術なら効果を枝ごとの行で出す（強調は show_branch で決める）。
-func show_card(card: CardInstance) -> void:
+## cost は今のコスト（HPで枠が減るカードなど。空なら印字コスト）。
+func show_card(card: CardInstance, cost: Array[int] = []) -> void:
 	_name_label.text = card.name
 	_kind_label.text = "%s・%s" % [GameText.card_kind(card.kind), GameText.style(card.style)]
-	ManaOrb.sync(_cost_orbs, card.cost.size(), func(orb: ManaOrb, i: int) -> void: orb.show_slot(card.cost[i], _COST_ORB_DIAMETER))
+	var shown_cost: Array[int] = card.cost if cost.is_empty() else cost
+	ManaOrb.sync(_cost_orbs, shown_cost.size(), func(orb: ManaOrb, i: int) -> void: orb.show_slot(shown_cost[i], _COST_ORB_DIAMETER))
 	_art.show_art(AssetIds.card_art(card.definition.id), "カード絵")
 	var lines := PlayableText.branch_lines(card)
 	_effect_label.visible = lines.is_empty()
-	_effect_label.text = PlayableText.describe(card) if lines.is_empty() else ""
+	_effect_label.text = PlayableText.describe(card, true) if lines.is_empty() else ""
 	_branch_list.visible = not lines.is_empty()
 	var labels := _branch_list.get_children()
 	for i in mini(lines.size(), labels.size()):

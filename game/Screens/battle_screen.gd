@@ -36,6 +36,8 @@ var _suspend: Callable = Callable()
 const QUEUE_PREVIEW: int = 3
 
 var _simulation: bool = false
+## 3流派プール検証（M4-SIM-002）か。そうなら、英雄の流派と、デッキ全体の順番の表示（デッキ確認）を出す。
+var _pool_simulation: bool = false
 var _on_rematch: Callable = Callable()
 var _on_exit_simulation: Callable = Callable()
 var _battle_end_notified: bool = false
@@ -85,6 +87,7 @@ var _shown_available_ids: Dictionary = {}
 @onready var _queue_label: Label = %QueueLabel
 @onready var _end_turn_button: Button = %EndTurnButton
 @onready var _log_button: Button = %LogButton
+@onready var _deck_button: Button = %DeckButton
 @onready var _menu_button: Button = %MenuButton
 @onready var _enemy_error_banner: Control = %EnemyErrorBanner
 @onready var _error_message_label: Label = %ErrorMessageLabel
@@ -136,6 +139,23 @@ static func create_simulation(seed_value: int, on_rematch: Callable, on_exit: Ca
 	return screen
 
 
+## 3流派プール検証（M4-SIM-002）の戦闘画面。選んだ流派（力・護・技）のプールから seed_value でデッキを作り、手札3枚の循環制（待機キュー）で戦う。
+## 再戦は on_rematch で呼び出し側が新しい種・同じ流派で作り直す。構成を作れなければ、エラーにして null を返す。
+static func create_pool_simulation(seed_value: int, style: int, on_rematch: Callable, on_exit: Callable) -> BattleScreen:
+	var built: Dictionary = BattleSimulation.create_pool_hero(style, seed_value)
+	if built.is_empty():
+		push_error("3流派プール検証の構成を作れません。")
+		return null
+	var screen := _create_screen(built["hero"], BattleSimulation.HERO_HP, style, BattleSimulation.enemy(), seed_value, built["rule"], Callable(), Callable(), Callable())
+	if screen == null:
+		return null
+	screen._simulation = true
+	screen._pool_simulation = true
+	screen._on_rematch = on_rematch
+	screen._on_exit_simulation = on_exit
+	return screen
+
+
 static func _create_screen(
 		hero: CombatantSetup,
 		hero_max_hp: int,
@@ -177,6 +197,10 @@ func _ready() -> void:
 	_enemy_name_label.text = _enemy.name
 	_enemy_portrait.show_art(AssetIds.portrait(_enemy.id), "%s\n（立ち絵）" % _enemy.name)
 	_hero_name_label.text = "英雄（%s）" % GameText.style(_style) if not _simulation else "英雄（戦闘シミュレーション）"
+	if _pool_simulation:
+		_hero_name_label.text = "英雄（検証・%s）" % GameText.style(_style)
+	_deck_button.visible = _pool_simulation
+	_deck_button.pressed.connect(_open_deck_dialog)
 	_render_inscription()
 	# 敵の行動は間合いを取りながら1つずつ進める（間合いはシーンの Timer の wait_time）。画面が解放されれば、タイマーも一緒に止まる。
 	_enemy_timer.timeout.connect(_on_enemy_timer_timeout)
@@ -359,7 +383,8 @@ func _render_hero() -> void:
 	var hero := _battle().hero
 	_hero_hp_label.text = "HP %d / %d" % [hero.hp, _hero_max_hp]
 	_show_bar(_hero_hp_bar, hero.hp, _hero_max_hp)
-	_hero_barrier_label.text = "バリア %d" % hero.barrier
+	# 反撃値（M4-SIM-002）は持っている間だけ添える。
+	_hero_barrier_label.text = "バリア %d" % hero.barrier if hero.counter <= 0 else "バリア %d　反撃 %d" % [hero.barrier, hero.counter]
 	_hero_effect_chips.show_effects(hero.pending_effects)
 
 
@@ -395,11 +420,15 @@ func _render_hand() -> void:
 		var uses: int = -1
 		if _session.hand_rule is UsageCountHandRule:
 			uses = (_session.hand_rule as UsageCountHandRule).remaining_uses(card.key)
-		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable, uses)
+		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable, uses, card.current_cost(hero))
 
 
 ## 循環制（戦闘シミュレーション）のときだけ、列の先（次に手札へ入るカード）を出す。
 func _render_queue() -> void:
+	var waiting := _session.hand_rule as WaitingQueueHandRule
+	if waiting != null:
+		_render_waiting_queue(waiting)
+		return
 	var rule := _session.hand_rule as CirculationHandRule
 	_queue_panel.visible = rule != null
 	if rule == null:
@@ -409,6 +438,24 @@ func _render_queue() -> void:
 	for card in rule.upcoming(QUEUE_PREVIEW):
 		names.append((card as CardInstance).definition.name)
 	_queue_label.text = "列の先\n%s" % "\n".join(names)
+
+
+## 3流派プール検証：デッキの先頭（次に手札へ入る順）と、デッキ・使用済みの枚数。全体の順番は「デッキ確認」で見る。
+func _render_waiting_queue(rule: WaitingQueueHandRule) -> void:
+	_queue_panel.visible = true
+	var names: PackedStringArray = []
+	for card in rule.upcoming(QUEUE_PREVIEW):
+		names.append((card as CardInstance).definition.name)
+	_queue_label.text = "デッキ%d／済%d\n%s" % [rule.deck_cards().size(), rule.used_cards().size(), "\n".join(names)]
+
+
+## 3流派プール検証：デッキ全カードの順番と使用済みを見る。
+func _open_deck_dialog() -> void:
+	var rule := _session.hand_rule as WaitingQueueHandRule
+	if rule == null or _modal != null or _log_dialog != null or _play_dialog != null or _left:
+		return
+
+	_open_modal(DeckOrderDialog.create(_battle().hero.playables, rule, _close_modal))
 
 
 func _create_card_view(id: String) -> Node:
