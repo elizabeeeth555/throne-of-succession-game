@@ -19,6 +19,9 @@ var usage_limit: int = UsageLimit.ONCE_PER_TURN
 
 ## 使う陣営の今の状態での印字コスト（効果が枠を減らすことがある。CardEffect.cost_for）。
 func current_cost(user: Combatant) -> Array[int]:
+	# このターンにコスト0で使えるカード（M4-SIM-002 の響き札・予約砲）は枠がない。
+	if user.column != null and user.column.is_free(key):
+		return [] as Array[int]
 	return effect.cost_for(cost, user) if effect != null else cost
 
 

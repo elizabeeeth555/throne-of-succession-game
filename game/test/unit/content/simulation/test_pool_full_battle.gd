@@ -11,6 +11,13 @@ func _play_one(session: BattleSession) -> bool:
 		for option in PaymentOptions.options_for(battle, card.key):
 			var request := PlayRequest.new(card.key, option.payment, null, [] as Array[int], {}, option.paid_colors)
 			for prompt in battle.choice_prompts(request):
+				if prompt is CardChoicePrompt:
+					# カードを選ぶ選択（整列・底送り・サーチ）は、選択肢の先頭から選ぶ枚数ぶん。
+					var picked: Array = []
+					for card_option in (prompt as CardChoicePrompt).cards.slice(0, (prompt as CardChoicePrompt).pick_count):
+						picked.append(card_option.key)
+					prompt.apply_to(request, picked)
+					continue
 				var pick: Variant = prompt.options[0].id
 				if prompt.chooses_color:
 					pick = {"mana": prompt.options[0].id, "color": ChoicePrompt.colors_for(prompt.options[0])[0]}

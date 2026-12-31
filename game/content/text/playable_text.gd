@@ -31,9 +31,7 @@ static func describe(playable: Playable, detailed: bool = false) -> String:
 	var effect: CardEffect = playable.effect
 	if effect is SimCardEffect:
 		var sim := effect as SimCardEffect
-		if detailed:
-			return sim.detail_text()
-		return sim.text if sim.implemented else "【未実装】%s" % sim.text
+		return sim.detail_text() if detailed else sim.text
 	if effect is FixedEffect:
 		var fixed := effect as FixedEffect
 		return _values(fixed.damage.get_value(upgraded), fixed.barrier.get_value(upgraded), 0)
@@ -107,6 +105,13 @@ static func describe(playable: Playable, detailed: bool = false) -> String:
 		return "この自ターンに赤・青・黄をすべて払った後だけ使える。%dダメージ。自分の袋の通常色1個を白にする%s" % [
 			(effect as ThreeColorsEffect).damage.get_value(upgraded), "（この戦闘の補充でも白のまま）" if upgraded else "（次の補充で解除）"]
 	push_error("この効果の文は作れません。")
+	return ""
+
+
+## 手札にあるときの、今の状態での効果の数値の一言（色数条件の計算撃・三原色の「現在：10ダメージ」。M4-SIM-002）。ないカードは空。
+static func current_note(playable: Playable, user: Combatant) -> String:
+	if playable.effect is SimCardEffect:
+		return (playable.effect as SimCardEffect).current_note(user)
 	return ""
 
 

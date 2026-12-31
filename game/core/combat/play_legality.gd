@@ -81,6 +81,7 @@ static func prepare(battle: Battle, request: PlayRequest) -> PlayCheck:
 	usage.pending_choices = request.pending_choices
 	usage.substituted_slots = common["substituted"]
 	usage.substitute_kind = common["substitute_kind"] if usage.substituted_slots > 0 else SubstitutePayment.NONE
+	usage.counted_colors = common["counted_colors"]
 	if used.effect.is_candidate_effect():
 		if not battle.can_peek_candidates():
 			return PlayCheck.new(null, "候補を出すカードには、状態を取り出せる乱数（DeterministicRandom）が必要です。")
@@ -130,8 +131,12 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 	var paid_colors: Array[int] = []
 	var wildcards: int = wildcard_budget(active)
 	var recolored: int = 0
+	var counted: Array[int] = []
 	for i in cost.size():
 		if SubstitutePayment.of_payment_id(payment[i]) != SubstitutePayment.NONE:
+			# 代償で払った枠：固定色の枠はその色を数え、任意の枠は色がないので数えない。
+			if cost[i] != CostSlot.ANY:
+				counted.append(slot_color(cost[i]))
 			continue
 		var slot_mana: Mana = _find_available(active, payment[i])
 		if slot_mana == null:
@@ -144,6 +149,9 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 			recolored += 1
 		paid.append(slot_mana)
 		paid_colors.append(paid_color)
+		# 色数条件：白マナ払いは数えない。固定色の枠はその色を常に数え、任意の枠は払った色を数える。
+		if not slot_mana.is_white():
+			counted.append(slot_color(cost[i]) if cost[i] != CostSlot.ANY else paid_color)
 	if recolored > wildcards:
 		return {"error": "元の色と違う色で払えるのは%d個までです。" % wildcards}
 
@@ -160,7 +168,9 @@ static func _validate_common(battle: Battle, request: PlayRequest) -> Dictionary
 				return {"error": "使えるマナにID %d がありません。" % id}
 			paid.append(extra_mana)
 			paid_colors.append(extra_mana.color)
-	return {"used": found, "paid": paid, "paid_colors": paid_colors, "substituted": substituted, "substitute_kind": found.effect.substitute_payment()}
+			if not extra_mana.is_white():
+				counted.append(extra_mana.color)
+	return {"used": found, "paid": paid, "paid_colors": paid_colors, "substituted": substituted, "substitute_kind": found.effect.substitute_payment(), "counted_colors": counted}
 
 
 # 代償で払う枠（バリア・ライフ）の判定：カードの効果が認める方式だけ、足りる量まで。ライフは払った後にHPが残ること。
@@ -234,6 +244,19 @@ static func _resolve_paid_color(slot: int, mana: Mana, requested: int, wildcard:
 		return requested if payable_colors(slot, mana, wildcard).has(requested) else -1
 	var options: Array[int] = payable_colors(slot, mana)
 	return options[0] if options.size() == 1 else -1
+
+
+## 色枠（赤・青・黄）の色。任意枠は色を持たないのでエラーにして赤。
+static func slot_color(slot: int) -> int:
+	match slot:
+		CostSlot.RED:
+			return ManaColor.RED
+		CostSlot.BLUE:
+			return ManaColor.BLUE
+		CostSlot.YELLOW:
+			return ManaColor.YELLOW
+	push_error("色の枠ではありません：%d" % slot)
+	return ManaColor.RED
 
 
 ## この色の実マナ1個で、印字コストの1枠を満たせるか。

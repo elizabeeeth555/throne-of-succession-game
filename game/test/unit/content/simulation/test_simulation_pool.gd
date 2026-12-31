@@ -38,11 +38,10 @@ func test_every_card_belongs_to_its_style_and_ids_are_unique() -> void:
 	assert_eq(ids.size(), 47)
 
 
-func test_unimplemented_cards_are_the_stage_two_ones_and_only_in_technique() -> void:
-	assert_eq(SimulationPool.unimplemented_of(CardStyle.POWER).size(), 0)
-	assert_eq(SimulationPool.unimplemented_of(CardStyle.GUARD).size(), 0)
-	assert_eq(_names(SimulationPool.unimplemented_of(CardStyle.TECHNIQUE)), [
-		"反転", "連環", "三枚読み", "巡り札", "出戻り", "響き札", "予約砲", "計算撃", "三原色", "転位出口", "再演", "サーチ"])
+func test_no_card_is_left_unimplemented_or_marked_so() -> void:
+	for definition in SimulationPool.all_cards():
+		assert_false(PlayableText.describe(CardInstance.new(1, definition, false)).contains("未実装"), definition.name)
+		assert_false(PlayableText.describe(CardInstance.new(1, definition, false), true).contains("未実装"), definition.name)
 
 
 func test_main_definitions_that_differ_are_not_changed() -> void:

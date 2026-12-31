@@ -162,3 +162,38 @@ func retune_own_mana(mana_id: int, color: int) -> bool:
 	if not _try_begin_operation():
 		return false
 	return _battle.retune(_usage.user_side, mana_id, color)
+
+
+## 入替（M4-SIM-002）：自分のデッキ最上と最下を入れ替える。転位したカードの受け手が反応する。既に勝敗が決まっていれば何もしない。
+func column_swap_ends() -> void:
+	if not _try_begin_operation():
+		return
+	_battle.column_swap_ends(_usage.user_side)
+
+
+## 整列（M4-SIM-002）：自分のデッキの上 count 枚を、keys（カードの個体ID。上から）の順に並べ替える。
+func column_reorder_top(count: int, keys: Array) -> void:
+	if not _try_begin_operation():
+		return
+	_battle.column_reorder_top(_usage.user_side, count, keys)
+
+
+## 底送り（M4-SIM-002）：自分の使用済みの1枚（個体ID）をデッキの底へ送る。
+func column_send_to_bottom(key: Variant) -> void:
+	if not _try_begin_operation():
+		return
+	_battle.column_send_to_bottom(_usage.user_side, key)
+
+
+## 再演（M4-SIM-002）：自分の使用済みを全て、使用した順の逆順でデッキトップへ送る。
+func column_replay() -> void:
+	if not _try_begin_operation():
+		return
+	_battle.column_replay(_usage.user_side)
+
+
+## サーチ（M4-SIM-002）：自分のデッキから、このカード（個体ID）を手札へ入れる。
+func column_search(keys: Array) -> void:
+	if not _try_begin_operation():
+		return
+	_battle.column_search(_usage.user_side, keys)

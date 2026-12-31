@@ -27,16 +27,18 @@ static func create() -> CardView:
 ## is_playable は今使えるか（合法な支払いがあり、入力を受け付けている）。
 ## remaining_uses は戦闘中の残りの使用回数（戦闘シミュレーションの回数制だけ。0以上なら「残りN回」を出す。負なら出さない）。
 ## cost は今のコスト（HPで枠が減るカードなど。空なら印字コスト）。
-func show_card(card: CardInstance, is_used: bool, is_playable: bool, remaining_uses: int = -1, cost: Array[int] = []) -> void:
+## is_free ならこのターンコスト0（響き札・予約砲）で、コストの玉を出さない。
+## note は効果の下に添える一言（手札の計算撃・三原色の現在のダメージ。空なら添えない）。
+func show_card(card: CardInstance, is_used: bool, is_playable: bool, remaining_uses: int = -1, cost: Array[int] = [], note: String = "", is_free: bool = false) -> void:
 	theme_type_variation = _variation(card.kind)
 	disabled = not is_playable
 	modulate.a = 1.0 if is_playable else unavailable_alpha
 	_name_label.text = card.name
 	_kind_label.text = GameText.card_kind(card.kind)
-	var shown_cost: Array[int] = card.cost if cost.is_empty() else cost
+	var shown_cost: Array[int] = [] as Array[int] if is_free else (card.cost if cost.is_empty() else cost)
 	ManaOrb.sync(_cost_orbs, shown_cost.size(), func(orb: ManaOrb, i: int) -> void: orb.show_slot(shown_cost[i], _COST_ORB_DIAMETER))
 	_art.show_art(AssetIds.card_art(card.definition.id), "カード絵")
-	_effect_label.text = PlayableText.describe(card)
+	_effect_label.text = PlayableText.describe(card) if note == "" else "%s\n%s" % [PlayableText.describe(card), note]
 	_used_label.visible = is_used
 	_uses_label.visible = remaining_uses >= 0
 	_uses_label.text = "残り%d回" % remaining_uses

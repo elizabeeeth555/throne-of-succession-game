@@ -96,16 +96,44 @@ func test_queue_panel_shows_the_deck_top_and_the_pile_sizes_and_updates_after_a_
 	assert_eq(_hand(screen).size(), 3)
 
 
-func test_unimplemented_cards_are_marked_on_the_card_in_the_hand() -> void:
-	var found: bool = false
+func test_no_card_in_the_hand_is_marked_unimplemented() -> void:
 	for seed_value in range(1, 30):
 		var screen := _pool_screen(CardStyle.TECHNIQUE, seed_value)
 		for i in screen._battle().hero.playables.size():
-			var card := screen._battle().hero.playables[i] as CardInstance
 			var effect_text := ((_hand(screen)[i] as Node).find_child("EffectLabel", true, false) as Label).text
-			assert_eq(effect_text.begins_with("【未実装】"), not SimulationPool.is_implemented(card.definition))
-			found = found or effect_text.begins_with("【未実装】")
-	assert_true(found)
+			assert_false(effect_text.contains("未実装"))
+
+
+func test_the_hand_shows_the_current_damage_of_the_color_count_cards_and_zero_cost_cards() -> void:
+	var screen := _pool_screen(CardStyle.TECHNIQUE)
+	var hero := screen._battle().hero
+	var calc := CardInstance.new(90, SimulationPool.technique_cards.filter(func(d: CardDefinition) -> bool: return d.id == "sim_calc_strike")[0], false)
+	var echo := CardInstance.new(91, SimulationPool.technique_cards.filter(func(d: CardDefinition) -> bool: return d.id == "sim_echo_card")[0], false)
+	hero.add_playable(calc)
+	hero.add_playable(echo)
+	hero.column.mark_free(91)
+	screen._render()
+
+	var calc_view := _hand(screen)[3] as Node
+	var echo_view := _hand(screen)[4] as Node
+	assert_string_contains((calc_view.find_child("EffectLabel", true, false) as Label).text, "現在：4ダメージ")
+	assert_string_contains((echo_view.find_child("EffectLabel", true, false) as Label).text, "このターンコスト0")
+	assert_eq(echo_view.find_child("CostOrbs", true, false).get_child_count(), 0)
+
+
+func test_deck_dialog_shows_the_paid_result_instead_of_the_printed_cost_for_used_cards() -> void:
+	var column := CardColumn.create([] as Array[Playable])
+	var strike := CardInstance.new(1, CardCatalog.power_strike, false)
+	var free := CardInstance.new(2, SimulationPool.technique_cards.filter(func(d: CardDefinition) -> bool: return d.id == "sim_echo_card")[0], false)
+	var white := CardInstance.new(3, CardCatalog.slash, false)
+	column.set_payment(1, [ManaColor.RED, ManaColor.YELLOW] as Array[int], false)
+	column.set_payment(2, [] as Array[int], true)
+	column.set_payment(3, [] as Array[int], false)
+
+	assert_eq(DeckOrderDialog.line_of(strike, 1, column), "1. 強撃（赤・黄）")
+	assert_eq(DeckOrderDialog.line_of(free, 2, column), "2. 響き札（コスト0）")
+	assert_eq(DeckOrderDialog.line_of(white, 3, column), "3. 斬撃（色なし）")
+	assert_eq(DeckOrderDialog.line_of(strike, 1), "1. 強撃（赤＋任意）", "使用済みでない並びは印字のコスト")
 
 
 func test_hero_info_shows_the_counter_only_while_it_is_held() -> void:
@@ -122,7 +150,7 @@ func test_hero_info_shows_the_counter_only_while_it_is_held() -> void:
 
 # --- デッキ確認 ---
 
-func test_deck_dialog_lists_hand_deck_and_used_in_order_with_unimplemented_marks() -> void:
+func test_deck_dialog_lists_hand_deck_and_used_in_order() -> void:
 	var screen := _pool_screen(CardStyle.TECHNIQUE, 3)
 	screen._open_deck_dialog()
 	var dialog := screen._modal as DeckOrderDialog
@@ -134,7 +162,7 @@ func test_deck_dialog_lists_hand_deck_and_used_in_order_with_unimplemented_marks
 	for i in 7:
 		var card := rule.deck_cards()[i] as CardInstance
 		assert_true(deck_lines[i].begins_with("%d. %s" % [i + 1, card.name]))
-		assert_eq(deck_lines[i].contains("【未実装】"), not SimulationPool.is_implemented(card.definition))
+		assert_false(deck_lines[i].contains("未実装"))
 	assert_eq((_node(dialog, "HandLabel") as Label).text.split("\n").size(), 3)
 	assert_eq((_node(dialog, "UsedLabel") as Label).text, "なし")
 	assert_eq((_node(dialog, "ExhaustedLabel") as Label).text, "なし")

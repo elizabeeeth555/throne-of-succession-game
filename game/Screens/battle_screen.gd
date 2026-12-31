@@ -420,7 +420,11 @@ func _render_hand() -> void:
 		var uses: int = -1
 		if _session.hand_rule is UsageCountHandRule:
 			uses = (_session.hand_rule as UsageCountHandRule).remaining_uses(card.key)
-		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable, uses, card.current_cost(hero))
+		var free: bool = hero.column != null and hero.column.is_free(card.key)
+		var note: String = PlayableText.current_note(card, hero)
+		if free:
+			note = "このターンコスト0" if note == "" else "%s／このターンコスト0" % note
+		(_hand_views[ids[i]] as CardView).show_card(card, hero.is_used(card.key), playable, uses, card.current_cost(hero), note, free)
 
 
 ## 循環制（戦闘シミュレーション）のときだけ、列の先（次に手札へ入るカード）を出す。

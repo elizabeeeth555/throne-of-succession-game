@@ -36,6 +36,8 @@ static func create(hero: CombatantSetup, enemy: CombatantSetup, strategy: EnemyS
 	session.battle = Battle.start(hero, enemy, DeterministicRandom.from_seed(p_seed))
 	if session.battle == null:
 		return null
+	if p_hand_rule != null:
+		p_hand_rule.on_battle_started(session.battle)
 	session._add_turn_started()
 	session._add_mana_events()
 	return session

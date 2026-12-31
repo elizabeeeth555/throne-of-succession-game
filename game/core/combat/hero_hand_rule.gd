@@ -5,6 +5,11 @@ extends RefCounted
 ## 規則は戦闘ごとの状態を持ってよいので、戦闘ごとに新しく作る。
 
 
+## 戦闘が始まった直後（英雄の1ターン目の開始の後）。
+func on_battle_started(_battle: Battle) -> void:
+	pass
+
+
 ## 英雄が key のカードを使った直後（key は手札の個体ID）。
 func on_hero_played(_battle: Battle, _key: Variant) -> void:
 	pass
